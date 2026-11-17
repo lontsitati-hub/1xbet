@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const data = JSON.parse(fs.readFileSync('/tmp/onexbet-build.json', 'utf8'));
+const url = data.logFiles?.[0];
+if (!url) throw new Error('Journal EAS introuvable');
+const response = await fetch(url);
+if (!response.ok) throw new Error(`Téléchargement journal impossible: ${response.status}`);
+const text = await response.text();
+fs.writeFileSync('/tmp/onexbet-build.log', text);
+const lines = text.split('\n');
+const matches = lines.filter((line) => /error|exception|failed|bundle javascript|typescript|module not found/i.test(line));
+console.log(matches.slice(-80).join('\n'));
+console.log(`LOG_SAVED ${text.length} bytes`);

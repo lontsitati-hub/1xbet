@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prévisualisation Poker</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef2f6; color: #172a3b; font-family: Arial, sans-serif; }
+  main { width: 540px; margin: 0 auto; padding: 28px 20px 34px; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .subtitle { margin: 0 0 22px; color: #63809c; font-size: 14px; }
+  .section { margin: 18px 0 10px; font-size: 15px; font-weight: 700; color: #63809c; }
+  .ticket { border-radius: 14px; padding: 18px 16px; margin-bottom: 18px; box-shadow: 0 3px 12px rgba(30,48,68,.10); }
+  .light { background: #fff; }
+  .dark { background: #18222d; color: #f1f5f8; box-shadow: 0 3px 12px rgba(0,0,0,.22); }
+  .dark .label, .dark .winner { color: #bcc9d4; }
+  .row { display: flex; align-items: center; margin: 6px 0; width: 64%; margin-left: auto; white-space: nowrap; overflow: hidden; }
+  .table { width: 76%; margin-left: 0; }
+  .label { width: 78px; flex: 0 0 78px; font-size: 16px; font-weight: 700; color: #63809c; }
+  .cards { display: flex; align-items: center; min-width: 0; font-size: 16px; font-weight: 700; color: #63809c; }
+  .card { display: inline-flex; align-items: center; flex: 0 0 auto; }
+  .suit { width: 16px; height: 16px; object-fit: contain; margin-left: 1px; }
+  .comma { margin-right: 4px; }
+  .winner { margin: 14px 0 0; color: #63809c; font-size: 16px; font-weight: 700; }
+  .badge { display: inline-block; padding: 5px 9px; border-radius: 999px; background: #dce8f2; color: #3e607d; font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+  .dark .badge { background: #2b3b4b; color: #d8e6f0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prévisualisation Poker</h1>
+  <p class="subtitle">Nouvelles enseignes métalliques · même disposition · même taille</p>
+  <div class="section">Mode clair</div>
+  <section class="ticket light">
+    <span class="badge">Résultat Poker</span>
+    <div class="row"><div class="label">Main 1:</div><div class="cards"><span class="card">K<img class="suit" src="assets/images/poker-suits/diamond.png"></span><span class="comma">, </span><span class="card">Q<img class="suit" src="assets/images/poker-suits/club.png"></span></div></div>
+    <div class="row"><div class="label">Main 2:</div><div class="cards"><span class="card">10<img class="suit" src="assets/images/poker-suits/spade.png"></span><span class="comma">, </span><span class="card">8<img class="suit" src="assets/images/poker-suits/heart.png"></span></div></div>
+    <div class="row table"><div class="label">Table :</div><div class="cards"><span class="card">A<img class="suit" src="assets/images/poker-suits/spade.png"></span><span class="comma">, </span><span class="card">9<img class="suit" src="assets/images/poker-suits/heart.png"></span><span class="comma">, </span><span class="card">7<img class="suit" src="assets/images/poker-suits/diamond.png"></span><span class="comma">, </span><span class="card">4<img class="suit" src="assets/images/poker-suits/club.png"></span><span class="comma">, </span><span class="card">2<img class="suit" src="assets/images/poker-suits/spade.png"></span></div></div>
+    <p class="winner">Gagnant : 1 (Carte haute)</p>
+  </section>
+  <div class="section">Mode sombre</div>
+  <section class="ticket dark">
+    <span class="badge">Résultat Poker</span>
+    <div class="row"><div class="label">Main 1:</div><div class="cards"><span class="card">K<img class="suit" src="assets/images/poker-suits/diamond.png"></span><span class="comma">, </span><span class="card">Q<img class="suit" src="assets/images/poker-suits/club.png"></span></div></div>
+    <div class="row"><div class="label">Main 2:</div><div class="cards"><span class="card">10<img class="suit" src="assets/images/poker-suits/spade.png"></span><span class="comma">, </span><span class="card">8<img class="suit" src="assets/images/poker-suits/heart.png"></span></div></div>
+    <div class="row table"><div class="label">Table :</div><div class="cards"><span class="card">A<img class="suit" src="assets/images/poker-suits/spade.png"></span><span class="comma">, </span><span class="card">9<img class="suit" src="assets/images/poker-suits/heart.png"></span><span class="comma">, </span><span class="card">7<img class="suit" src="assets/images/poker-suits/diamond.png"></span><span class="comma">, </span><span class="card">4<img class="suit" src="assets/images/poker-suits/club.png"></span><span class="comma">, </span><span class="card">2<img class="suit" src="assets/images/poker-suits/spade.png"></span></div></div>
+    <p class="winner">Gagnant : 1 (Carte haute)</p>
+  </section>
+</main>
+</body>
+</html>

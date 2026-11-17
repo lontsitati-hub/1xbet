@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "1xbet.cm",
+    "slug": "oneXbet-arn",
+    "version": "1.0.3",
+    "orientation": "portrait",
+    "icon": "./assets/images/app-icon-1xbet-cm.png",
+    "scheme": "onexbetarn",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/images/app-icon-1xbet-cm.png",
+      "bundleIdentifier": "com.rayan45.onexbetarn"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#03346D",
+        "foregroundImage": "./assets/images/app-icon-1xbet-adaptive-foreground.png",
+        "monochromeImage": "./assets/images/app-icon-1xbet-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.rayan45.onexbetarn",
+      "versionCode": 24,
+      "googleServicesFile": "./google-services.json"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/app-icon-1xbet-favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#263B59",
+          "android": {
+            "image": "./assets/images/android-splash/splash-logo.png",
+            "imageWidth": 344
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-image",
+      "expo-video",
+      "expo-web-browser",
+      "expo-asset",
+      "expo-audio",
+      "expo-font",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "buildLabel": "1xbet-cm-branding",
+      "eas": {
+        "projectId": "405b0048-251d-4c4c-8092-5d49c8de8c96"
+      }
+    },
+    "owner": "ower2"
+  }
+}

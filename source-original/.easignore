@@ -1,0 +1,33 @@
+# Dépendances et sorties locales
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+
+# Archives et APK précédents
+*.apk
+*.aab
+*.ipa
+botx-web/
+
+# Rapports et artefacts d’audit locaux
+*.md
+!README.md
+onexbet-modifications.png
+*-transparent-hd.png
+assets/images/popular-video-static*.jpg
+
+# Caches et journaux
+.metro-health-check*
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Fichiers système
+.DS_Store
+.git/
+.gitignore
+.easignore
