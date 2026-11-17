@@ -153,7 +153,9 @@ function parseSharedCoupon(code: string, rawPayload: string): BetSlip {
     events,
     sellAmount: Number.isFinite(Number(coupon.sellAmount)) ? Number(coupon.sellAmount) : 0,
     code,
-    isDraft: true,
+    // Le téléchargement par code ouvre directement le ticket final ; le
+    // mode brouillon reste réservé aux coupons créés ou dupliqués localement.
+    isDraft: false,
     isLoadedByCode: true,
   };
 }

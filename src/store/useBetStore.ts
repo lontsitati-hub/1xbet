@@ -514,7 +514,9 @@ export const useBetStore = create<BetState>((set, get) => ({
             events,
             sellAmount: row.sellAmount,
             code: row.code,
-            isDraft: true,
+            // Un coupon recherché par code doit ouvrir directement le ticket
+            // complet, pas l’écran brouillon qui attend l’appui sur « Pari ».
+            isDraft: false,
             isLoadedByCode: true,
           };
           set({ currentBetSlip: slip, activeTab: 'coupon', selectedHistoryId: null });
