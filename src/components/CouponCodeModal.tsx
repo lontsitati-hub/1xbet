@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Animated,
   Modal,
   Platform,
   StyleSheet,
@@ -52,6 +53,7 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
   const [shareState, setShareState] = useState<'idle' | 'saving' | 'ready' | 'error'>('idle');
   const [shareError, setShareError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
+  const warningAnimation = React.useRef(new Animated.Value(0)).current;
 
   // Derives short coupon code (e.g., 5DUJJ or currentBetSlip.code)
   const displayCode =
@@ -75,12 +77,38 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
       if (active) setShareState('ready');
     }).catch((error: any) => {
       if (!active) return;
-      setShareError(error?.message || 'Impossible d’enregistrer ce coupon pour le partage.');
+      // Ne jamais exposer un détail réseau/CORS dans une fenêtre utilisateur.
+      const rawMessage = String(error?.message || '').toLowerCase();
+      setShareError(
+        rawMessage.includes('origin_not_allowed') || rawMessage.includes('origin not allowed')
+          ? 'La synchronisation du coupon est momentanément indisponible. Vous pouvez copier le code et réessayer.'
+          : 'La synchronisation du coupon a échoué. Vous pouvez copier le code et réessayer.'
+      );
       setShareState('error');
     });
 
     return () => { active = false; };
   }, [visible, displayCode, retryCount]);
+
+  useEffect(() => {
+    if (!visible) {
+      warningAnimation.stopAnimation();
+      warningAnimation.setValue(0);
+      return undefined;
+    }
+
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(warningAnimation, { toValue: 1, duration: 850, useNativeDriver: true }),
+        Animated.timing(warningAnimation, { toValue: 0, duration: 850, useNativeDriver: true }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [visible, warningAnimation]);
+
+  const warningTranslateY = warningAnimation.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
+  const warningScale = warningAnimation.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] });
 
   const handleCopy = async () => {
     try {
@@ -139,7 +167,14 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
               ) : (
                 <>
                   {/* Icône et titre comme dans la modale de référence */}
-                  <Text style={styles.warningIcon}>⚠️</Text>
+                  <Animated.Text
+                    style={[
+                      styles.warningIcon,
+                      { transform: [{ translateY: warningTranslateY }, { scale: warningScale }] },
+                    ]}
+                  >
+                    ⚠️
+                  </Animated.Text>
                   <Text style={[styles.title, { color: modalTextColor }]}>Enregistrer</Text>
 
                   <Text style={[styles.description, { color: modalSecondaryTextColor }]}>
