@@ -212,6 +212,7 @@ export default function BetDetailsTab() {
   const insets = useSafeAreaInsets();
   const balance = useBetStore((state) => state.balance);
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
+  const isHydrated = useBetStore((state) => state.isHydrated);
   // Sécurité : la recharge du compte est réservée aux administrateurs.
   const sessionRole = useBetStore((state) => state.sessionRole);
   const theme = useBetStore((state) => state.theme);
@@ -331,6 +332,13 @@ export default function BetDetailsTab() {
   }, []);
 
   const hasEvents = currentBetSlip && currentBetSlip.events && currentBetSlip.events.length > 0;
+
+  // Le coupon initial est vide tant que SQLite/localStorage n’a pas fini sa
+  // première lecture. Ne rendons aucune des deux cartes pendant cette fenêtre :
+  // cela évite le flash du design brouillon avant le ticket réel.
+  if (!isHydrated) {
+    return <View style={[styles.container, { backgroundColor: bg.appBg }]} />;
+  }
 
   const formatCurrency = (val: number) => {
     if (val % 1 !== 0) {

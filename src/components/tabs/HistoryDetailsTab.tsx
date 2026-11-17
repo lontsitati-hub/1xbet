@@ -11,6 +11,7 @@ import { getFifaSimulationState } from '@/utils/localFifaSimulation';
 import { isMortalKombatEvent } from '@/utils/localMortalKombatSimulation';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function HistoryDetailsTab() {
   const id = useBetStore((state) => state.selectedHistoryId);
@@ -19,6 +20,7 @@ export default function HistoryDetailsTab() {
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const insets = useSafeAreaInsets();
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
 
   const betHistory = useBetStore((state) => state.betHistory);
@@ -159,8 +161,10 @@ export default function HistoryDetailsTab() {
             </View>
           </View>
         </ScrollView>
-      <FooterButton betSlip={betSlip} compact />
-      <DuplicateCouponButton betSlip={betSlip} compact />
+      <View style={[styles.actionsContainer, { backgroundColor: bg.appBg, paddingBottom: insets.bottom + 64 }]}>
+        <FooterButton betSlip={betSlip} compact />
+        <DuplicateCouponButton betSlip={betSlip} compact />
+      </View>
     </View>
   );
 }
@@ -218,5 +222,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingTop: 1,
     flex: 1,
+  },
+  actionsContainer: {
+    width: '100%',
   },
 });

@@ -92,6 +92,8 @@ export type UserListItem = {
 interface BetState {
   currentBetSlip: BetSlip;
   betHistory: BetHistoryItem[];
+  /** Vrai après la première lecture complète du stockage local. */
+  isHydrated: boolean;
   balance: number;
   isLoading: boolean;
   sessionId: string;
@@ -172,6 +174,7 @@ const initialBetSlip: BetSlip = {
 export const useBetStore = create<BetState>((set, get) => ({
   currentBetSlip: initialBetSlip,
   betHistory: [],
+  isHydrated: false,
   balance: 15000.0,
   sessionId: 'Session-None',
   isLoading: false,
@@ -243,9 +246,13 @@ export const useBetStore = create<BetState>((set, get) => ({
         sessionId: dbInfo.sessionId,
         theme: (dbInfo.theme as any) || 'blue',
         betHistory: history,
+        isHydrated: true,
       });
     } catch (e) {
       console.error('Failed to load store data from DB:', e);
+      // Ne pas laisser l’interface attendre indéfiniment si le stockage local
+      // est momentanément indisponible : elle affichera alors l’état vide réel.
+      set({ isHydrated: true });
     }
   },
   duplicateCoupon: (slip) => {
