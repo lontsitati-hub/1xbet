@@ -389,6 +389,23 @@ export default function BetDetailsTab() {
     toggleExpanded(false);
   };
 
+  // L’ouverture ne dépend d’aucun appel réseau : la zone apparaît d’abord,
+  // puis le téléchargement ne démarre qu’après la saisie et la validation.
+  const openCouponLoadModal = () => {
+    setCouponCodeInput('');
+    setIsLoadingCoupon(false);
+    setIsLoadModalVisible(true);
+  };
+
+  const closeCouponLoadModal = () => {
+    // Éviter qu’un tap extérieur interrompe visuellement une requête en cours.
+    // Le bouton reste disponible dès que la requête se termine.
+    if (!isLoadingCoupon) {
+      setIsLoadModalVisible(false);
+      setCouponCodeInput('');
+    }
+  };
+
   const confirmClearSlip = () => {
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm('Voulez-vous vraiment effacer cette liste de paris ?')) clearSlip();
@@ -422,7 +439,7 @@ export default function BetDetailsTab() {
   const renderCouponActionsModal = () => {
     const actions: Array<[string, string, () => void]> = [
       ['download', 'Enregistrer le coupon de pari', saveCoupon],
-      ['arrow-up', 'Charger le coupon de pari', () => { setIsCouponActionsOpen(false); setIsLoadModalVisible(true); }],
+      ['arrow-up', 'Charger le coupon de pari', () => { setIsCouponActionsOpen(false); openCouponLoadModal(); }],
       ['options', 'Créer un coupon de pari', () => { setIsCouponActionsOpen(false); useBetStore.getState().setActiveTab('populaire'); }],
       ['arrow-redo', 'Share your bet slip', shareCoupon],
     ];
@@ -466,9 +483,9 @@ export default function BetDetailsTab() {
     <Modal
       visible={isLoadModalVisible}
       transparent
-      animationType="slide"
+      animationType="none"
       statusBarTranslucent
-      onRequestClose={() => setIsLoadModalVisible(false)}
+      onRequestClose={closeCouponLoadModal}
     >
       <KeyboardAvoidingView
         behavior="padding"
@@ -477,7 +494,7 @@ export default function BetDetailsTab() {
         <TouchableOpacity
           style={styles.modalOverlay}
           activeOpacity={1}
-          onPress={() => setIsLoadModalVisible(false)}
+          onPress={closeCouponLoadModal}
         >
           <View style={[styles.bottomSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
             <View style={[styles.dragHandle, { backgroundColor: bg.divider }]} />
@@ -630,7 +647,7 @@ export default function BetDetailsTab() {
       iconAsset: require('@/assets/images/coupon-reference/load.png'),
       iconBg: activeBgColor,
       iconColor: activeColor,
-      action: () => setIsLoadModalVisible(true),
+      action: openCouponLoadModal,
     },
   ];
 
