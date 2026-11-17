@@ -67,6 +67,18 @@ function originHasLoopbackHostname(origin: string): boolean {
   }
 }
 
+function sameOriginHost(origin: string, requestHost: string): boolean {
+  try {
+    const originUrl = new URL(origin);
+    const hostUrl = new URL(`http://${requestHost}`);
+    const originPort = originUrl.port || (originUrl.protocol === "https:" ? "443" : "80");
+    const requestPort = hostUrl.port || originPort;
+    return originUrl.hostname.toLowerCase() === hostUrl.hostname.toLowerCase() && originPort === requestPort;
+  } catch {
+    return false;
+  }
+}
+
 function configuredLocalExpoWebOrigins(): Set<string> {
   const origins = new Set<string>();
   for (const name of ["EXPO_PACKAGER_PROXY_URL", "EXPO_WEB_PREVIEW_URL"] as const) {
@@ -92,17 +104,15 @@ export function createCorsMiddleware(
       return;
     }
     const loopbackOrigin = originHasLoopbackHostname(origin);
-    const requestHost = req.headers["x-forwarded-host"]?.toString().split(",")[0].trim() || req.get("host") || "";
-    let sameOriginHost = false;
-    try {
-      sameOriginHost = new URL(origin).host === requestHost;
-    } catch {
-      sameOriginHost = false;
-    }
+    const requestHosts = [
+      ...(req.headers["x-forwarded-host"]?.toString().split(",") || []),
+      req.get("host") || "",
+    ].map((value) => value.trim()).filter(Boolean);
+    const sameOrigin = requestHosts.some((requestHost) => sameOriginHost(origin, requestHost));
     const allowedLocalOrigin =
       localApiRequest(req.hostname) && configuredLocalExpoWebOrigins().has(origin);
     const allowedConfiguredOrigin =
-      !loopbackOrigin && (allowedOrigins.has(origin) || sameOriginHost);
+      !loopbackOrigin && (allowedOrigins.has(origin) || sameOrigin);
     if (!allowedConfiguredOrigin && !allowedLocalOrigin) {
       res.status(403).json({ error: "origin_not_allowed" });
       return;
