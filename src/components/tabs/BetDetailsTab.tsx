@@ -229,6 +229,7 @@ export default function BetDetailsTab() {
   const [isLoadingCoupon, setIsLoadingCoupon] = useState(false);
   const [isCouponCodeModalOpen, setIsCouponCodeModalOpen] = useState(false);
   const [isCouponActionsOpen, setIsCouponActionsOpen] = useState(false);
+  const [isClearConfirmVisible, setIsClearConfirmVisible] = useState(false);
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [isBetSheetExpanded, setIsBetSheetExpanded] = useState(false);
   const [betAmount, setBetAmount] = useState(500);
@@ -389,6 +390,12 @@ export default function BetDetailsTab() {
     toggleExpanded(false);
   };
 
+  const clearDraftCoupon = () => {
+    setIsClearConfirmVisible(false);
+    useBetStore.getState().clearCurrentDraftCoupon();
+    toggleExpanded(false);
+  };
+
   // L’ouverture ne dépend d’aucun appel réseau : la zone apparaît d’abord,
   // puis le téléchargement ne démarre qu’après la saisie et la validation.
   const openCouponLoadModal = () => {
@@ -407,14 +414,7 @@ export default function BetDetailsTab() {
   };
 
   const confirmClearSlip = () => {
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.confirm('Voulez-vous vraiment effacer cette liste de paris ?')) clearSlip();
-      return;
-    }
-    Alert.alert('Vider le coupon de pari', 'Êtes-vous sûr(e) de vouloir effacer cette liste ?', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'OK', style: 'destructive', onPress: clearSlip },
-    ]);
+    setIsClearConfirmVisible(true);
   };
 
   const saveCoupon = () => {
@@ -748,8 +748,10 @@ export default function BetDetailsTab() {
             </ScrollView>
 
             {/* Vendre est l’action principale et précède la duplication. */}
-            <FooterButton betSlip={effectiveSlip} />
-            <DuplicateCouponButton betSlip={effectiveSlip} />
+            <View style={styles.fixedActions}>
+              <FooterButton betSlip={effectiveSlip} compact />
+              <DuplicateCouponButton betSlip={effectiveSlip} compact />
+            </View>
           </View>
 
           <CouponCodeModal
@@ -1214,6 +1216,28 @@ export default function BetDetailsTab() {
         />
         {renderCouponActionsModal()}
         {renderCouponLoadModal()}
+        <Modal
+          visible={isClearConfirmVisible}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setIsClearConfirmVisible(false)}
+        >
+          <View style={styles.confirmOverlay}>
+            <View style={[styles.confirmCard, { backgroundColor: bg.cardBg }]}>
+              <Text style={[styles.confirmTitle, { color: bg.textPrimary }]}>Vider le coupon de pari</Text>
+              <Text style={[styles.confirmMessage, { color: bg.textSecondary }]}>Êtes-vous sûr(e) de vouloir effacer cette liste ?</Text>
+              <View style={styles.confirmActions}>
+                <TouchableOpacity style={[styles.confirmButton, { backgroundColor: bg.pillBg }]} onPress={() => setIsClearConfirmVisible(false)}>
+                  <Text style={[styles.confirmButtonText, { color: bg.textSecondary }]}>Annuler</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.confirmButton, { backgroundColor: activeColor }]} onPress={clearDraftCoupon}>
+                  <Text style={[styles.confirmButtonText, { color: '#FFF' }]}>Effacer</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -2180,4 +2204,28 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
   },
+  fixedActions: {
+    width: '100%',
+    paddingBottom: 2,
+  },
+  confirmOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(20, 35, 48, 0.38)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+  },
+  confirmCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 18,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+  },
+  confirmTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center', marginBottom: 8 },
+  confirmMessage: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 18 },
+  confirmActions: { flexDirection: 'row', gap: 10 },
+  confirmButton: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  confirmButtonText: { fontSize: 13, fontWeight: '600' },
 });

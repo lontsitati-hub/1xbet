@@ -115,6 +115,7 @@ interface BetState {
   placeBet: (stake: number, sourceSlip?: BetSlip) => PlaceBetResult;
   updateBalance: (amount: number) => boolean;
   setBetSlip: (slip: BetSlip) => void;
+  clearCurrentDraftCoupon: () => void;
   loadBetSlipFromDb: (id: string) => Promise<void>;
   deleteBetHistoryItem: (id: string) => void;
   payCoupon: (id: string, updatedEvents?: BetEvent[]) => void;
@@ -474,6 +475,20 @@ export const useBetStore = create<BetState>((set, get) => ({
   },
   setBetSlip: (slip) => {
     set({ currentBetSlip: slip });
+  },
+  clearCurrentDraftCoupon: () => {
+    const currentId = get().currentBetSlip.id;
+    try {
+      if (currentId) deleteCouponById(currentId);
+    } catch (error) {
+      console.warn('Impossible de supprimer le brouillon courant :', error);
+    }
+    set((state) => ({
+      currentBetSlip: initialBetSlip,
+      betHistory: currentId ? state.betHistory.filter((item) => item.id !== currentId) : state.betHistory,
+      activeTab: 'coupon',
+      selectedHistoryId: null,
+    }));
   },
   /**
    * Charge un coupon de pari depuis la base de données SQLite en utilisant soit le code court

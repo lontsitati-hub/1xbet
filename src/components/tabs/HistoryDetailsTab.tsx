@@ -161,7 +161,7 @@ export default function HistoryDetailsTab() {
             </View>
           </View>
         </ScrollView>
-      <View style={[styles.actionsContainer, { backgroundColor: bg.appBg, paddingBottom: insets.bottom + 64 }]}>
+      <View style={[styles.actionsContainer, { backgroundColor: bg.appBg, paddingBottom: 2 }] }>
         <FooterButton betSlip={betSlip} compact />
         <DuplicateCouponButton betSlip={betSlip} compact />
       </View>

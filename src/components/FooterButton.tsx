@@ -6,8 +6,8 @@ import { BetSlip } from '../types/bet';
 import { getBackgroundPalette } from '../constants/theme';
 import { getFifaSimulationState } from '@/utils/localFifaSimulation';
 import { getFifaCashoutState } from '@/utils/fifaCashout';
-import { getMortalKombatCashoutState, getMortalKombatSimulationState, isMortalKombatEvent, isMortalKombatStartDue } from '@/utils/localMortalKombatSimulation';
-import { getPokerCashoutState, getPokerSimulationState, isPokerEvent, isPokerStartDue } from '@/utils/localPokerSimulation';
+import { getMortalKombatCashoutState, getMortalKombatSimulationState, isMortalKombatEvent } from '@/utils/localMortalKombatSimulation';
+import { getPokerCashoutState, getPokerSimulationState, isPokerEvent } from '@/utils/localPokerSimulation';
 
 interface FooterButtonProps {
   betSlip?: BetSlip;
@@ -44,10 +44,8 @@ export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = f
   const fifaCashoutClosed = Boolean(fifaCashout?.cutoffReached);
   const mortalStates = mortalEvents.map((event) => getMortalKombatSimulationState(event, clockMs));
   const mortalIsLive = mortalStates.some((state) => Boolean(state?.isLive));
-  const mortalStartReached = mortalEvents.some((event) => Boolean(event.isLive) || isMortalKombatStartDue(event, clockMs));
   const pokerStates = pokerEvents.map((event) => getPokerSimulationState(event, clockMs));
   const pokerIsLive = pokerStates.some((state) => Boolean(state?.isLive));
-  const pokerStartReached = pokerEvents.some((event) => Boolean(event.isLive) || isPokerStartDue(event, clockMs));
   const pokerCashout = activeSlip ? getPokerCashoutState(activeSlip, clockMs) : null;
   const mortalCashout = activeSlip ? getMortalKombatCashoutState(activeSlip, clockMs) : null;
   const backgroundMode = useBetStore((state) => state.backgroundMode);
@@ -70,8 +68,8 @@ export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = f
   const formatCurrency = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   return (
-      <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider, paddingBottom: compact ? 6 : 12 }] }>
-        {sellAmount !== 0 && !pokerIsLive && !mortalStartReached && (
+      <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider, paddingBottom: compact ? 2 : 12 }] }>
+        {sellAmount !== 0 && (
           <TouchableOpacity
             style={[styles.sellButton, compact && styles.compactButton, { backgroundColor: activeColor }]}
             onPress={() => router.push({ pathname: '/edit-sell-amount', params: { couponId: activeSlip.id } })}
@@ -113,7 +111,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: 'System',
   },
-  compactContainer: { paddingHorizontal: 12, paddingVertical: 4, gap: 4, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  compactButton: { height: 48, borderRadius: 8 },
-  compactButtonText: { fontSize: 14 },
+  compactContainer: { paddingHorizontal: 12, paddingVertical: 2, gap: 2, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  compactButton: { height: 34, borderRadius: 7 },
+  compactButtonText: { fontSize: 12.5, fontWeight: '600' },
 });

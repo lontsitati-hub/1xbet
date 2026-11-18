@@ -74,12 +74,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  compactContainer: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 4 },
-  compactButton: { minHeight: 48, borderRadius: 8 },
-  compactButtonText: { fontSize: 14 },
+  compactContainer: { paddingHorizontal: 12, paddingTop: 2, paddingBottom: 2 },
+  compactButton: { minHeight: 34, borderRadius: 7 },
+  compactButtonText: { fontSize: 12.5, fontWeight: '600' },
   buttonText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     fontFamily: 'System',
   },
 });
