@@ -11,7 +11,6 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import { useFonts, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -282,7 +281,6 @@ const getPokerReveal = (betType: string): PokerReveal => {
 
 export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDate, couponStatus, isLast, showSeparator = true }) => {
   const router = useRouter();
-  const [fontsLoaded] = useFonts({ Roboto_700Bold });
   const setSelectedEvent = useBetStore((state) => state.setSelectedEvent);
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
@@ -433,7 +431,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
 
         {isPokerEvent ? (
           <View style={[styles.pokerRoundSection, isPokerEvent && styles.pokerRoundSectionReference]}>
-            <Text style={[styles.pokerRoundTitle, { color: bg.textPrimary }, fontsLoaded && styles.pokerRoundTitleRoboto]}>POKER</Text>
+            <Text style={[styles.pokerRoundTitle, { color: bg.textPrimary }]}>POKER</Text>
             {canRevealResult && (
               <>
                 {pokerReveal.hands.map((hand, index) => (
@@ -518,8 +516,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         {showLiveClock && !isMortalKombat ? (
           <View style={styles.matchClockRow}>
             <Text style={[styles.matchClockLabel, { color: bg.textSecondary }]}>{isPokerEvent ? 'TEMPS ÉCOULÉ' : 'EN DIRECT'}</Text>
-            <Text style={[styles.matchClockValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}> 
-              {isPokerEvent ? pokerElapsedLabel : isFifaEvent
+            <Text style={[styles.matchClockValue, { color: bg.textPrimary }]}>              {isPokerEvent ? pokerElapsedLabel : isFifaEvent
                 ? (fifaSimulation?.displayMatchTime || '00:00')
                 : (event.liveTime || '00:00')}
             </Text>
@@ -679,7 +676,7 @@ const styles = StyleSheet.create({
   },
   tournamentText: {
     fontSize: 13.5,
-    color: '#082A4D',
+    color: '#0B3558',
     fontWeight: '700',
     fontFamily: 'System',
   },
@@ -761,7 +758,7 @@ const styles = StyleSheet.create({
   teamNameTextLeft: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#0B3558',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -772,7 +769,7 @@ const styles = StyleSheet.create({
   teamNameTextRight: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#0B3558',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -803,12 +800,14 @@ const styles = StyleSheet.create({
   vsText: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#0B3558',
+    fontFamily: 'System',
   },
   scoreText: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#0B3558',
+    fontFamily: 'System',
     letterSpacing: 1,
   },
   periodScoreContainer: {
@@ -832,7 +831,7 @@ const styles = StyleSheet.create({
     fontFamily: 'System',
   },
   matchClockValue: {
-    color: '#082A4D',
+    color: '#0B3558',
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: '700',
@@ -860,13 +859,13 @@ const styles = StyleSheet.create({
   betTypeText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#0B3558',
     fontFamily: 'System',
   },
   oddText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#0B3558',
     fontFamily: 'System',
   },
   statusRow: {
@@ -876,8 +875,8 @@ const styles = StyleSheet.create({
   },
   statusLabelText: {
     fontSize: 12,
-    color: '#8392A5',
-    fontWeight: '900',
+    color: '#63809C',
+    fontWeight: '600',
     fontFamily: 'System',
   },
   statusValueContainer: {
@@ -904,7 +903,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   additionalInfoValue: {
-    color: '#082A4D',
+    color: '#0B3558',
     fontSize: 11.5,
     fontWeight: '500',
     lineHeight: 16,
@@ -935,10 +934,6 @@ const styles = StyleSheet.create({
     color: '#093A59',
     textAlign: 'center',
     marginBottom: 12,
-  },
-  pokerRoundTitleRoboto: {
-    fontFamily: 'Roboto_700Bold',
-    letterSpacing: 0,
   },
   pokerHandRow: {
     width: '64%',

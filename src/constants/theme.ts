@@ -31,9 +31,9 @@ export const BACKGROUND_PALETTES: Record<BackgroundMode, BackgroundPalette> = {
     headerBg: '#FFFFFF',
     sectionBg: '#F4F6F9',
     tabBarBg: '#FFFFFF',
-    textPrimary: '#1A3D5C',
-    textSecondary: '#5C7C99',
-    textMuted: '#8BA4BA',
+    textPrimary: '#0B3558',
+    textSecondary: '#63809C',
+    textMuted: '#8EA6B8',
     border: '#DCE7EF',
     divider: '#E6EEF4',
     inputBg: '#F4F7FB',
@@ -112,8 +112,8 @@ export const getBackgroundPalette = (mode: BackgroundMode, opacity = 1): Backgro
 export const COLORS = {
   // Couleurs principales inspirées de la capture
   primaryBlue: '#4C86C6',
-  darkBlue: '#1A3D5C',
-  secondaryBlue: '#5C7C99',
+  darkBlue: '#0B3558',
+  secondaryBlue: '#63809C',
 
   successGreen: '#27BE6D',
   depositGreen: '#27BE6D',
@@ -124,9 +124,9 @@ export const COLORS = {
   background: '#EEF2F6',
   cardWhite: '#FFFFFF',
 
-  textPrimary: '#1A3D5C',
-  textGray: '#5C7C99',
-  textSecondary: '#5C7C99',
+  textPrimary: '#0B3558',
+  textGray: '#63809C',
+  textSecondary: '#63809C',
 
   // Boutons et éléments secondaires
   lightBlueBtn: '#EDF2F6',
