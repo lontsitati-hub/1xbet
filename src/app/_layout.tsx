@@ -6,7 +6,8 @@ import { loginFirebase, listenToAuthSession, registerActiveDevice } from "@/serv
 import { initFastGamesFirebase, resetFastGamesFirebase } from "@/services/fastGamesAccessFirebase";
 import { isMortalKombatEvent, isMortalKombatStartDue } from "@/utils/localMortalKombatSimulation";
 import { isPokerEvent, isPokerStartDue } from '@/utils/localPokerSimulation';
-import { Ionicons, FontAwesome } from "@expo/vector-icons";
+import { FontAwesome, FontAwesome5, Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import * as Font from "expo-font";
 import { router, Stack, usePathname } from "expo-router";
 import Head from "expo-router/head";
 import { prefetchAppRoutes } from "@/services/gameLaunchRoutes";
@@ -215,6 +216,7 @@ export default function RootLayout() {
   const [splashThemeReady, setSplashThemeReady] = useState(false);
   const splashAnimationComplete = useRef(false);
   const startupReady = useRef(false);
+  const iconFontsReady = useRef(false);
   const [themeSplashVisible, setThemeSplashVisible] = useState(false);
   const previousTheme = useRef(theme);
   const betHistory = useBetStore((state) => state.betHistory);
@@ -247,8 +249,30 @@ export default function RootLayout() {
   const finishSplashAnimation = () => {
     if (splashAnimationComplete.current) return;
     splashAnimationComplete.current = true;
-    if (startupReady.current) setLoading(false);
+    if (startupReady.current && iconFontsReady.current) setLoading(false);
   };
+
+  useEffect(() => {
+    let active = true;
+    void Font.loadAsync({
+      ...Ionicons.font,
+      ...FontAwesome.font,
+      ...FontAwesome5.font,
+      ...MaterialCommunityIcons.font,
+      ...MaterialIcons.font,
+    }).catch((error) => {
+      // L’application reste utilisable même si une plateforme refuse une fonte;
+      // les composants d’icônes retenteront leur rendu après le montage.
+      console.warn('Préchargement des fontes d’icônes indisponible:', error);
+    }).finally(() => {
+      if (!active) return;
+      iconFontsReady.current = true;
+      if (startupReady.current && splashAnimationComplete.current) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Le choix d’un style relance visuellement le démarrage avec le thème mémorisé.
   useEffect(() => {
@@ -327,7 +351,7 @@ export default function RootLayout() {
       if (retryableAuthSplashTimer) clearTimeout(retryableAuthSplashTimer);
       retryableAuthSplashTimer = undefined;
       startupReady.current = true;
-      if (splashAnimationComplete.current) setLoading(false);
+      if (splashAnimationComplete.current && iconFontsReady.current) setLoading(false);
     };
     try {
       initDatabase();
@@ -364,7 +388,7 @@ export default function RootLayout() {
             retryableAuthSplashTimer = setTimeout(() => {
               retryableAuthSplashTimer = undefined;
               startupReady.current = true;
-              if (splashAnimationComplete.current) setLoading(false);
+              if (splashAnimationComplete.current && iconFontsReady.current) setLoading(false);
             }, RETRYABLE_AUTH_SPLASH_TIMEOUT_MS);
           }
           return;
