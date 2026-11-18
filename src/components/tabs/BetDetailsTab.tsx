@@ -909,9 +909,23 @@ export default function BetDetailsTab() {
                     ) : (
                       <>
                         <View style={[styles.eventCardHeader, { marginBottom: 8 }]}> 
-                          <Text style={{ fontSize: 13.5, color: bg.textSecondary, fontWeight: '500' }}>
-                            {formatFrenchDate(event.date)}
-                          </Text>
+                          <View style={styles.eventHeaderLeft}>
+                            <Image
+                              source={isMortalEvent
+                                ? require('../../../assets/images/mortal-kombat/mortal-kombat-sport-icon.png')
+                                : require('../../../assets/images/popular-video-crops/sports-first-video/football-transparent-4x.png')}
+                              style={styles.sportIconImage}
+                              resizeMode="contain"
+                            />
+                            <View style={styles.tournamentContainer}>
+                              <Text style={[styles.tournamentText, { color: bg.textPrimary }]} numberOfLines={1}>
+                                {event.tournament}
+                              </Text>
+                              <Text style={[styles.eventDateText, { color: bg.textSecondary }]}>
+                                {formatFrenchDate(event.date)}
+                              </Text>
+                            </View>
+                          </View>
                           {showEventLive && isScheduledGame && (
                             <View style={styles.loadedLiveBadge}>
                               <View style={styles.loadedLiveDot} />
@@ -1391,8 +1405,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '500',
     color: '#082A4D',
   },
   headerRight: {
@@ -1463,13 +1477,13 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   fifaDraftTournament: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '500',
     lineHeight: 18,
   },
   fifaDraftDate: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '400',
     marginTop: 2,
     lineHeight: 16,
   },
@@ -1501,8 +1515,8 @@ const styles = StyleSheet.create({
   fifaDraftTeamName: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '500',
     lineHeight: 16,
   },
   fifaDraftVs: {
@@ -1511,8 +1525,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fifaDraftVsText: {
-    fontSize: 19,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '500',
   },
   fifaDraftDivider: {
     height: 1,
@@ -1529,12 +1543,12 @@ const styles = StyleSheet.create({
   },
   fifaDraftBetText: {
     flex: 1,
-    fontSize: 13.5,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '500',
   },
   fifaDraftOdd: {
-    fontSize: 14.5,
-    fontWeight: '800',
+    fontSize: 13.5,
+    fontWeight: '500',
     marginLeft: 10,
   },
   fifaDraftStatusRow: {
@@ -1544,12 +1558,12 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   fifaDraftStatusLabel: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 11.5,
+    fontWeight: '400',
   },
   fifaDraftStatusValue: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '500',
   },
   loadedLiveBadge: {
     flexDirection: 'row',
@@ -1615,9 +1629,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tournamentText: {
-    fontSize: 13.5,
+    fontSize: 13,
     color: '#082A4D',
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   dateRow: {
@@ -1626,9 +1640,9 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   eventDateText: {
-    fontSize: 11.5,
+    fontSize: 11,
     color: '#63809C',
-    fontWeight: '600',
+    fontWeight: '400',
     fontFamily: 'System',
     marginRight: 6,
   },
@@ -1668,8 +1682,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   teamNameTextLeft: {
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '500',
     color: '#082A4D',
     fontFamily: 'System',
     flex: 1,
@@ -1679,8 +1693,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   teamNameTextRight: {
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '500',
     color: '#082A4D',
     fontFamily: 'System',
     flex: 1,
@@ -1709,8 +1723,8 @@ const styles = StyleSheet.create({
     minWidth: 50,
   },
   vsText: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '500',
     color: '#082A4D',
   },
   matchDetailDivider: {
@@ -1729,14 +1743,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   betBannerText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '400',
     color: '#5C748C',
     flex: 1,
   },
   betBannerOdd: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 13.5,
+    fontWeight: '500',
     color: '#082A4D',
   },
 

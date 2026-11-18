@@ -675,9 +675,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   tournamentText: {
-    fontSize: 13.5,
+    fontSize: 13,
     color: '#0B3558',
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   dateRow: {
@@ -686,9 +686,9 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   dateText: {
-    fontSize: 11.5,
+    fontSize: 11,
     color: '#63809C',
-    fontWeight: '600',
+    fontWeight: '400',
     fontFamily: 'System',
     marginRight: 6,
   },
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
   },
   teamNameTextLeft: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '500',
     color: '#0B3558',
     fontFamily: 'System',
     flex: 1,
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
   },
   teamNameTextRight: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '500',
     color: '#0B3558',
     fontFamily: 'System',
     flex: 1,
@@ -798,8 +798,8 @@ const styles = StyleSheet.create({
     minWidth: 58,
   },
   vsText: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '500',
     color: '#0B3558',
     fontFamily: 'System',
   },
@@ -858,13 +858,13 @@ const styles = StyleSheet.create({
   },
   betTypeText: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontWeight: '500',
     color: '#0B3558',
     fontFamily: 'System',
   },
   oddText: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontWeight: '500',
     color: '#0B3558',
     fontFamily: 'System',
   },
@@ -876,7 +876,7 @@ const styles = StyleSheet.create({
   statusLabelText: {
     fontSize: 12,
     color: '#63809C',
-    fontWeight: '600',
+    fontWeight: '400',
     fontFamily: 'System',
   },
   statusValueContainer: {
@@ -884,8 +884,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statusValueText: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '500',
     fontFamily: 'System',
   },
   additionalInfoSection: {

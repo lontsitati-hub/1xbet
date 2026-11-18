@@ -547,8 +547,8 @@ const styles = StyleSheet.create({
     top: 1,
   },
   eventCountText: {
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '500',
     color: COLORS.darkBlue,
     fontFamily: 'System',
   },
@@ -684,19 +684,19 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 13.5,
     color: COLORS.darkBlue,
-    fontWeight: '500',
+    fontWeight: '400',
     fontFamily: 'System',
   },
   gainsValue: {
     fontSize: 13.5,
     color: COLORS.successGreen,
-    fontWeight: '500',
+    fontWeight: '400',
     fontFamily: 'System',
   },
   statusValue: {
     fontSize: 13.5,
     color: COLORS.successGreen,
-    fontWeight: '500',
+    fontWeight: '400',
     fontFamily: 'System',
   },
   fifaIconCircle: {
