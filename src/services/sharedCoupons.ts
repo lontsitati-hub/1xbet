@@ -70,44 +70,53 @@ export async function publishCouponShare(slip: BetSlip): Promise<string> {
     throw new Error('Ce coupon est trop volumineux pour être partagé par code.');
   }
 
-  if (MANUS_COUPON_API_BASE_URL) {
-    const legacySnapshot = await getDoc(doc(db, COLLECTION, code));
-    if (legacySnapshot.exists() && legacySnapshot.data().ownerUid !== ownerUid) {
-      throw new Error('Ce code est déjà utilisé. Dupliquez de nouveau le coupon pour obtenir un autre code.');
-    }
-    const token = await currentUser.getIdToken();
-    const response = await fetch(`${MANUS_COUPON_API_BASE_URL}/api/coupon-shares/${encodeURIComponent(code)}`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ payload }),
-      cache: 'no-store',
+  const publishToFirestore = async (): Promise<string> => {
+    const shareRef = doc(db, COLLECTION, code);
+    await runTransaction(db, async (transaction) => {
+      const existing = await transaction.get(shareRef);
+      const existingData = existing.exists() ? existing.data() : null;
+      if (existingData && existingData.ownerUid !== ownerUid) {
+        throw new Error('Ce code est déjà utilisé. Dupliquez de nouveau le coupon pour obtenir un autre code.');
+      }
+
+      transaction.set(shareRef, {
+        ownerUid,
+        code,
+        payload,
+        createdAt: existingData?.createdAt || serverTimestamp(),
+        ...(existingData ? { updatedAt: serverTimestamp() } : {}),
+      });
     });
-    if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible d’enregistrer ce coupon sur le serveur.'));
-    const result: unknown = await response.json().catch(() => null);
-    if (typeof result !== 'object' || result === null || !('code' in result) || normalizeCode(String(result.code)) !== code) {
-      throw new Error('Le serveur n’a pas confirmé le code du coupon enregistré.');
-    }
     return code;
+  };
+
+  if (MANUS_COUPON_API_BASE_URL) {
+    try {
+      const legacySnapshot = await getDoc(doc(db, COLLECTION, code));
+      if (legacySnapshot.exists() && legacySnapshot.data().ownerUid !== ownerUid) {
+        throw new Error('Ce code est déjà utilisé. Dupliquez de nouveau le coupon pour obtenir un autre code.');
+      }
+      const token = await currentUser.getIdToken();
+      const response = await fetch(`${MANUS_COUPON_API_BASE_URL}/api/coupon-shares/${encodeURIComponent(code)}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload }),
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible d’enregistrer ce coupon sur le serveur.'));
+      const result: unknown = await response.json().catch(() => null);
+      if (typeof result !== 'object' || result === null || !('code' in result) || normalizeCode(String(result.code)) !== code) {
+        throw new Error('Le serveur n’a pas confirmé le code du coupon enregistré.');
+      }
+      return code;
+    } catch {
+      // Le coupon reste synchronisable via Firebase pendant une indisponibilité
+      // transitoire du serveur Manus. Cette transition reste invisible dans l’UI.
+      return publishToFirestore();
+    }
   }
 
-  const shareRef = doc(db, COLLECTION, code);
-  await runTransaction(db, async (transaction) => {
-    const existing = await transaction.get(shareRef);
-    const existingData = existing.exists() ? existing.data() : null;
-    if (existingData && existingData.ownerUid !== ownerUid) {
-      throw new Error('Ce code est déjà utilisé. Dupliquez de nouveau le coupon pour obtenir un autre code.');
-    }
-
-    transaction.set(shareRef, {
-      ownerUid,
-      code,
-      payload,
-      createdAt: existingData?.createdAt || serverTimestamp(),
-      ...(existingData ? { updatedAt: serverTimestamp() } : {}),
-    });
-  });
-
-  return code;
+  return publishToFirestore();
 }
 
 function parseSharedCoupon(code: string, rawPayload: string): BetSlip {

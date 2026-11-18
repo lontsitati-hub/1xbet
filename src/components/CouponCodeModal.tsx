@@ -51,7 +51,6 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
 
   const [copied, setCopied] = useState(false);
   const [shareState, setShareState] = useState<'idle' | 'saving' | 'ready' | 'error'>('idle');
-  const [shareError, setShareError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const warningAnimation = React.useRef(new Animated.Value(0)).current;
 
@@ -64,7 +63,6 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
   useEffect(() => {
     if (!visible) {
       setShareState('idle');
-      setShareError('');
       setCopied(false);
       return undefined;
     }
@@ -72,20 +70,21 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
     let active = true;
     const slip = useBetStore.getState().currentBetSlip;
     setShareState('saving');
-    setShareError('');
-    publishCouponShare(slip).then(() => {
-      if (active) setShareState('ready');
-    }).catch((error: any) => {
-      if (!active) return;
-      // Ne jamais exposer un détail réseau/CORS dans une fenêtre utilisateur.
-      const rawMessage = String(error?.message || '').toLowerCase();
-      setShareError(
-        rawMessage.includes('origin_not_allowed') || rawMessage.includes('origin not allowed')
-          ? 'La synchronisation du coupon est momentanément indisponible. Vous pouvez copier le code et réessayer.'
-          : 'La synchronisation du coupon a échoué. Vous pouvez copier le code et réessayer.'
-      );
-      setShareState('error');
-    });
+    const publishWithSilentRetry = async () => {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        try {
+          await publishCouponShare(slip);
+          if (active) setShareState('ready');
+          return;
+        } catch {
+          if (!active || attempt === 3) break;
+          await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+        }
+      }
+      // L’échec reste silencieux; le bouton Copier relancera le flux au besoin.
+      if (active) setShareState('error');
+    };
+    void publishWithSilentRetry();
 
     return () => { active = false; };
   }, [visible, displayCode, retryCount]);
@@ -120,7 +119,6 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
       setCopied(true);
     } catch (e) {
       console.warn('Erreur de copie dans le presse-papier:', e);
-      setShareError('La copie a échoué. Vérifiez les autorisations du presse-papiers puis réessayez.');
       setShareState('error');
     }
   };
@@ -182,10 +180,6 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
                     <Text style={[styles.codeHighlight, { color: modalSecondaryTextColor }]}>{displayCode}</Text>
                     . Vous pouvez charger votre coupon de pari à l'aide de ce code ou le partager avec vos amis afin de jouer ensemble !
                   </Text>
-                  {shareState === 'error' && (
-                    <Text style={[styles.shareError, { color: modalSecondaryTextColor }]}>{shareError}</Text>
-                  )}
-
                   <View style={styles.buttonsRow}>
                     <TouchableOpacity
                       style={[
@@ -264,12 +258,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 18,
-    fontFamily: 'System',
-  },
-  shareError: {
-    fontSize: 12,
-    textAlign: 'center',
-    marginBottom: 12,
     fontFamily: 'System',
   },
   codeHighlight: {
