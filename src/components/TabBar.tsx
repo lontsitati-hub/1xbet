@@ -135,10 +135,10 @@ export const TabBar: React.FC = () => {
 const styles = StyleSheet.create({
   tabContainer: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, alignItems: 'center', justifyContent: 'space-around', shadowColor: '#173A54', shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.07, shadowRadius: 4, elevation: 10, zIndex: 1000 },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  couponTabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', top: -14 },
+  couponTabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', top: -10 },
   // Le bouton central dépasse légèrement la barre comme dans la vidéo, sans
   // agrandir son pictogramme au point de déplacer les autres boutons.
-  couponIconWrapper: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  couponIconWrapper: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   couponIconImage: { width: '100%', height: '100%' },
   // Les assets de référence mesurent environ 30–32 × 27 px. Le ratio est
   // conservé pour que Menu, Historique, Favoris et Populaire restent alignés.
@@ -147,5 +147,5 @@ const styles = StyleSheet.create({
   activeIconOverlay: { position: 'absolute', left: 0, top: 0 },
   couponBadge: { position: 'absolute', bottom: 0, right: -1, backgroundColor: '#C62828', minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, justifyContent: 'center', alignItems: 'center', borderWidth: 2, elevation: 6, zIndex: 10 },
   couponBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800', textAlign: 'center', lineHeight: 11 },
-  tabLabel: { fontSize: 9, fontWeight: '600', fontFamily: 'System', marginTop: 2 },
+  tabLabel: { fontSize: 10, fontWeight: '500', fontFamily: 'System', marginTop: 2 },
 });

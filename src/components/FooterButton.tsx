@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: 'System',
   },
-  compactContainer: { paddingHorizontal: 14, paddingVertical: 6, gap: 6, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  compactButton: { height: 54, borderRadius: 8 },
-  compactButtonText: { fontSize: 16 },
+  compactContainer: { paddingHorizontal: 12, paddingVertical: 4, gap: 4, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  compactButton: { height: 48, borderRadius: 8 },
+  compactButtonText: { fontSize: 14 },
 });

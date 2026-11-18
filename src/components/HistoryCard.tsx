@@ -353,7 +353,7 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
         </View>
       </View>
 
-      <TicketSeparator cardColor={bg.cardBg} pageColor={bg.appBg} dividerColor={bg.divider} height={18} />
+      <TicketSeparator cardColor={bg.cardBg} pageColor={bg.appBg} dividerColor={bg.divider} height={14} />
       <View style={styles.detailsList}>
           {couponEventCount >= 2 && (
             <View style={styles.detailRow}>
@@ -388,16 +388,16 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: '#ffffff',
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 0,
     paddingTop: 9,
     paddingBottom: 0,
-    marginBottom: 12,
+    marginBottom: 10,
     overflow: 'hidden',
   },
   pokerHistoryCard: {
-    borderRadius: 16,
+    borderRadius: 12,
     paddingHorizontal: 0,
     paddingTop: 14,
     paddingBottom: 14,
@@ -525,9 +525,9 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   dateIdText: {
-    fontSize: 8.5,
+    fontSize: 9.5,
     color: COLORS.textGray,
-    fontWeight: '500',
+    fontWeight: '400',
     fontFamily: 'System',
     lineHeight: 12,
     marginBottom: 2,
@@ -537,8 +537,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleText: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '500',
     color: COLORS.darkBlue,
     fontFamily: 'System',
   },
@@ -561,8 +561,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FF3838',
     paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 4,
+    paddingVertical: 2,
+    borderRadius: 5,
     marginLeft: 6,
   },
   liveDot: {
@@ -573,8 +573,8 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   liveBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 9.5,
+    fontWeight: '600',
     color: '#FFFFFF',
     fontFamily: 'System',
   },
@@ -614,8 +614,8 @@ const styles = StyleSheet.create({
   },
   detailsList: {
     paddingHorizontal: 12,
-    paddingTop: 4,
-    paddingBottom: 10,
+    paddingTop: 5,
+    paddingBottom: 11,
   },
   pokerDetailsList: {
     paddingHorizontal: 34,
@@ -676,27 +676,27 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   label: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     color: COLORS.textGray,
-    fontWeight: '600',
+    fontWeight: '400',
     fontFamily: 'System',
   },
   value: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     color: COLORS.darkBlue,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   gainsValue: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     color: COLORS.successGreen,
-    fontWeight: '800',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   statusValue: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     color: COLORS.successGreen,
-    fontWeight: '800',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   fifaIconCircle: {

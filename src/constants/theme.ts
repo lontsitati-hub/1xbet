@@ -26,18 +26,18 @@ export interface BackgroundPalette {
 
 export const BACKGROUND_PALETTES: Record<BackgroundMode, BackgroundPalette> = {
   light: {
-    appBg: '#EEF2F6',
+    appBg: '#E7EAEE',
     cardBg: '#FFFFFF',
     headerBg: '#FFFFFF',
-    sectionBg: '#F4F6F9',
+    sectionBg: '#F1F3F6',
     tabBarBg: '#FFFFFF',
-    textPrimary: '#0B3558',
-    textSecondary: '#63809C',
-    textMuted: '#8EA6B8',
-    border: '#DCE7EF',
-    divider: '#E6EEF4',
-    inputBg: '#F4F7FB',
-    pillBg: '#EDF2F6',
+    textPrimary: '#162B3A',
+    textSecondary: '#7D8B96',
+    textMuted: '#A3AFB8',
+    border: '#E1E6EA',
+    divider: '#E3E7EB',
+    inputBg: '#F2F4F6',
+    pillBg: '#F1F3F6',
     statusBarStyle: 'dark-content',
   },
   dark: {
@@ -112,24 +112,24 @@ export const getBackgroundPalette = (mode: BackgroundMode, opacity = 1): Backgro
 export const COLORS = {
   // Couleurs principales inspirées de la capture
   primaryBlue: '#4C86C6',
-  darkBlue: '#0B3558',
-  secondaryBlue: '#63809C',
+  darkBlue: '#162B3A',
+  secondaryBlue: '#7D8B96',
 
-  successGreen: '#27BE6D',
-  depositGreen: '#27BE6D',
+  successGreen: '#4EB45E',
+  depositGreen: '#4EB45E',
 
-  dangerRed: '#E74C3C',
+  dangerRed: '#E12D34',
   warningYellow: '#F5B041',
 
-  background: '#EEF2F6',
+  background: '#E7EAEE',
   cardWhite: '#FFFFFF',
 
-  textPrimary: '#0B3558',
-  textGray: '#63809C',
-  textSecondary: '#63809C',
+  textPrimary: '#162B3A',
+  textGray: '#7D8B96',
+  textSecondary: '#7D8B96',
 
   // Boutons et éléments secondaires
-  lightBlueBtn: '#EDF2F6',
+  lightBlueBtn: '#F1F3F6',
   lightBlueText: '#4C86C6',
 
   // Compatibilité

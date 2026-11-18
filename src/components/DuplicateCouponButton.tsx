@@ -74,9 +74,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  compactContainer: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4 },
-  compactButton: { minHeight: 54, borderRadius: 8 },
-  compactButtonText: { fontSize: 16 },
+  compactContainer: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 4 },
+  compactButton: { minHeight: 48, borderRadius: 8 },
+  compactButtonText: { fontSize: 14 },
   buttonText: {
     fontSize: 14,
     fontWeight: '700',

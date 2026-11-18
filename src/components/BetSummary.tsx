@@ -139,8 +139,8 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip, compact = false
 
 const styles = StyleSheet.create({
   compactContainer: { paddingHorizontal: 12, paddingTop: 3, paddingBottom: 8 },
-  compactEmphasis: { fontSize: 11.5, fontWeight: '600' },
-  compactText: { fontSize: 11.5 },
+  compactEmphasis: { fontSize: 13.5, fontWeight: '500' },
+  compactText: { fontSize: 13.5 },
   mainContainer: {
     backgroundColor: '#FFF',
   },
@@ -167,15 +167,15 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     fontSize: 15,
-    fontWeight: '700',
-    color: '#0B3558',
+    fontWeight: '500',
+    color: '#162B3A',
     fontFamily: 'System',
   },
   finishedText: {
     flexShrink: 0,
     fontSize: 15,
-    fontWeight: '700',
-    color: '#0B3558',
+    fontWeight: '500',
+    color: '#162B3A',
     fontFamily: 'System',
     marginLeft: 4,
   },
@@ -189,15 +189,15 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   label: {
-    fontSize: 14.5,
-    color: '#63809C',
-    fontWeight: '600',
+    fontSize: 14,
+    color: '#7D8B96',
+    fontWeight: '400',
     fontFamily: 'System',
   },
   value: {
-    fontSize: 14.5,
-    color: '#0B3558',
-    fontWeight: '800',
+    fontSize: 14,
+    color: '#162B3A',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   statusContainer: {
@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     marginRight: 7,
   },
   statusText: {
-    fontSize: 14.5,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '500',
     fontFamily: 'System',
   },
   eventsIconSurface: {
