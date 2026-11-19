@@ -254,20 +254,35 @@ export default function RootLayout() {
 
   useEffect(() => {
     let active = true;
-    void Font.loadAsync({
-      ...Ionicons.font,
-      ...FontAwesome.font,
-      ...FontAwesome5.font,
-      ...MaterialCommunityIcons.font,
-    }).catch((error) => {
-      // L’application reste utilisable même si une plateforme refuse une fonte;
-      // les composants d’icônes retenteront leur rendu après le montage.
-      console.warn('Préchargement des fontes d’icônes indisponible:', error);
-    }).finally(() => {
+    const markIconFontsReady = () => {
       if (!active) return;
       iconFontsReady.current = true;
       if (startupReady.current && splashAnimationComplete.current) setLoading(false);
-    });
+    };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      // Expo injecte aussi une déclaration basée sur /assets/node_modules, chemin
+      // que Hosting ne sert pas. Le pipeline ajoute la déclaration publique valide.
+      document.getElementById('expo-generated-fonts')?.remove();
+      void Promise.all([
+        document.fonts.load('29px "ionicons"'),
+        document.fonts.load('30px "FontAwesome"'),
+        document.fonts.load('20px "FontAwesome5Free-Solid"'),
+        document.fonts.load('20px "material-community"'),
+      ]).catch((error) => {
+        console.warn('Préchargement des fontes Web indisponible:', error);
+      }).finally(markIconFontsReady);
+    } else {
+      void Font.loadAsync({
+        ...Ionicons.font,
+        ...FontAwesome.font,
+        ...FontAwesome5.font,
+        ...MaterialCommunityIcons.font,
+      }).catch((error) => {
+        // L’application reste utilisable même si une plateforme refuse une fonte;
+        // les composants d’icônes retenteront leur rendu après le montage.
+        console.warn('Préchargement des fontes d’icônes indisponible:', error);
+      }).finally(markIconFontsReady);
+    }
     return () => {
       active = false;
     };
