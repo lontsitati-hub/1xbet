@@ -1,8 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StatusBar, StyleSheet, View } from 'react-native';
-import * as Font from 'expo-font';
-import { MaterialIcons } from '@expo/vector-icons';
 import { areGameAssetsLoaded, preloadGameAssets } from '@/components/aof/v4/use-game-assets';
 import {
   isGameLaunchRoutePrefetched,
@@ -74,9 +72,7 @@ export default function XGameLoadingScreen() {
       } else {
         const selectedGameResources = gameId === 'apple-of-fortune'
           ? preloadGameAssets().then(() => undefined).catch(() => undefined)
-          : gameId === 'crash-point'
-            ? Font.loadAsync(MaterialIcons.font).catch(() => undefined)
-            : Promise.resolve();
+          : Promise.resolve();
         const minimumDisplay = new Promise<void>((resolve) => {
           minimumTimer = setTimeout(resolve, routeWasPrefetched ? 0 : MIN_GAME_LOADING_MS);
         });

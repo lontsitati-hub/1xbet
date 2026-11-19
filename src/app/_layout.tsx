@@ -6,7 +6,7 @@ import { loginFirebase, listenToAuthSession, registerActiveDevice } from "@/serv
 import { initFastGamesFirebase, resetFastGamesFirebase } from "@/services/fastGamesAccessFirebase";
 import { isMortalKombatEvent, isMortalKombatStartDue } from "@/utils/localMortalKombatSimulation";
 import { isPokerEvent, isPokerStartDue } from '@/utils/localPokerSimulation';
-import { FontAwesome, FontAwesome5, Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { FontAwesome, FontAwesome5, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Font from "expo-font";
 import { router, Stack, usePathname } from "expo-router";
 import Head from "expo-router/head";
@@ -259,7 +259,6 @@ export default function RootLayout() {
       ...FontAwesome.font,
       ...FontAwesome5.font,
       ...MaterialCommunityIcons.font,
-      ...MaterialIcons.font,
     }).catch((error) => {
       // L’application reste utilisable même si une plateforme refuse une fonte;
       // les composants d’icônes retenteront leur rendu après le montage.
