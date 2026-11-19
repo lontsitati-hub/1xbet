@@ -21,7 +21,7 @@ export const TicketSeparator: React.FC<TicketSeparatorProps> = ({
   cardColor,
   pageColor,
   dividerColor,
-  height = 14,
+  height = 16,
   notchSide = 'both',
 }) => {
   const [renderedWidth, setRenderedWidth] = React.useState(() => Dimensions.get('window').width);

@@ -174,7 +174,7 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
           {isFifa && couponEventCount === 1 ? (
             <Text style={styles.fifaTypeText}>FIFA</Text>
           ) : (
-            <Image source={headerIconSource as number} style={[styles.couponTypeImage, compact && styles.compactCouponTypeImage, { tintColor: COUPON_ICON_GRAY }]} resizeMode="contain" />
+            <Image source={headerIconSource as number} style={[styles.couponTypeImage, couponEventCount > 1 && styles.combinedCouponTypeImage, compact && styles.compactCouponTypeImage, { tintColor: COUPON_ICON_GRAY }]} resizeMode="contain" />
           )}
           <View style={[styles.couponTypeCheck, { backgroundColor: isLost ? '#D93434' : isWonOrPaid ? '#35B86B' : '#2E79C9' }]}><Ionicons name={isLost ? 'close' : 'checkmark'} size={11} color="#FFFFFF" /></View>
         </View>
@@ -249,9 +249,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   couponTypeIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: '#EEF2F7',
     alignItems: 'center',
     justifyContent: 'center',
@@ -261,6 +261,10 @@ const styles = StyleSheet.create({
   couponTypeImage: {
     width: 36,
     height: 36,
+  },
+  combinedCouponTypeImage: {
+    width: 31,
+    height: 31,
   },
   fifaTypeText: {
     color: '#63809C',

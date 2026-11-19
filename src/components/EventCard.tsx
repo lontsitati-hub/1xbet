@@ -588,7 +588,8 @@ const styles = StyleSheet.create({
   outerContainer: {
     backgroundColor: '#FFF',
     marginHorizontal: 0,
-    marginBottom: 10,
+    // Le séparateur perforé porte à lui seul l’espace entre deux cartes.
+    marginBottom: 0,
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 0,
