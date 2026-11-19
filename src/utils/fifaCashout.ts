@@ -111,7 +111,9 @@ export const getFifaCashoutState = (betSlip: BetSlip, nowMs: number = Date.now()
     ? storedSellAmount
     : fallbackBase;
   // Le rachat ne doit jamais dépasser le retour potentiel du coupon : mise × cote.
-  const maximumSellAmount = Math.max(0, Number((stake * Math.max(1, Number(betSlip.totalOdds) || 1)).toFixed(2)));
+  const totalOdds = Number(betSlip.totalOdds);
+  const validTotalOdds = Number.isFinite(totalOdds) && totalOdds > 0 ? totalOdds : 0;
+  const maximumSellAmount = Math.max(0, Number((stake * validTotalOdds).toFixed(2)));
   const baseSellAmount = Math.min(maximumSellAmount, Math.max(0, configuredBase));
   const progressiveAmount = Number(
     baseSellAmount + (maximumSellAmount - baseSellAmount) * clamp01(optionProgress) * 0.92
