@@ -6,7 +6,7 @@
  * réseau. Le solde global SQLite finance les paris et reçoit les gains.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { navigateTo1xGames } from '@/utils/gameNavigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -248,26 +248,26 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
         {/* ===== Barre supérieure : version du ZIP Aviator de référence ===== */}
         <View style={[styles.topToolbar, compactLayout && styles.compactToolbar]}>
           <Pressable onPress={navigateTo1xGames} style={styles.topIconBtn} accessibilityLabel="Retour aux jeux">
-            <MaterialIcons name="arrow-back" size={30} color="#fff" />
+            <Ionicons name="arrow-back" size={30} color="#fff" />
           </Pressable>
           <View style={styles.topBalancePill}>
             <Text style={styles.topBalanceAmount}>{balance.toFixed(0)} F</Text>
             {isAviatorGame && (
               <Pressable onPress={() => setMenuOpen(true)} style={[styles.topPlus, { backgroundColor: activeColor }]} accessibilityLabel="Ajouter des fonds">
-                <MaterialIcons name="add" size={24} color="#fff" />
+                <Ionicons name="add" size={24} color="#fff" />
               </Pressable>
             )}
           </View>
           <View style={styles.topActions}>
             <View style={styles.demoBadge}>
-              <MaterialIcons name="play-arrow" size={16} color="#050505" />
+              <Ionicons name="play" size={16} color="#050505" />
               <Text style={styles.demoLabel}>DEMO</Text>
             </View>
             <Pressable onPress={haptic} style={styles.topIconBtn} accessibilityLabel="Favori">
-              <MaterialIcons name="star-border" size={31} color="#fff" />
+              <Ionicons name="star-outline" size={31} color="#fff" />
             </Pressable>
             <Pressable onPress={haptic} style={styles.topIconBtn} accessibilityLabel="Plein écran">
-              <MaterialIcons name="fullscreen" size={32} color="#fff" />
+              <Ionicons name="expand" size={32} color="#fff" />
             </Pressable>
           </View>
         </View>
@@ -287,7 +287,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
                 accessibilityRole="button"
                 accessibilityLabel="Ajouter des fonds"
                 style={({ pressed }) => [styles.addFundsBtn, pressed && { opacity: 0.65, transform: [{ scale: 0.94 }] }]}>
-                <MaterialIcons name="add-circle" size={28} color={activeColor} />
+                <Ionicons name="add-circle" size={28} color={activeColor} />
               </Pressable>
             )}
             <Text style={styles.balanceText}>{balance.toFixed(2)}</Text>
@@ -411,7 +411,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
           </ScrollView>
           <View style={styles.fairFooter}>
             <View style={styles.fairFooterLeft}>
-              <MaterialIcons name="verified-user" size={16} color="#B7BBC2" />
+              <Ionicons name="shield-checkmark-outline" size={16} color="#B7BBC2" />
               <Text style={styles.fairFooterText}>Provably Fair Game</Text>
             </View>
             <Text style={styles.fairFooterText}>Powered by <Text style={styles.spribeText}>SPRIBE</Text></Text>

@@ -906,9 +906,30 @@ export default function BetDetailsTab() {
                           </View>
                         )}
                       </>
+                    ) : isPokerEvent(event) ? (
+                      <>
+                        <View style={[styles.eventCardHeader, { marginBottom: 8 }]}>
+                          <View style={styles.eventHeaderLeft}>
+                            <Image source={require('../../../assets/images/poker-controller-icon.png')} style={styles.sportIconImage} resizeMode="contain" />
+                            <View style={styles.tournamentContainer}>
+                              <Text style={[styles.tournamentText, { color: bg.textPrimary }]} numberOfLines={1}>TvBet. POKER</Text>
+                              <Text style={[styles.eventDateText, { color: bg.textSecondary }]}>{formatFrenchDate(event.date)}</Text>
+                            </View>
+                          </View>
+                          {showEventLive && <View style={styles.loadedLiveBadge}><View style={styles.loadedLiveDot} /><Text style={styles.loadedLiveBadgeText}>EN DIRECT</Text></View>}
+                          <TouchableOpacity onPress={() => handleRemoveEvent(event.id)}><Ionicons name="close" size={20} color="#2F7FCF" /></TouchableOpacity>
+                        </View>
+                        <View style={[styles.pokerDraftInfo, { borderColor: bg.divider }]}>
+                          <Text style={[styles.pokerDraftTitle, { color: bg.textPrimary }]}>POKER</Text>
+                          <View style={styles.pokerDraftRow}><Text style={[styles.pokerDraftLabel, { color: bg.textSecondary }]}>Option</Text><Text style={[styles.pokerDraftValue, { color: bg.textPrimary }]} numberOfLines={2}>{displayedDraftBetType}</Text></View>
+                          <View style={styles.pokerDraftRow}><Text style={[styles.pokerDraftLabel, { color: bg.textSecondary }]}>Cote</Text><Text style={[styles.pokerDraftValue, { color: bg.textPrimary }]}>{formatOdd(event.odd)}</Text></View>
+                          <View style={styles.pokerDraftRow}><Text style={[styles.pokerDraftLabel, { color: bg.textSecondary }]}>Statut</Text><Text style={[styles.pokerDraftValue, { color: activeColor }]}>{event.status || 'Accepté'}</Text></View>
+                        </View>
+                        {showEventLive && <View style={styles.loadedLiveTimeRow}><Text style={[styles.loadedLiveTimeLabel, { color: bg.textSecondary }]}>TEMPS ÉCOULÉ</Text><Text style={[styles.loadedLiveTimeValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}>{eventLiveTime}</Text></View>}
+                      </>
                     ) : (
                       <>
-                        <View style={[styles.eventCardHeader, { marginBottom: 8 }]}> 
+                        <View style={[styles.eventCardHeader, { marginBottom: 8 }]}>
                           <View style={styles.eventHeaderLeft}>
                             <Image
                               source={isMortalEvent
@@ -1562,6 +1583,34 @@ const styles = StyleSheet.create({
     fontWeight: '400',
   },
   fifaDraftStatusValue: {
+    fontSize: 12.5,
+    fontWeight: '500',
+  },
+  pokerDraftInfo: {
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    paddingVertical: 8,
+    marginTop: 2,
+  },
+  pokerDraftTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 5,
+  },
+  pokerDraftRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 22,
+  },
+  pokerDraftLabel: {
+    fontSize: 11.5,
+    fontWeight: '400',
+    marginRight: 12,
+  },
+  pokerDraftValue: {
+    flex: 1,
+    textAlign: 'right',
     fontSize: 12.5,
     fontWeight: '500',
   },

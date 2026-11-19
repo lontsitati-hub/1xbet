@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -102,9 +102,9 @@ export default function CrashPointScreen() {
         </Pressable>
         <View style={styles.walletGroup}>
           <View style={styles.balanceCapsule}><Text style={styles.balanceText}>{MONEY.format(game.balance)} F</Text></View>
-          <View style={[styles.addCredit, { backgroundColor: activeColor }]} accessibilityLabel="Ajouter des fonds"><MaterialIcons name="add" size={22} color="#FFF" /></View>
+          <View style={[styles.addCredit, { backgroundColor: activeColor }]} accessibilityLabel="Ajouter des fonds"><Ionicons name="add" size={22} color="#FFF" /></View>
         </View>
-        <View style={styles.settingsButton} accessibilityLabel="Paramètres"><MaterialIcons name="settings" size={22} color="#7E8A95" /></View>
+        <View style={styles.settingsButton} accessibilityLabel="Paramètres"><Ionicons name="settings-outline" size={22} color="#7E8A95" /></View>
       </View>
 
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
