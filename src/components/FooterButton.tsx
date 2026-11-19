@@ -41,7 +41,6 @@ export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = f
   ));
   const fifaCashout = activeSlip ? getFifaCashoutState(activeSlip, clockMs) : null;
   const fifaIsLive = Boolean(fifaCashout?.isLive);
-  const fifaCashoutClosed = Boolean(fifaCashout?.cutoffReached);
   const mortalStates = mortalEvents.map((event) => getMortalKombatSimulationState(event, clockMs));
   const mortalIsLive = mortalStates.some((state) => Boolean(state?.isLive));
   const pokerStates = pokerEvents.map((event) => getPokerSimulationState(event, clockMs));
@@ -51,7 +50,7 @@ export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = f
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
 
-  if (!activeSlip || activeSlip.isDraft || isTerminalStatus || fifaFinished || (fifaIsLive && fifaCashoutClosed)) {
+  if (!activeSlip || activeSlip.isDraft || isTerminalStatus || fifaFinished) {
     return null;
   }
 

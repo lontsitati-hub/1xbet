@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { getBackgroundPalette } from '../constants/theme';
 import { useBetStore } from '../store/useBetStore';
 import { BetSlip } from '../types/bet';
 import { ReplaceCouponModal } from './ReplaceCouponModal';
+import { getFifaSimulationState } from '@/utils/localFifaSimulation';
+import { getMortalKombatSimulationState, isMortalKombatEvent } from '@/utils/localMortalKombatSimulation';
+import { getPokerSimulationState, isPokerEvent } from '@/utils/localPokerSimulation';
 
 interface DuplicateCouponButtonProps {
   betSlip: BetSlip;
@@ -18,8 +21,25 @@ export const DuplicateCouponButton: React.FC<DuplicateCouponButtonProps> = ({ be
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
+  const specialEvents = betSlip.events?.filter((event) => (
+    event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA') ||
+    isPokerEvent(event) || isMortalKombatEvent(event)
+  )) ?? [];
+  const [clockMs, setClockMs] = useState(Date.now());
+  useEffect(() => {
+    if (specialEvents.length === 0) return undefined;
+    const timer = setInterval(() => setClockMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [specialEvents.length]);
+  const hasStartedSpecialEvent = specialEvents.some((event) => {
+    if (event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA')) {
+      return Boolean(getFifaSimulationState(event, clockMs)?.isLive);
+    }
+    if (isPokerEvent(event)) return Boolean(getPokerSimulationState(event, clockMs)?.isLive);
+    return Boolean(getMortalKombatSimulationState(event, clockMs)?.isLive);
+  });
 
-  if (!betSlip.events?.length) return null;
+  if (!betSlip.events?.length || hasStartedSpecialEvent) return null;
 
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#3F86CC';
   const activeBgColor = backgroundMode === 'light'

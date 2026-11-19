@@ -110,12 +110,12 @@ export const getFifaCashoutState = (betSlip: BetSlip, nowMs: number = Date.now()
   const configuredBase = Number.isFinite(storedSellAmount) && storedSellAmount > 0 && storedSellAmount < stake
     ? storedSellAmount
     : fallbackBase;
-  // Le rachat reste toujours strictement inférieur à la mise, même à progression maximale.
-  const maximumSellAmount = Math.max(0, Math.floor(stake - 1));
-  const baseSellAmount = Math.min(maximumSellAmount, Math.max(0, Math.floor(configuredBase)));
-  const progressiveAmount = Math.floor(
+  // Le rachat ne doit jamais dépasser le retour potentiel du coupon : mise × cote.
+  const maximumSellAmount = Math.max(0, Number((stake * Math.max(1, Number(betSlip.totalOdds) || 1)).toFixed(2)));
+  const baseSellAmount = Math.min(maximumSellAmount, Math.max(0, configuredBase));
+  const progressiveAmount = Number(
     baseSellAmount + (maximumSellAmount - baseSellAmount) * clamp01(optionProgress) * 0.92
-  );
+  ).toFixed(2);
 
   return {
     hasFifaEvents: fifaEvents.length > 0,
@@ -123,6 +123,6 @@ export const getFifaCashoutState = (betSlip: BetSlip, nowMs: number = Date.now()
     cutoffReached,
     simulatedMinute,
     optionProgress,
-    sellAmount: Math.min(maximumSellAmount, Math.max(0, progressiveAmount)),
+    sellAmount: Math.min(maximumSellAmount, Math.max(0, Number(progressiveAmount))),
   };
 };
