@@ -12,9 +12,10 @@ import { getPokerCashoutState, getPokerSimulationState, isPokerEvent } from '@/u
 interface FooterButtonProps {
   betSlip?: BetSlip;
   compact?: boolean;
+  embedded?: boolean;
 }
 
-export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = false }) => {
+export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = false, embedded = false }) => {
   const router = useRouter();
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
   const [clockMs, setClockMs] = useState(Date.now());
@@ -66,17 +67,21 @@ export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = f
 
   const formatCurrency = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
+  const button = (
+    <TouchableOpacity
+      style={[styles.sellButton, compact && styles.compactButton, { backgroundColor: activeColor }]}
+      onPress={() => router.push({ pathname: '/edit-sell-amount', params: { couponId: activeSlip.id } })}
+      activeOpacity={0.8}
+    >
+      <Text style={[styles.sellButtonText, compact && styles.compactButtonText]}>Vendre pour {formatCurrency(sellAmount)} ₣</Text>
+    </TouchableOpacity>
+  );
+
+  if (embedded) return sellAmount !== 0 ? button : null;
+
   return (
       <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider, paddingBottom: compact ? 2 : 12 }] }>
-        {sellAmount !== 0 && (
-          <TouchableOpacity
-            style={[styles.sellButton, compact && styles.compactButton, { backgroundColor: activeColor }]}
-            onPress={() => router.push({ pathname: '/edit-sell-amount', params: { couponId: activeSlip.id } })}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.sellButtonText, compact && styles.compactButtonText]}>Vendre pour {formatCurrency(sellAmount)} ₣</Text>
-          </TouchableOpacity>
-        )}
+        {sellAmount !== 0 && button}
       </View>
   );
 };

@@ -11,9 +11,10 @@ import { getPokerSimulationState, isPokerEvent } from '@/utils/localPokerSimulat
 interface DuplicateCouponButtonProps {
   betSlip: BetSlip;
   compact?: boolean;
+  embedded?: boolean;
 }
 
-export const DuplicateCouponButton: React.FC<DuplicateCouponButtonProps> = ({ betSlip, compact = false }) => {
+export const DuplicateCouponButton: React.FC<DuplicateCouponButtonProps> = ({ betSlip, compact = false, embedded = false }) => {
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
   const duplicateCoupon = useBetStore((state) => state.duplicateCoupon);
   const theme = useBetStore((state) => state.theme);
@@ -55,9 +56,7 @@ export const DuplicateCouponButton: React.FC<DuplicateCouponButtonProps> = ({ be
     duplicateCoupon(betSlip);
   };
 
-  return (
-    <>
-      <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider }]}>
+  const button = (
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Dupliquer le coupon de pari"
@@ -67,7 +66,15 @@ export const DuplicateCouponButton: React.FC<DuplicateCouponButtonProps> = ({ be
         >
           <Text style={[styles.buttonText, compact && styles.compactButtonText, { color: activeColor }]}>Dupliquer le coupon de pari</Text>
         </TouchableOpacity>
-      </View>
+  );
+
+  return (
+    <>
+      {embedded ? button : (
+        <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider }] }>
+          {button}
+        </View>
+      )}
       <ReplaceCouponModal
         visible={isReplaceModalOpen}
         onConfirm={() => {

@@ -161,9 +161,9 @@ export default function HistoryDetailsTab() {
             </View>
           </View>
         </ScrollView>
-      <View style={[styles.actionsContainer, { backgroundColor: bg.appBg, paddingBottom: 2 }] }>
-        <FooterButton betSlip={betSlip} compact />
-        <DuplicateCouponButton betSlip={betSlip} compact />
+      <View style={[styles.actionsContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider }] }>
+        <FooterButton betSlip={betSlip} compact embedded />
+        <DuplicateCouponButton betSlip={betSlip} compact embedded />
       </View>
     </View>
   );
@@ -225,5 +225,15 @@ const styles = StyleSheet.create({
   },
   actionsContainer: {
     width: '100%',
+    paddingHorizontal: 12,
+    paddingTop: 6,
+    paddingBottom: 6,
+    gap: 6,
+    borderTopWidth: 1,
+    elevation: 5,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
   },
 });

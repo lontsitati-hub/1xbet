@@ -749,8 +749,8 @@ export default function BetDetailsTab() {
 
             {/* Vendre est l’action principale et précède la duplication. */}
             <View style={styles.fixedActions}>
-              <FooterButton betSlip={effectiveSlip} compact />
-              <DuplicateCouponButton betSlip={effectiveSlip} compact />
+              <FooterButton betSlip={effectiveSlip} compact embedded />
+              <DuplicateCouponButton betSlip={effectiveSlip} compact embedded />
             </View>
           </View>
 
@@ -2269,7 +2269,18 @@ const styles = StyleSheet.create({
   },
   fixedActions: {
     width: '100%',
-    paddingBottom: 2,
+    paddingHorizontal: 12,
+    paddingTop: 6,
+    paddingBottom: 6,
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    elevation: 5,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
   },
   confirmOverlay: {
     flex: 1,
