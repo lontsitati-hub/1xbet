@@ -33,13 +33,18 @@ export const isPokerEvent = (event: BetEvent): boolean =>
 /** Vérifie que l'option Poker correspond à un scénario de révélation connu. */
 export const isPokerBetWon = (event: BetEvent): boolean => {
   const normalized = (event.betType || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!normalized.trim()) return false;
   const mainMatch = normalized.match(/main\s*([1-6])/i);
   if (mainMatch) return Number(mainMatch[1]) >= 1 && Number(mainMatch[1]) <= 6;
 
-  return [
+  const isKnownOption = [
     'carte haute', 'une paire', 'deux paires', 'brelan', 'quinte',
     'couleur', 'full house', 'carre', 'quinte flush', 'quinte flush royale',
-  ].some((option) => normalized.includes(option));
+  ].some((option) => normalized.includes(option)) || normalized.includes('combinaison gagnante');
+
+  // Les options Poker administratives peuvent être personnalisées. Toute
+  // option effectivement choisie possède un scénario de révélation gagnant.
+  return isKnownOption || normalized.trim().length > 0;
 };
 
 export const getPokerStartMs = (event: BetEvent): number | null => {

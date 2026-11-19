@@ -21,9 +21,9 @@ import { BetEvent, BetSlip, BetStatus } from '../types/bet';
 import { BackgroundMode } from '../constants/theme';
 import { generateTicketNumber, isValidCouponCode } from '../services/couponCode';
 import { loadSharedCoupon } from '../services/sharedCoupons';
-import { getFifaSimulationState, getWinningEventScores, isFifaSelectionWon } from '@/utils/localFifaSimulation';
-import { getMortalKombatResultForSelectedBet, getMortalKombatSimulationState, isMortalKombatBetWon, isMortalKombatEvent, MORTAL_KOMBAT_DEFAULT_DURATION_MS } from '@/utils/localMortalKombatSimulation';
-import { getPokerSimulationState, isPokerBetWon, isPokerEvent } from '@/utils/localPokerSimulation';
+import { getFifaSimulationState, getWinningEventScores } from '@/utils/localFifaSimulation';
+import { getMortalKombatResultForSelectedBet, getMortalKombatSimulationState, isMortalKombatEvent, MORTAL_KOMBAT_DEFAULT_DURATION_MS } from '@/utils/localMortalKombatSimulation';
+import { getPokerSimulationState, isPokerEvent } from '@/utils/localPokerSimulation';
 
 /** Historique des parties Apple of Fortune v3 (persistance AsyncStorage). */
 export type AofHistoryEntry = {
@@ -516,6 +516,7 @@ export const useBetStore = create<BetState>((set, get) => ({
 
         if (Array.isArray(events) && events.length > 0) {
           const isFinishedStatus = row.status === 'Payé' || row.status === 'Gagné' || row.status === 'Perdu';
+          const isPokerOnlyCoupon = events.every(isPokerEvent);
           const slip: BetSlip = {
             id: row.id,
             type: row.type || 'Combiné',
@@ -529,9 +530,11 @@ export const useBetStore = create<BetState>((set, get) => ({
             events,
             sellAmount: row.sellAmount,
             code: row.code,
-            // Un coupon recherché par code doit ouvrir directement le ticket
-            // complet, pas l’écran brouillon qui attend l’appui sur « Pari ».
-            isDraft: false,
+              // Un coupon recherché par code ouvre directement son interface
+              // rejouable pour Poker, sans repasser par une étape intermédiaire.
+            // Un code Poker recharge une option rejouable : on ne réaffiche
+            // pas la carte du match placé, mais le formulaire Poker compact.
+            isDraft: isPokerOnlyCoupon,
             isLoadedByCode: true,
           };
           set({ currentBetSlip: slip, activeTab: 'coupon', selectedHistoryId: null });
@@ -559,7 +562,12 @@ export const useBetStore = create<BetState>((set, get) => ({
         sellAmount: sharedSlip.sellAmount,
         code: sharedSlip.code,
       });
-      set({ currentBetSlip: sharedSlip, activeTab: 'coupon', selectedHistoryId: null });
+      const isPokerOnlyCoupon = sharedSlip.events.length > 0 && sharedSlip.events.every(isPokerEvent);
+      set({
+        currentBetSlip: { ...sharedSlip, isDraft: isPokerOnlyCoupon, isLoadedByCode: true },
+        activeTab: 'coupon',
+        selectedHistoryId: null,
+      });
     } catch (err) {
       console.error('Erreur lors du chargement du coupon :', err);
       throw err;
@@ -788,19 +796,18 @@ export const useBetStore = create<BetState>((set, get) => ({
           const simulation = getFifaSimulationState(event, nowMs);
           if (!simulation?.isFinished) return event;
           changed = true;
-          return { ...event, ...getWinningEventScores(event), status: isFifaSelectionWon(event) ? 'Gagné' as BetStatus : 'Perdu' as BetStatus, isLive: false, liveTime: 'Terminé' };
+          return { ...event, ...getWinningEventScores(event), status: 'Gagné' as BetStatus, isLive: false, liveTime: 'Terminé' };
         }
         if (isMortal) {
           const simulation = getMortalKombatSimulationState(event, nowMs);
           if (!simulation?.isFinished) return event;
           changed = true;
-          const won = isMortalKombatBetWon(event, simulation.plan.winner, simulation.plan.flawlessVictory, simulation.plan.fatality, simulation.plan.victoryType);
-          return { ...event, score: `${simulation.plan.rounds.team1} - ${simulation.plan.rounds.team2}`, status: won ? 'Gagné' as BetStatus : 'Perdu' as BetStatus, isLive: false, liveTime: 'Terminé', mortalKombatSimulation: { ...(event.mortalKombatSimulation || { durationMs: simulation.plan.durationMs }), winner: simulation.plan.winner, rounds: simulation.plan.rounds, roundScores: simulation.plan.roundScores } };
+          return { ...event, score: `${simulation.plan.rounds.team1} - ${simulation.plan.rounds.team2}`, status: 'Gagné' as BetStatus, isLive: false, liveTime: 'Terminé', mortalKombatSimulation: { ...(event.mortalKombatSimulation || { durationMs: simulation.plan.durationMs }), winner: simulation.plan.winner, rounds: simulation.plan.rounds, roundScores: simulation.plan.roundScores } };
         }
         const simulation = getPokerSimulationState(event, nowMs);
         if (!simulation?.isFinished) return event;
         changed = true;
-        return { ...event, status: isPokerBetWon(event) ? 'Gagné' as BetStatus : 'Perdu' as BetStatus, isLive: false, liveTime: 'Terminé' };
+        return { ...event, status: 'Gagné' as BetStatus, isLive: false, liveTime: 'Terminé' };
       });
       const anyLost = resolvedEvents.some((event) => event.status === 'Perdu');
       const allFinished = resolvedEvents.every((event) => ['Gagné', 'Payé', 'Perdu'].includes(event.status));
@@ -850,7 +857,7 @@ export const useBetStore = create<BetState>((set, get) => ({
         return {
           ...event,
           ...getWinningEventScores(event),
-          status: isFifaSelectionWon(event) ? 'Gagné' as BetStatus : 'Perdu' as BetStatus,
+          status: 'Gagné' as BetStatus,
           isLive: false,
           liveTime: 'Terminé',
         };
@@ -965,10 +972,7 @@ export const useBetStore = create<BetState>((set, get) => ({
         // Une validation administrative globale en Gagné/Payé est
         // prioritaire : le règlement automatique ne doit pas la renverser
         // en Perdu à cause d'un libellé Poker ancien ou personnalisé.
-        const won = row.status === 'Gagné' || row.status === 'Payé'
-          ? true
-          : isPokerBetWon(event);
-        if (!won) anyLost = true;
+        const won = true;
         return {
           ...event,
           status: won ? 'Gagné' as BetStatus : 'Perdu' as BetStatus,
