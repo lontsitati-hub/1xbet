@@ -189,7 +189,7 @@ export async function loginFirebase(username: string, password: string) {
       if (subscription.state === 'not_configured') throw new Error('Accès non activé. Contactez l’administrateur pour définir votre durée.');
     }
 
-    // Le verrouillage reste réservé aux utilisateurs ; l’admin reste multi-appareils.
+    // Chaque compte doit détenir le verrou avant d’ouvrir l’application.
     await claimSingleUserDevice(uid, data.role || 'user');
     return {
       uid,
@@ -350,13 +350,11 @@ async function getActiveSessionId(): Promise<string> {
 }
 
 /**
- * Réserve une seule session active pour un utilisateur.
- * Une déconnexion libère la session ; un autre appareil peut alors se connecter.
- * Le rôle admin est explicitement exempté et peut utiliser plusieurs appareils.
+ * Réserve une seule session active pour chaque compte.
+ * Une déconnexion explicite libère la session ; un autre navigateur/appareil
+ * ne peut pas prendre le relais automatiquement après un délai d'inactivité.
  */
 export async function claimSingleUserDevice(uid: string, role?: string): Promise<void> {
-  if (String(role || '').trim().toLowerCase() === 'admin') return;
-
   const deviceId = await getInstallationId();
   const sessionId = await getActiveSessionId();
   const now = Date.now();
@@ -371,12 +369,10 @@ export async function claimSingleUserDevice(uid: string, role?: string): Promise
     const data = binding.data();
     const boundDeviceId = String(data.deviceId || '');
     const activeSessionId = String(data.sessionId || '');
-    const lastSeenAt = Number(data.lastSeenAt || 0);
     const active = data.active !== false;
-    const anotherRecentDevice = active && boundDeviceId && boundDeviceId !== deviceId &&
-      activeSessionId && lastSeenAt >= now - DEVICE_ACTIVE_WINDOW_MS;
+    const anotherActiveDevice = active && boundDeviceId && boundDeviceId !== deviceId && activeSessionId;
 
-    if (anotherRecentDevice) {
+    if (anotherActiveDevice) {
       throw Object.assign(
         new Error('Ce compte est déjà utilisé sur un autre appareil. Déconnectez-le avant de continuer.'),
         { code: 'auth/session-already-active' }
@@ -394,9 +390,8 @@ export async function claimSingleUserDevice(uid: string, role?: string): Promise
   });
 }
 
-/** Libère la session courante afin qu’un autre appareil puisse se connecter. */
+/** Libère uniquement la session courante afin qu’un autre appareil puisse se connecter. */
 export async function releaseSingleUserSession(uid: string, role?: string): Promise<void> {
-  if (String(role || '').trim().toLowerCase() === 'admin') return;
   const deviceId = await getInstallationId();
   const sessionId = await getActiveSessionId();
   const bindingRef = doc(db, 'users', uid, DEVICE_LOCK_COLLECTION, DEVICE_LOCK_DOCUMENT);
@@ -412,8 +407,6 @@ export async function releaseSingleUserSession(uid: string, role?: string): Prom
 
 /** Enregistre une installation sans modifier le document du profil utilisateur. */
 export async function registerActiveDevice(uid: string, role?: string): Promise<() => void> {
-  // Les administrateurs restent libres de se connecter sur plusieurs appareils.
-  if (String(role || '').trim().toLowerCase() === 'admin') return () => {};
   const deviceId = await getInstallationId();
   const sessionId = await getActiveSessionId();
   const deviceRef = doc(db, 'users', uid, 'devices', deviceId);
@@ -659,6 +652,10 @@ export function listenToAuthSession(
         }
       } catch (error: any) {
         if (current()) {
+          if (error?.code === 'auth/session-already-active' || error?.code === 'auth/device-already-bound') {
+            await deny(error.message || 'Ce compte est déjà utilisé sur un autre appareil. Déconnectez-le avant de continuer.');
+            return;
+          }
           const retryable = isTransientFirestoreNetworkError(error);
           if (hasVerifiedSession && retryable) {
             // Une panne réseau ne révoque pas la session déjà validée. Les
