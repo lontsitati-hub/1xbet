@@ -17,6 +17,7 @@ export default function EmptyBetHistoryMascot() {
 
   return (
     <VideoView
+      pointerEvents="none"
       player={player}
       style={styles.video}
       contentFit="contain"

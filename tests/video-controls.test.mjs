@@ -35,6 +35,13 @@ test('tous les VideoView désactivent les commandes natives', () => {
   assert.deepEqual(missingControlsOff, [], `VideoView sans nativeControls={false}: ${missingControlsOff.join(', ')}`);
 });
 
+test('tous les VideoView désactivent aussi le plein écran natif', () => {
+  const fullscreenEnabled = videoViewTags
+    .filter(({ tag }) => !/fullscreenOptions\s*=\s*\{\s*\{\s*enable:\s*false\s*\}\s*\}/.test(tag))
+    .map(({ filePath }) => path.relative(projectRoot, filePath));
+  assert.deepEqual(fullscreenEnabled, [], `VideoView avec plein écran actif : ${fullscreenEnabled.join(', ')}`);
+});
+
 test('tous les VideoView sont placés dans une surface non interactive', () => {
   const interactiveVideoViews = [];
   for (const { filePath, tag } of videoViewTags) {
