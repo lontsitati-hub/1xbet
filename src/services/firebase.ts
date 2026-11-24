@@ -13,7 +13,6 @@ import {
 } from 'firebase/auth';
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -510,10 +509,7 @@ export async function updateFirebaseUserDisplayName(uid: string, displayName: st
   await updateDoc(doc(db, 'users', targetUid), { displayName: cleanName });
 }
 
-/**
- * Supprime uniquement le profil Firestore. Firebase Authentication et les
- * sous-collections ne peuvent pas être supprimés depuis les règles Firestore.
- */
+/** Supprime complètement un compte via le serveur Firebase Admin de confiance. */
 export async function deleteFirebaseUserProfile(uid: string) {
   await requireFirebaseAdministrator();
   const targetUid = String(uid || '').trim();
@@ -523,7 +519,26 @@ export async function deleteFirebaseUserProfile(uid: string) {
   if (String(profile.data().role || '').toLowerCase() === 'admin') {
     throw new Error('Un compte administrateur ne peut pas être supprimé depuis cette interface.');
   }
-  await deleteDoc(doc(db, 'users', targetUid));
+  const token = await getFirebaseIdToken();
+  if (!token) throw new Error('Connexion administrateur requise.');
+  const configuredApiUrl = (process.env.EXPO_PUBLIC_COUPON_API_URL || '').trim().replace(/\/+$/, '');
+  const apiBaseUrl = configuredApiUrl || (
+    Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : ''
+  );
+  if (!apiBaseUrl && Platform.OS !== 'web') {
+    throw new Error('Le serveur Manus doit être configuré pour supprimer un compte depuis cette application.');
+  }
+  const response = await fetch(`${apiBaseUrl}/api/admin/users/${encodeURIComponent(targetUid)}`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const result: any = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(result?.error || 'Impossible de supprimer complètement ce compte.');
+    if (result?.code) Object.assign(error, { code: result.code });
+    throw error;
+  }
 }
 
 /**

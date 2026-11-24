@@ -5,6 +5,7 @@ import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerStorageProxy } from "./storageProxy";
 import { registerFirebaseAuthRoutes } from "./firebaseAuth";
+import { registerAdminUserRoutes } from "./adminUsers";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { createCorsMiddleware } from "./cors";
@@ -58,6 +59,7 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerFirebaseAuthRoutes(app);
+  registerAdminUserRoutes(app);
   registerCouponShareRoutes(app);
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, provider: "firebase", timestamp: Date.now() });

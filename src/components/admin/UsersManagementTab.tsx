@@ -187,8 +187,8 @@ export default function UsersManagementTab({ onSuccess, onError }: UsersManageme
     }
 
     Alert.alert(
-      'Supprimer le profil Firestore',
-      `Voulez-vous vraiment supprimer le profil Firestore de @${user.username} ? Le compte Firebase Authentication et ses sous-collections resteront présents, mais l’utilisateur ne pourra plus utiliser son profil dans l’application.`,
+      'Supprimer définitivement le compte',
+      `Voulez-vous vraiment supprimer définitivement le compte de @${user.username} ? Son compte Firebase Authentication, son profil Firestore et toutes ses sous-collections seront supprimés. Cette action est irréversible.`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -197,9 +197,9 @@ export default function UsersManagementTab({ onSuccess, onError }: UsersManageme
           onPress: async () => {
             try {
               await deleteFirebaseUserProfile(String(user.uid || user.id));
-              onSuccess?.(`Profil Firestore de @${user.username} supprimé. Le compte Authentication est conservé.`);
+              onSuccess?.(`Compte @${user.username} supprimé de Firebase Authentication et de Firestore.`);
             } catch (error: any) {
-              reportError(error?.message || 'Impossible de supprimer le profil Firestore.');
+              reportError(error?.message || 'Impossible de supprimer complètement ce compte.');
             }
           },
         },

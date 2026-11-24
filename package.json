@@ -69,6 +69,7 @@
     "expo-web-browser": "~57.0.3",
     "express": "^4.22.1",
     "firebase": "^12.16.0",
+    "firebase-admin": "^13.6.0",
     "jose": "6.1.0",
     "mysql2": "^3.16.0",
     "nativewind": "^4.2.1",
