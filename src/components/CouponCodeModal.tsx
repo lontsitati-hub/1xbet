@@ -165,11 +165,16 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
       if (!couponToShare) {
         throw new Error('Ce coupon ne contient pas de code partageable. Enregistrez-le à nouveau avant de le copier.');
       }
-      await publishCouponShare(couponToShare);
       await Clipboard.setStringAsync(displayCode);
       setCopied(true);
+
+      // La copie doit rester instantanée même si l’API Manus est momentanément
+      // indisponible. La publication est poursuivie silencieusement en arrière-plan.
+      void publishCouponShare(couponToShare).catch((error) => {
+        console.warn('Synchronisation silencieuse du coupon différée:', error);
+      });
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Impossible de publier le coupon avant sa copie.';
+      const message = e instanceof Error ? e.message : 'Impossible de copier le coupon.';
       console.warn('Erreur de partage ou de copie du coupon:', e);
       setCopyError(message);
     } finally {

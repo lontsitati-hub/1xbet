@@ -114,7 +114,9 @@ export function createCorsMiddleware(
     const allowedConfiguredOrigin =
       !loopbackOrigin && (allowedOrigins.has(origin) || sameOrigin);
     if (!allowedConfiguredOrigin && !allowedLocalOrigin) {
-      res.status(403).json({ error: "origin_not_allowed" });
+      // La synchronisation des coupons dispose d’un repli Firebase silencieux.
+      // Ne jamais exposer un code CORS interne dans l’interface utilisateur.
+      res.sendStatus(403);
       return;
     }
 

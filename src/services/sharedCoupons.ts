@@ -116,7 +116,7 @@ export async function publishCouponShare(slip: BetSlip): Promise<string> {
       // Le repli reste possible si la connexion réseau à l’API est indisponible.
       return publishToFirestore();
     }
-    if (await isMissingApiRoute(response)) return publishToFirestore();
+    if (await isMissingApiRoute(response) || response.status === 403) return publishToFirestore();
     if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible d’enregistrer ce coupon sur le serveur.'));
     const result: unknown = await response.json().catch(() => null);
     if (typeof result !== 'object' || result === null || !('code' in result) || normalizeCode(String(result.code)) !== code) {
@@ -204,6 +204,8 @@ export async function loadSharedCoupon(codeInput: string): Promise<BetSlip | nul
         return loadCouponFromFirestore(code);
       }
       throw new Error('Le service de coupons Manus est introuvable ou mal configuré.');
+    } else if (response.status === 403) {
+      return loadCouponFromFirestore(code);
     } else {
       if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible de charger ce coupon depuis le serveur.'));
       const body: unknown = await response.json().catch(() => null);
