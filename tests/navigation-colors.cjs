@@ -1,9 +1,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { getNavigationInactiveColor, getNavigationItemColor } = require(process.argv[2]);
 const root = path.resolve(__dirname, '..');
-const themes = { blue: '#2E79C9', light_green: '#7CB342', green: '#008264', royal_blue: '#2e45d1', gold: '#E5A93B' };
+const navigationColorsPath = path.resolve(process.argv[2] || path.join(root, 'src/utils/navigationColors.ts'));
+const { getNavigationInactiveColor, getNavigationItemColor } = require(navigationColorsPath);
+const themes = { blue: '#2E79C9', red_mega: '#E60000', light_green: '#7CB342', green: '#008264', royal_blue: '#2e45d1', gold: '#E5A93B' };
 const modes = ['light', 'dark', 'navy', 'midnight'];
 const rails = {
   footer: ['populaire', 'favoris', 'coupon', 'historique', 'menu'],
@@ -38,7 +39,8 @@ assert.match(store, /activeTab:\s*'populaire'/, 'Populaire doit être l’onglet
 assert.match(index, /class TabContentErrorBoundary/);
 assert.match(index, /console\.error\('\[TabContentErrorBoundary\]/);
 assert.match(index, /<TabContentErrorBoundary key=\{activeTab\}>/);
-assert.match(footer, /tintColor: itemColor/);
+assert.match(footer, /tintColor: inactiveColor/);
+assert.match(footer, /tintColor: activeColor/);
 const couponBlock = footer.slice(footer.indexOf('<Pressable style={styles.couponTabItem}'), footer.indexOf('<AnimatedFooterTab label="Historique"'));
 assert.match(couponBlock, /icon_coupon_tab_light_green\.png/);
 assert.match(couponBlock, /icon_coupon_tab_green\.png/);
@@ -50,7 +52,7 @@ assert.match(couponBlock, /style={styles\.couponIconImage}/);
 assert.doesNotMatch(couponBlock, /tintColor/);
 const couponWrapperStyle = footer.match(/couponIconWrapper:\s*\{([^}]*)\}/)?.[1] || '';
 assert.doesNotMatch(couponWrapperStyle, /backgroundColor|border(?:Width|Color)/);
-assert.match(footer, /const couponColor = getNavigationItemColor/);
+assert.match(footer, /const activeColor = theme === 'red_mega' \? '#E60000'/);
 assert.match(popular, /const isActive = item\.id === activeTopTab/);
 assert.match(popular, /const isActive = sportFilter === sport\.id/);
 const headerRail = popular.slice(popular.indexOf('topNavigation.map'), popular.indexOf('</ScrollView>', popular.indexOf('topNavigation.map')));
@@ -68,6 +70,5 @@ assert.doesNotMatch(footerPressIn, /setActiveTab|onActivate/, 'un onglet ne doit
 assert.doesNotMatch(footer, /onActivate/, 'la sélection d’un onglet ne doit pas être déclenchée deux fois');
 assert.match(footer, /onPressIn=\{onCouponPressIn\}/, 'le bouton Coupon conserve son animation sans sélectionner l’écran au toucher');
 assert.doesNotMatch(popular.slice(popular.indexOf('const onTopNavigation'), popular.indexOf('const toggleFavorite')), /setTimeout|setInterval|await/);
-assert.doesNotMatch(footer, /tintColor: activeColor/);
-console.log(`PASS : ${cases} cas de sélection, cinq thèmes et quatre fonds ; invariants header/footer/Coupon vérifiés.`);
+console.log(`PASS : ${cases} cas de sélection, six thèmes et quatre fonds ; invariants header/footer/Coupon vérifiés.`);
 console.log('Limite : tests des règles et du code uniquement, pas de rendu Android ni de mesure de latence sur appareil.');

@@ -166,7 +166,7 @@ export default function MenuTab() {
     <View style={[styles.container, { backgroundColor: bg.appBg }]}>
       <StatusBar barStyle={bg.statusBarStyle} backgroundColor="transparent" translucent={true} />
       {/* Header Menu : structure et position du solde conservées */}
-      <View style={[styles.profileHeader, { paddingTop: (insets.top || 44) + 8, backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}> 
+      <View style={[styles.profileHeader, { paddingTop: (insets.top || 44) + 8, backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
         <View style={styles.profileRow}>
           {/* Avatar and User ID */}
           <View style={styles.profileLeft}>
@@ -230,7 +230,7 @@ export default function MenuTab() {
       </View>
 
       {/* Navigation haute : mêmes assets que Populaire */}
-      <View style={[styles.menuTabsContainer, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}> 
+      <View style={[styles.menuTabsContainer, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.menuTabsScroll}>
           {menuNavigation.map((item) => {
             const isActive = item.id === 'populaire';
@@ -245,7 +245,7 @@ export default function MenuTab() {
                 accessibilityState={{ selected: isActive }}
               >
                 <Image source={item.icon} style={[styles.menuTabIcon, { tintColor: itemColor }]} resizeMode="contain" />
-                <Text style={[styles.menuTabText, { color: itemColor }, isActive && styles.activeMenuTabText]}>{item.label}</Text>
+                <Text style={[styles.menuTabText, isActive && styles.activeMenuTabText, { color: itemColor }]}>{item.label}</Text>
                 {isActive && <View style={[styles.activeMenuIndicator, { backgroundColor: activeColor }]} />}
               </TouchableOpacity>
             );
@@ -493,7 +493,7 @@ export default function MenuTab() {
 }
 
 const styles = StyleSheet.create({
- 
+
   container: {
     flex: 1,
     backgroundColor: '#F4F6F9',
@@ -538,7 +538,6 @@ const styles = StyleSheet.create({
   },
   profileLink: {
     fontSize: 12.5,
-    color: COLORS.primaryBlue,
     fontWeight: '600',
     fontFamily: 'System',
     marginTop: 1,
@@ -644,7 +643,6 @@ const styles = StyleSheet.create({
     fontFamily: 'System',
   },
   activeMenuTabText: {
-    color: COLORS.primaryBlue,
     fontWeight: '700',
   },
   activeMenuIndicator: {
@@ -653,7 +651,6 @@ const styles = StyleSheet.create({
     left: 14,
     right: 14,
     height: 2.5,
-    backgroundColor: COLORS.primaryBlue,
     borderRadius: 2,
   },
   scrollView: {

@@ -1,5 +1,7 @@
 import { CircularFlag } from '@/components/CircularFlag';
 import { LogoPickerModal } from '@/components/admin/LogoPickerModal';
+import { InternalFixturePickerModal } from '@/components/admin/InternalFixturePickerModal';
+import { InternalFixturePair } from '@/constants/internalFixtureCatalog';
 import { MortalKombatFighter, MortalKombatPickerModal } from '@/components/admin/MortalKombatPickerModal';
 import { AT } from '@/constants/adminTheme';
 import { FIFA_CATALOG_CATEGORIES, RECOGNIZED_CHAMPIONSHIPS } from '@/constants/teamLogos';
@@ -174,6 +176,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
 
   // Logo picker modal state
   const [logoPickerVisible, setLogoPickerVisible] = useState(false);
+  const [internalFixturePickerVisible, setInternalFixturePickerVisible] = useState(false);
   const [mortalPickerVisible, setMortalPickerVisible] = useState(false);
   const [activeTeamTarget, setActiveTeamTarget] = useState<'home' | 'away'>('home');
 
@@ -226,6 +229,17 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
   const openLogoPicker = (target: 'home' | 'away') => {
     setActiveTeamTarget(target);
     setLogoPickerVisible(true);
+  };
+
+  const handleSelectInternalFixture = (fixture: InternalFixturePair) => {
+    setTournament(fixture.league);
+    setHomeTeam(fixture.homeTeam.name);
+    setHomeLogo(fixture.homeTeam.logoUrl);
+    setAwayTeam(fixture.awayTeam.name);
+    setAwayLogo(fixture.awayTeam.logoUrl);
+    setFifaMode(false);
+    setMortalKombatMode(false);
+    setPokerMode(false);
   };
 
   const openMortalPicker = (target: 'home' | 'away') => {
@@ -447,6 +461,12 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
           subtitle="Choisissez une équipe dans le catalogue général ou le catalogue FIFA"
         />
 
+        <TouchableOpacity style={s.internalFixturesButton} onPress={() => setInternalFixturePickerVisible(true)} activeOpacity={0.8}>
+          <FontAwesome5 name="random" size={14} color={AT.accent} />
+          <Text style={s.internalFixturesButtonText}>Choisir une affiche</Text>
+          <Ionicons name="chevron-forward" size={15} color={AT.accent} style={{ marginLeft: 'auto' }} />
+        </TouchableOpacity>
+
         {/* Mode Switcher */}
         <View style={s.modeSelector}>
           <TouchableOpacity
@@ -596,7 +616,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
             </View>
           )}
 
-          <View style={[s.analystOddsNotice, { backgroundColor: AT.accentL }]}> 
+          <View style={[s.analystOddsNotice, { backgroundColor: AT.accentL }]}>
             <Ionicons name="information-circle-outline" size={16} color={AT.accent} />
             <Text style={s.analystOddsNoticeText}>
               La cote saisie ci-dessus est définie uniquement par l’analyste et reste inchangée lorsque l’option de pari est sélectionnée.
@@ -617,6 +637,12 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
         onClose={() => setLogoPickerVisible(false)}
         onSelectTeam={handleSelectLogoFromModal}
         title={`Logo · Équipe ${activeTeamTarget === 'home' ? 'Domicile' : 'Extérieure'}`}
+      />
+
+      <InternalFixturePickerModal
+        visible={internalFixturePickerVisible}
+        onClose={() => setInternalFixturePickerVisible(false)}
+        onSelectFixture={handleSelectInternalFixture}
       />
 
       <MortalKombatPickerModal
@@ -703,6 +729,8 @@ const s = StyleSheet.create({
   sectionIconBg: { width: 36, height: 36, borderRadius: 10, backgroundColor: AT.accentL, justifyContent: 'center', alignItems: 'center' },
   sectionTitle: { fontSize: 15, fontWeight: '800', color: AT.textPrimary },
   sectionSubtitle: { fontSize: 11.5, color: AT.textMuted, marginTop: 2, lineHeight: 16 },
+  internalFixturesButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, marginBottom: 12, borderRadius: 10, borderWidth: 1, borderColor: AT.border, backgroundColor: AT.cardBg },
+  internalFixturesButtonText: { color: AT.textPrimary, fontSize: 12, fontWeight: '700' },
 
   modeSelector: {
     flexDirection: 'row',

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,6 +13,7 @@ import * as Clipboard from 'expo-clipboard';
 import { getBackgroundPalette } from '../constants/theme';
 import { useBetStore } from '../store/useBetStore';
 import { publishCouponShare } from '../services/sharedCoupons';
+import type { BetSlip } from '../types/bet';
 
 interface CouponCodeModalProps {
   visible: boolean;
@@ -28,6 +29,9 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
+  const selectedHistoryItem = useBetStore((state) => state.selectedHistoryId
+    ? state.betHistory.find((item) => item.id === state.selectedHistoryId) ?? null
+    : null);
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
 
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
@@ -35,7 +39,8 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
   // Active theme accent color for primary buttons / highlights
   const activeColor =
     theme === 'red_mega'
-      ? '#E60000' : theme === 'light_green'
+      ? '#E60000'
+      : theme === 'light_green'
       ? '#7CB342'
       : theme === 'green'
         ? '#008264'
@@ -50,9 +55,82 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
   const modalSoftColor = bg.inputBg;
 
   const [copied, setCopied] = useState(false);
-  const [shareState, setShareState] = useState<'idle' | 'saving' | 'ready' | 'error'>('idle');
-  const [retryCount, setRetryCount] = useState(0);
-  const warningAnimation = React.useRef(new Animated.Value(0)).current;
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState('');
+  const iconMotion = useRef(new Animated.Value(0)).current;
+  const confirmationMotion = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      iconMotion.stopAnimation();
+      iconMotion.setValue(0);
+      setCopied(false);
+      setCopyError('');
+      return;
+    }
+
+    const motion = Animated.loop(
+      Animated.sequence([
+        Animated.timing(iconMotion, {
+          toValue: 1,
+          duration: 520,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: false,
+        }),
+        Animated.timing(iconMotion, {
+          toValue: 0,
+          duration: 520,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: false,
+        }),
+      ]),
+    );
+    motion.start();
+    return () => motion.stop();
+  }, [iconMotion, visible]);
+
+  useEffect(() => {
+    if (!visible || !copied) {
+      confirmationMotion.stopAnimation();
+      confirmationMotion.setValue(0);
+      return;
+    }
+
+    const confirmationBounce = Animated.loop(
+      Animated.sequence([
+        Animated.timing(confirmationMotion, {
+          toValue: 1,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }),
+        Animated.timing(confirmationMotion, {
+          toValue: 0,
+          duration: 440,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: false,
+        }),
+      ]),
+    );
+    confirmationBounce.start();
+    return () => confirmationBounce.stop();
+  }, [confirmationMotion, copied, visible]);
+
+  const iconAnimatedStyle = {
+    opacity: iconMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }),
+    transform: [
+      { translateY: iconMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) },
+      { scale: iconMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) },
+    ],
+  };
+  const confirmationIconAnimatedStyle = {
+    opacity: confirmationMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }),
+    transform: [
+      { translateY: confirmationMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -16] }) },
+      { scale: confirmationMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+      { rotate: confirmationMotion.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '4deg'] }) },
+    ],
+  };
 
   // Derives short coupon code (e.g., 5DUJJ or currentBetSlip.code)
   const displayCode =
@@ -60,72 +138,43 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
     currentBetSlip?.code ||
     (currentBetSlip?.id ? currentBetSlip.id.substring(0, 5).toUpperCase() : '5DUJJ');
 
-  useEffect(() => {
-    if (!visible) {
-      setShareState('idle');
-      setCopied(false);
-      return undefined;
-    }
-
-    let active = true;
-    const slip = useBetStore.getState().currentBetSlip;
-    setShareState('saving');
-    const publishWithSilentRetry = async () => {
-      for (let attempt = 0; attempt < 4; attempt += 1) {
-        try {
-          await publishCouponShare(slip);
-          if (active) setShareState('ready');
-          return;
-        } catch {
-          if (!active || attempt === 3) break;
-          await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
-        }
+  const couponToShare: BetSlip | null = selectedHistoryItem && selectedHistoryItem.code === displayCode
+    ? {
+        id: selectedHistoryItem.id,
+        type: selectedHistoryItem.type,
+        date: selectedHistoryItem.date,
+        eventCount: selectedHistoryItem.events?.length || selectedHistoryItem.eventCount,
+        finishedCount: (selectedHistoryItem.events || []).filter((event) => event.status === 'Gagné' || event.status === 'Perdu' || event.status === 'Payé').length,
+        totalOdds: selectedHistoryItem.totalOdds,
+        stake: selectedHistoryItem.stake,
+        potentialGain: selectedHistoryItem.potentialGain,
+        status: selectedHistoryItem.status,
+        events: selectedHistoryItem.events || [],
+        sellAmount: selectedHistoryItem.sellAmount,
+        code: displayCode,
       }
-      // L’échec reste silencieux; le bouton Copier relancera le flux au besoin.
-      if (active) setShareState('error');
-    };
-    void publishWithSilentRetry();
-
-    return () => { active = false; };
-  }, [visible, displayCode, retryCount]);
-
-  useEffect(() => {
-    if (!visible) {
-      warningAnimation.stopAnimation();
-      warningAnimation.setValue(0);
-      return undefined;
-    }
-
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(warningAnimation, { toValue: 1, duration: 850, useNativeDriver: true }),
-        Animated.timing(warningAnimation, { toValue: 0, duration: 850, useNativeDriver: true }),
-      ])
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [visible, warningAnimation]);
-
-  const warningTranslateY = warningAnimation.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
-  const warningScale = warningAnimation.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] });
+    : currentBetSlip.code === displayCode && currentBetSlip.events.length > 0
+      ? currentBetSlip
+      : null;
 
   const handleCopy = async () => {
+    if (copying) return;
+    setCopyError('');
+    setCopying(true);
     try {
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(displayCode);
-      } else {
-        await Clipboard.setStringAsync(displayCode);
+      if (!couponToShare) {
+        throw new Error('Ce coupon ne contient pas de code partageable. Enregistrez-le à nouveau avant de le copier.');
       }
+      await publishCouponShare(couponToShare);
+      await Clipboard.setStringAsync(displayCode);
       setCopied(true);
     } catch (e) {
-      console.warn('Erreur de copie dans le presse-papier:', e);
-      setShareState('error');
+      const message = e instanceof Error ? e.message : 'Impossible de publier le coupon avant sa copie.';
+      console.warn('Erreur de partage ou de copie du coupon:', e);
+      setCopyError(message);
+    } finally {
+      setCopying(false);
     }
-  };
-
-  const handlePrimaryAction = () => {
-    if (shareState === 'error') setRetryCount((count) => count + 1);
-    void handleCopy();
   };
 
   return (
@@ -148,31 +197,28 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
               ]}
             >
               {copied ? (
-                <View style={styles.copiedContent}>
-                  <View style={styles.infoIconContainer}>
-                    <Text style={styles.infoIconText}>i</Text>
-                  </View>
-                  <Text style={[styles.copiedTitle, { color: modalTextColor }]}>Coupon</Text>
-                  <Text style={[styles.copiedMessage, { color: modalSecondaryTextColor }]}>Code copié</Text>
+                <View style={styles.copiedConfirmation}>
+                  <Animated.View style={[styles.infoIconWrap, confirmationIconAnimatedStyle]}>
+                    <Text accessibilityLabel="Confirmation de copie" style={styles.infoIcon}>!</Text>
+                  </Animated.View>
+                  <Text style={[styles.confirmationTitle, { color: modalTextColor }]}>Coupon</Text>
+                  <Text style={[styles.confirmationMessage, { color: modalSecondaryTextColor }]}>Code copié</Text>
                   <TouchableOpacity
-                    style={[styles.copiedOkButton, { backgroundColor: modalSoftColor }]}
+                    style={[styles.okButton, { backgroundColor: modalSoftColor }]}
                     onPress={onClose}
-                    activeOpacity={0.8}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel="OK"
                   >
-                    <Text style={[styles.copiedOkText, { color: activeColor }]}>OK</Text>
+                    <Text style={[styles.okButtonText, { color: activeColor }]}>OK</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
                 <>
-                  {/* Icône et titre comme dans la modale de référence */}
-                  <Animated.Text
-                    style={[
-                      styles.warningIcon,
-                      { transform: [{ translateY: warningTranslateY }, { scale: warningScale }] },
-                    ]}
-                  >
-                    ⚠️
-                  </Animated.Text>
+                  <Animated.View style={[styles.warningIconWrap, iconAnimatedStyle]}>
+                    <Text accessibilityLabel="Attention" style={styles.warningIcon}>⚠️</Text>
+                  </Animated.View>
+
                   <Text style={[styles.title, { color: modalTextColor }]}>Enregistrer</Text>
 
                   <Text style={[styles.description, { color: modalSecondaryTextColor }]}>
@@ -180,6 +226,8 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
                     <Text style={[styles.codeHighlight, { color: modalSecondaryTextColor }]}>{displayCode}</Text>
                     . Vous pouvez charger votre coupon de pari à l'aide de ce code ou le partager avec vos amis afin de jouer ensemble !
                   </Text>
+                  {copyError ? <Text style={styles.copyError}>{copyError}</Text> : null}
+
                   <View style={styles.buttonsRow}>
                     <TouchableOpacity
                       style={[
@@ -194,17 +242,14 @@ export const CouponCodeModal: React.FC<CouponCodeModalProps> = ({
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[
-                        styles.actionBtn,
-                        styles.copyBtn,
-                        { backgroundColor: modalSoftColor },
-                      ]}
-                      onPress={handlePrimaryAction}
+                      style={[styles.actionBtn, styles.copyBtn, { backgroundColor: modalSoftColor }]}
+                      onPress={handleCopy}
                       activeOpacity={0.8}
+                      disabled={copying}
+                      accessibilityRole="button"
+                      accessibilityLabel="Publier et copier le code du coupon"
                     >
-                      <Text style={[styles.copyBtnText, { color: activeColor }]}>
-                        Copier
-                      </Text>
+                      <Text style={[styles.copyBtnText, { color: activeColor }]}>{copying ? 'Enregistrement…' : 'Copier'}</Text>
                     </TouchableOpacity>
                   </View>
                 </>
@@ -227,38 +272,101 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    maxWidth: 256,
-    borderRadius: 18,
+    maxWidth: 340,
+    borderRadius: 20,
     borderWidth: 0,
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 14,
+    paddingHorizontal: 24,
+    paddingTop: 25,
+    paddingBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.14,
     shadowRadius: 10,
     elevation: 8,
   },
-  title: {
-    fontSize: 16.5,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: 8,
-    fontFamily: 'System',
+  warningIconWrap: {
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   warningIcon: {
-    alignSelf: 'center',
-    fontSize: 68,
-    lineHeight: 76,
+    fontSize: 78,
+    lineHeight: 88,
+    textAlign: 'center',
+  },
+  copiedConfirmation: {
+    alignItems: 'center',
+    paddingTop: 12,
+  },
+  infoIconWrap: {
+    width: 108,
+    height: 108,
+    borderRadius: 40,
+    backgroundColor: '#687DE2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 22,
+    shadowColor: '#687DE2',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.24,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  infoIcon: {
+    color: '#FFFFFF',
+    fontSize: 76,
+    lineHeight: 88,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: -5,
+  },
+  confirmationTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    textAlign: 'center',
     marginBottom: 4,
+    fontFamily: 'System',
+  },
+  confirmationMessage: {
+    fontSize: 16,
+    fontWeight: '500',
+    textAlign: 'center',
+    marginBottom: 24,
+    fontFamily: 'System',
+  },
+  okButton: {
+    alignSelf: 'stretch',
+    height: 46,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  okButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    fontFamily: 'System',
+  },
+  title: {
+    fontSize: 19,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 14,
+    fontFamily: 'System',
   },
   description: {
     fontSize: 14,
     fontWeight: '400',
     textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 18,
+    lineHeight: 20,
+    marginBottom: 24,
     fontFamily: 'System',
+  },
+  copyError: {
+    color: '#C62828',
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center',
+    marginTop: -14,
+    marginBottom: 16,
   },
   codeHighlight: {
     fontWeight: '400',
@@ -272,8 +380,8 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
-    height: 32,
-    borderRadius: 8,
+    height: 44,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -290,48 +398,5 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontWeight: '700',
     fontFamily: 'System',
-  },
-  copiedContent: {
-    alignItems: 'center',
-    width: '100%',
-  },
-  infoIconContainer: {
-    width: 84,
-    height: 84,
-    borderRadius: 26,
-    backgroundColor: '#617AE0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  infoIconText: {
-    color: '#FFFFFF',
-    fontSize: 60,
-    lineHeight: 70,
-    fontWeight: '700',
-    marginTop: -5,
-  },
-  copiedTitle: {
-    fontSize: 19,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  copiedMessage: {
-    fontSize: 15,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginBottom: 18,
-  },
-  copiedOkButton: {
-    width: '100%',
-    height: 34,
-    borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  copiedOkText: {
-    fontSize: 16,
-    fontWeight: '500',
   },
 });

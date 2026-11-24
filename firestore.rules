@@ -327,6 +327,29 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    function validAppleReset() {
+      return request.resource.data.keys().hasAll(['game', 'action', 'status', 'row', 'col', 'source', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['game', 'action', 'status', 'row', 'col', 'source', 'updatedAt', 'commandId'])
+        && request.resource.data.game == 'apple' && request.resource.data.action == 'reset'
+        && request.resource.data.status in ['waiting', 'reset']
+        && request.resource.data.row is int && request.resource.data.row == 0
+        && request.resource.data.col is int && request.resource.data.col == 0
+        && request.resource.data.source in ['botx-web', 'onexbet-app']
+        && (!request.resource.data.keys().hasAny(['commandId']) || (request.resource.data.commandId is string && request.resource.data.commandId.size() >= 1 && request.resource.data.commandId.size() <= 128))
+        && request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt == request.time;
+    }
+    function validAppleAppEvent() {
+      return request.resource.data.keys().hasAll(['game', 'action', 'row', 'col', 'commandId', 'source', 'updatedAt', 'status'])
+        && request.resource.data.keys().hasOnly(['game', 'action', 'row', 'col', 'commandId', 'source', 'updatedAt', 'status'])
+        && request.resource.data.game == 'apple'
+        && request.resource.data.action == 'reveal'
+        && request.resource.data.row is int && request.resource.data.row >= 0 && request.resource.data.row <= 9
+        && request.resource.data.col is int && request.resource.data.col >= 0 && request.resource.data.col <= 4
+        && request.resource.data.commandId is string && request.resource.data.commandId.size() >= 1 && request.resource.data.commandId.size() <= 128
+        && request.resource.data.source == 'onexbet-app'
+        && (request.resource.data.status == 'round-started' || request.resource.data.status == 'round-ended')
+        && request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt == request.time;
+    }
     function validAppleGameAck() {
       return request.resource.data.keys().hasAll(['game', 'action', 'row', 'col', 'commandId', 'source', 'updatedAt', 'status'])
         && request.resource.data.keys().hasOnly(['game', 'action', 'row', 'col', 'commandId', 'source', 'updatedAt', 'status'])
@@ -433,15 +456,40 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.uid == uid
         && isActiveAccount(uid)
-        && validBotxAppleCommand();
+        && (validBotxAppleCommand() || validAppleAppEvent() || validAppleReset());
       allow update: if signedIn()
         && request.auth.uid == uid
         && isActiveAccount(uid)
-        && (validBotxAppleCommand() || validAppleGameAck());
+        && (validBotxAppleCommand() || validAppleGameAck() || validAppleAppEvent() || validAppleReset());
       allow delete: if false;
     }
 
     // No other collection or subcollection is authorized by this ruleset.
+
+    // BotX web → canal privé du jeu Crash.
+    function validBotxCrashCommand() {
+      return request.resource.data.keys().hasAll(['target', 'commandId', 'source', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['target', 'commandId', 'source', 'updatedAt'])
+        && request.resource.data.target is number
+        && request.resource.data.target >= 1
+        && request.resource.data.target <= 1000
+        && request.resource.data.commandId is string
+        && request.resource.data.commandId.size() >= 1
+        && request.resource.data.commandId.size() <= 128
+        && request.resource.data.source == 'botx-web'
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /crash_channels/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid && isActiveAccount(uid);
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && isActiveAccount(uid)
+        && validBotxCrashCommand();
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -1,6 +1,11 @@
 export const WILD_WEST_ROWS = 6;
 export type WildWestMode = 2 | 3;
 
+/** Mark app-authored resets without changing BotX's source on command acknowledgements. */
+export function wildWestAppChannelPatch(patch: Record<string, unknown>) {
+  return patch.action === 'reset' ? { ...patch, source: 'onexbet-app' } : patch;
+}
+
 /** BotX and the app use the same row indices: 0 is bottom, 5 is top. */
 export function wildWestRowForDisplayIndex(displayIndex: number): number {
   if (!Number.isInteger(displayIndex) || displayIndex < 0 || displayIndex >= WILD_WEST_ROWS) {

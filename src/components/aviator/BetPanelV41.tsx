@@ -124,11 +124,11 @@ export function BetPanel({
   // encaissement, mise en attente...), mais le fond reste toujours vert.
   const mainBtn = (() => {
     if (phase === "waiting" && bet) {
-      return { label: "BET — Annuler", sub: null, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET — Annuler", sub: null, bg: "#18bd8a", textColor: "#fff" };
     }
     if (phase === "waiting" && pending !== null) {
       // Mise anticipée engagée : affichage "En attente" sur bouton vert
-      return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
     }
     // Pendant le vol : bouton VERT avec le gain potentiel qui augmente
     if (phase === "flying" && bet && bet.cashedOutAt === null) {
@@ -136,40 +136,40 @@ export function BetPanel({
       return {
         label: "BET — Cash out",
         sub: `${cashOutGain.toFixed(2)} XAF`,
-        bg: "#28A912",
+        bg: "#18bd8a",
         textColor: "#fff",
       };
     }
     if (phase === "flying" && bet && bet.cashedOutAt !== null) {
-      return { label: "BET — Gain", sub: `+${(bet.amount * (bet.cashedOutAt ?? 0)).toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET — Gain", sub: `+${(bet.amount * (bet.cashedOutAt ?? 0)).toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
     }
     if (phase === "flying" && !bet) {
       if (pending !== null) {
-        return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+        return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
       }
-      return { label: "BET", sub: `${amount.toFixed(2)} XAF — prochaine manche`, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET", sub: `${amount.toFixed(2)} XAF — prochaine manche`, bg: "#18bd8a", textColor: "#fff" };
     }
     if (phase === "crashed" && bet && bet.cashedOutAt !== null) {
       // Mise gagnante encaissée + mise anticipée pour la prochaine manche :
       // la pending reste visible et annulable (rembourse immédiatement).
       if (pending !== null) {
-        return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+        return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
       }
-      return { label: "BET", sub: `${balance.toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET", sub: `${balance.toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
     }
     if (phase === "crashed" && bet && bet.cashedOutAt === null) {
       // « Pas de chance » : mise perdue ; le bouton reste BET vert avec
       // le solde et le clic place une mise anticipée pour la prochaine manche.
       if (pending !== null) {
-        return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF — cliquez pour annuler`, bg: "#28A912", textColor: "#fff" };
+        return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF — cliquez pour annuler`, bg: "#18bd8a", textColor: "#fff" };
       }
-      return { label: "BET", sub: `${balance.toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET", sub: `${balance.toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
     }
     // En attente : mise anticipée pour cette manche → annulable ; sinon BET
     if (pending !== null) {
-      return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF — cliquez pour annuler`, bg: "#28A912", textColor: "#fff" };
+      return { label: "BET — En attente", sub: `×${pending.toFixed(2)} XAF — cliquez pour annuler`, bg: "#18bd8a", textColor: "#fff" };
     }
-    return { label: "BET", sub: `${amount.toFixed(2)} XAF`, bg: "#28A912", textColor: "#fff" };
+    return { label: "BET", sub: `${amount.toFixed(2)} XAF`, bg: "#18bd8a", textColor: "#fff" };
   })();
 
   const hasCashOutResult = phase === "crashed" && bet && bet.cashedOutAt !== null;
@@ -228,22 +228,27 @@ export function BetPanel({
           </View>
         </View>
 
-        <Pressable
-          onPress={handleAction}
-          style={({ pressed }) => [
-            styles.mainBtn,
-            { backgroundColor: mainBtn.bg },
-            pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
-          ]}>
-          {mainBtn.sub ? (
-            <>
-              <Text style={[styles.mainLabel, { color: mainBtn.textColor }]}>{mainBtn.label}</Text>
-              <Text style={[styles.mainSub, { color: mainBtn.textColor }]}>{mainBtn.sub}</Text>
-            </>
-          ) : (
-            <Text style={[styles.mainLabelSingle, { color: mainBtn.textColor }]}>{mainBtn.label}</Text>
-          )}
-        </Pressable>
+        <View style={styles.mainButtonColumn}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={mainBtn.label}
+            onPress={handleAction}
+            style={({ pressed }) => [
+              styles.actionWrap,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+            ]}>
+            <View style={[styles.mainBtn, { backgroundColor: mainBtn.bg }, styles.actionButton]}>
+              {mainBtn.sub ? (
+                <>
+                  <Text style={[styles.mainLabel, { color: mainBtn.textColor }]}>{mainBtn.label}</Text>
+                  <Text style={[styles.mainSub, { color: mainBtn.textColor }]}>{mainBtn.sub}</Text>
+                </>
+              ) : (
+                <Text style={[styles.mainLabelSingle, { color: mainBtn.textColor }]}>{mainBtn.label}</Text>
+              )}
+            </View>
+          </Pressable>
+        </View>
       </View>
 
       {/* Résultat de la manche en cours sur ce panneau */}
@@ -262,6 +267,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 12,
+    overflow: "hidden",
   },
   modeRow: {
     flexDirection: "row",
@@ -278,8 +284,11 @@ const styles = StyleSheet.create({
   },
   modePillActive: { backgroundColor: "#2B2E35" },
   modeText: { color: "#8A8C98", fontSize: 13, fontWeight: "600", lineHeight: 17 },
-  actionRow: { flexDirection: "row", gap: 10, alignItems: "stretch" },
-  amountCol: { flex: 1, gap: 8 },
+  actionRow: { flexDirection: "row", gap: 10, alignItems: "stretch", minHeight: 124 },
+  amountCol: { flex: 1, minWidth: 0, gap: 8 },
+  mainButtonColumn: { width: 132, minWidth: 120, alignSelf: "stretch" },
+  actionWrap: { width: "100%", flex: 1 },
+  actionButton: { borderWidth: 1, borderColor: "rgba(255,255,255,0.42)", borderRadius: 9, shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   amountRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#121419", borderRadius: 26, paddingVertical: 6, paddingHorizontal: 4 },
   circleBtn: {
     width: 38,
@@ -315,11 +324,15 @@ const styles = StyleSheet.create({
   },
   quickText: { color: "#C9CBD4", fontSize: 13, fontWeight: "600", lineHeight: 17 },
   mainBtn: {
-    flex: 1.15,
+    flexGrow: 0,
+    flexShrink: 0,
+    width: "100%",
+    flex: 1,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
   },
   mainLabel: { color: "#fff", fontSize: 20, fontWeight: "800", lineHeight: 25, textAlign: "center" },
   quickGrid: { flexDirection: "row", gap: 5, flexWrap: "wrap" },

@@ -1,15 +1,12 @@
 import { BetHeader } from '@/components/BetHeader';
 import { BetSummary } from '@/components/BetSummary';
 import { CircularFlag } from '@/components/CircularFlag';
-import { TeamLogo } from '@/components/TeamLogo';
 import { EventCard } from '@/components/EventCard';
 import { TicketSeparator } from '@/components/TicketSeparator';
-import { DuplicateCouponButton } from '@/components/DuplicateCouponButton';
 import { FooterButton } from '@/components/FooterButton';
 import { COLORS, getBackgroundPalette } from '@/constants/theme';
-import { getThemeAccentColor } from '@/constants/themeBranding';
 import { useBetStore } from '@/store/useBetStore';
-import { BetEvent, BetStatus } from '@/types/bet';
+import { BetStatus } from '@/types/bet';
 import { useRouter } from 'expo-router';
 
 import { CouponCodeModal } from '@/components/CouponCodeModal';
@@ -18,8 +15,8 @@ import { normalizeScorePeriods } from '@/utils/scorePeriods';
 import { getFifaSimulationState } from '@/utils/localFifaSimulation';
 import { isPokerEvent } from '@/utils/localPokerSimulation';
 import { isMortalKombatEvent } from '@/utils/mortalKombat';
-import { MORTAL_KOMBAT_FIGHTERS } from '@/data/mortalKombatFighters';
 import { isValidCouponCode } from '@/services/couponCode';
+import { MORTAL_KOMBAT_FIGHTERS } from '@/data/mortalKombatFighters';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -52,24 +49,6 @@ const getMortalFighterImage = (eventLogo: string | undefined, name: string) => {
   const key = eventLogo?.startsWith('mortal:') ? eventLogo.slice('mortal:'.length) : '';
   const normalizedName = name.toLowerCase().replace(/[^a-z]/g, '');
   return MORTAL_KOMBAT_FIGHTERS.find((fighter) => fighter.id === key || fighter.name.toLowerCase().replace(/[^a-z]/g, '') === normalizedName)?.image;
-};
-const renderEventTeamBadge = (event: BetEvent, side: 'home' | 'away', size: number) => {
-  const home = side === 'home';
-  const logo = home ? event.team1Logo : event.team2Logo;
-  const team = home ? event.team1 : event.team2;
-  const countryCode = home ? event.team1CountryCode : event.team2CountryCode;
-  const isFootballSport = String(event.sport || '').trim().toLowerCase() === 'football';
-  const fromApi = isFootballSport && (
-    event.provider === 'api-football' ||
-    event.provider === 'thesportsdb' ||
-    Boolean(event.providerEventId)
-  );
-  if (isFootballSport || fromApi) {
-    return <TeamLogo uri={logo} size={size} accessibilityLabel={`Écusson ${team}`} />;
-  }
-  return logo?.startsWith('https://')
-    ? <TeamLogo uri={logo} size={size} accessibilityLabel={`Logo ${team}`} />
-    : <CircularFlag countryCode={countryCode} size={size} teamName={team} />;
 };
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -212,7 +191,6 @@ export default function BetDetailsTab() {
   const insets = useSafeAreaInsets();
   const balance = useBetStore((state) => state.balance);
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
-  const isHydrated = useBetStore((state) => state.isHydrated);
   // Sécurité : la recharge du compte est réservée aux administrateurs.
   const sessionRole = useBetStore((state) => state.sessionRole);
   const theme = useBetStore((state) => state.theme);
@@ -220,17 +198,16 @@ export default function BetDetailsTab() {
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
 
-  const activeColor = getThemeAccentColor(theme);
+  const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#6898D6';
   const activeBgColor = backgroundMode === 'navy' ? '#3A4F6A' : (theme === 'red_mega' ? '#FFF5F5' : theme === 'light_green' ? '#F2F9E6' : theme === 'green' ? '#E6F2EF' : theme === 'royal_blue' ? '#E8EAFA' : theme === 'gold' ? '#FEF8EC' : '#EBF3FC');
 
   // State variables for popups & sheets
   const [refreshing, setRefreshing] = useState(false);
   const [isLoadModalVisible, setIsLoadModalVisible] = useState(false);
-  const [isLoadingCoupon, setIsLoadingCoupon] = useState(false);
   const [isCouponCodeModalOpen, setIsCouponCodeModalOpen] = useState(false);
   const [isCouponActionsOpen, setIsCouponActionsOpen] = useState(false);
-  const [isClearConfirmVisible, setIsClearConfirmVisible] = useState(false);
   const [couponCodeInput, setCouponCodeInput] = useState('');
+  const [couponLoadError, setCouponLoadError] = useState('');
   const [isBetSheetExpanded, setIsBetSheetExpanded] = useState(false);
   const [betAmount, setBetAmount] = useState(500);
   const [betAmountText, setBetAmountText] = useState('500');
@@ -334,13 +311,6 @@ export default function BetDetailsTab() {
 
   const hasEvents = currentBetSlip && currentBetSlip.events && currentBetSlip.events.length > 0;
 
-  // Le coupon initial est vide tant que SQLite/localStorage n’a pas fini sa
-  // première lecture. Ne rendons aucune des deux cartes pendant cette fenêtre :
-  // cela évite le flash du design brouillon avant le ticket réel.
-  if (!isHydrated) {
-    return <View style={[styles.container, { backgroundColor: bg.appBg }]} />;
-  }
-
   const formatCurrency = (val: number) => {
     if (val % 1 !== 0) {
       return val.toFixed(2);
@@ -390,164 +360,6 @@ export default function BetDetailsTab() {
     toggleExpanded(false);
   };
 
-  const clearDraftCoupon = () => {
-    setIsClearConfirmVisible(false);
-    useBetStore.getState().clearCurrentDraftCoupon();
-    toggleExpanded(false);
-  };
-
-  // L’ouverture ne dépend d’aucun appel réseau : la zone apparaît d’abord,
-  // puis le téléchargement ne démarre qu’après la saisie et la validation.
-  const openCouponLoadModal = () => {
-    setCouponCodeInput('');
-    setIsLoadingCoupon(false);
-    setIsLoadModalVisible(true);
-  };
-
-  const closeCouponLoadModal = () => {
-    // Éviter qu’un tap extérieur interrompe visuellement une requête en cours.
-    // Le bouton reste disponible dès que la requête se termine.
-    if (!isLoadingCoupon) {
-      setIsLoadModalVisible(false);
-      setCouponCodeInput('');
-    }
-  };
-
-  const confirmClearSlip = () => {
-    setIsClearConfirmVisible(true);
-  };
-
-  const saveCoupon = () => {
-    setIsCouponActionsOpen(false);
-    const slip = useBetStore.getState().currentBetSlip;
-    if (!slip.events.length) {
-      Alert.alert('Enregistrer', 'Ajoutez au moins une sélection au coupon.');
-      return;
-    }
-    // Enregistrer un code de coupon ne doit jamais soumettre ni débiter un pari.
-    if (!isValidCouponCode(slip.code || '')) useBetStore.getState().duplicateCoupon(slip);
-    setIsCouponCodeModalOpen(true);
-  };
-
-  const openCouponActions = () => setIsCouponActionsOpen(true);
-  const shareCoupon = async () => {
-    setIsCouponActionsOpen(false);
-    try { await Share.share({ message: `Mon coupon de pari : ${currentBetSlip.code || currentBetSlip.id}` }); }
-    catch (error) { console.warn('Partage du coupon impossible:', error); }
-  };
-
-  const renderCouponActionsModal = () => {
-    const actions: Array<[string, string, () => void]> = [
-      ['download', 'Enregistrer le coupon de pari', saveCoupon],
-      ['arrow-up', 'Charger le coupon de pari', () => { setIsCouponActionsOpen(false); openCouponLoadModal(); }],
-      ['options', 'Créer un coupon de pari', () => { setIsCouponActionsOpen(false); useBetStore.getState().setActiveTab('populaire'); }],
-      ['arrow-redo', 'Share your bet slip', shareCoupon],
-    ];
-
-    return (
-      <Modal visible={isCouponActionsOpen} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setIsCouponActionsOpen(false)}>
-        <TouchableOpacity
-          style={[
-            styles.modalOverlay,
-            { backgroundColor: backgroundMode === 'light' ? 'rgba(31, 45, 57, 0.42)' : 'rgba(0, 0, 0, 0.58)' },
-          ]}
-          activeOpacity={1}
-          onPress={() => setIsCouponActionsOpen(false)}
-        >
-          <View style={[styles.couponActionsSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
-            <View style={[styles.couponActionsHandle, { backgroundColor: bg.divider }]} />
-            <Text style={[styles.couponActionsTitle, { color: bg.textPrimary }]}>Choisissez une action</Text>
-            {actions.map(([icon, label, action], index) => (
-              <TouchableOpacity
-                key={label}
-                accessibilityRole="button"
-                style={[
-                  styles.couponActionRow,
-                  index === actions.length - 1 && styles.couponActionRowLast,
-                  { borderBottomColor: bg.divider },
-                ]}
-                onPress={action}
-                activeOpacity={0.7}
-              >
-                <Ionicons name={icon as any} size={26} color={activeColor} />
-                <Text style={[styles.couponActionText, { color: bg.textPrimary }]}>{label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    );
-  };
-
-  const renderCouponLoadModal = () => (
-    <Modal
-      visible={isLoadModalVisible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={closeCouponLoadModal}
-    >
-      <KeyboardAvoidingView
-        behavior="padding"
-        style={{ flex: 1 }}
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={closeCouponLoadModal}
-        >
-          <View style={[styles.bottomSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
-            <View style={[styles.dragHandle, { backgroundColor: bg.divider }]} />
-            <Text style={[styles.modalTitle, { color: bg.textPrimary }]}>Charger le coupon de pari</Text>
-            <View style={styles.inputSection}>
-              <Text style={[styles.inputLabel, { color: bg.textSecondary }]}>Saisissez le code du coupon de pari</Text>
-              <TextInput
-                style={[styles.underlinedInput, { borderBottomColor: activeColor, color: bg.textPrimary }]}
-                value={couponCodeInput}
-                onChangeText={(value) => setCouponCodeInput(value.toUpperCase())}
-                autoFocus
-                placeholder=""
-                placeholderTextColor={bg.textSecondary}
-              />
-            </View>
-            <TouchableOpacity
-              style={[
-                styles.downloadBtn,
-                couponCodeInput.trim().length > 0 && !isLoadingCoupon ? [styles.downloadBtnActive, { backgroundColor: activeColor }] : styles.downloadBtnDisabled,
-              ]}
-              disabled={couponCodeInput.trim().length === 0 || isLoadingCoupon}
-              onPress={async () => {
-                const code = couponCodeInput.trim();
-                if (!code || isLoadingCoupon) return;
-                setIsLoadingCoupon(true);
-                try {
-                  await useBetStore.getState().loadBetSlipFromDb(code);
-                  setIsLoadModalVisible(false);
-                  setCouponCodeInput('');
-                } catch (error: any) {
-                  const message = error?.message || 'Impossible de charger ce coupon. Vérifiez le code et réessayez.';
-                  if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert(message);
-                  else Alert.alert('Coupon introuvable', message);
-                } finally {
-                  setIsLoadingCoupon(false);
-                }
-              }}
-            >
-              <Text
-                style={[
-                  styles.downloadBtnText,
-                  couponCodeInput.trim().length > 0 && !isLoadingCoupon ? styles.downloadBtnTextActive : styles.downloadBtnTextDisabled,
-                ]}
-              >
-                {isLoadingCoupon ? 'Chargement…' : 'Télécharger'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-
   const handleRemoveEvent = (eventId: string) => {
     if (!currentBetSlip) return;
     const updatedEvents = (currentBetSlip.events || []).filter(e => e.id !== eventId);
@@ -585,6 +397,53 @@ export default function BetDetailsTab() {
     setBetAmountText(String(amount));
   };
 
+  const saveCoupon = () => {
+    setIsCouponActionsOpen(false);
+    const slip = useBetStore.getState().currentBetSlip;
+    if (!slip.events.length) {
+      Alert.alert('Enregistrer', 'Ajoutez au moins une sélection au coupon.');
+      return;
+    }
+    if (!isValidCouponCode(slip.code || '')) useBetStore.getState().duplicateCoupon(slip);
+    setIsCouponCodeModalOpen(true);
+  };
+  const openCouponActions = () => setIsCouponActionsOpen(true);
+  const shareCoupon = async () => {
+    setIsCouponActionsOpen(false);
+    try { await Share.share({ message: `Mon coupon de pari : ${currentBetSlip.code || currentBetSlip.id}` }); }
+    catch (error) { console.warn('Partage du coupon impossible:', error); }
+  };
+  const renderCouponActionsModal = () => {
+    const actionIconSources: Record<string, any> = {
+      'action-download-ref.png': require('../../../assets/images/action-download-transparent.png'),
+      'action-upload-ref.png': require('../../../assets/images/action-upload-transparent.png'),
+      'action-sliders-ref.png': require('../../../assets/images/action-sliders-transparent.png'),
+      'action-share-ref.png': require('../../../assets/images/action-share-transparent.png'),
+    };
+    const actions: Array<[string, string, () => void]> = [
+      ['action-download-ref.png', 'Enregistrer le coupon de pari', saveCoupon],
+      ['action-upload-ref.png', 'Charger le coupon de pari', () => { setIsCouponActionsOpen(false); setIsLoadModalVisible(true); }],
+      ['action-sliders-ref.png', 'Créer un coupon de pari', () => { setIsCouponActionsOpen(false); useBetStore.getState().setActiveTab('populaire'); }],
+      ['action-share-ref.png', 'Share your bet slip', shareCoupon],
+    ];
+    return (
+      <Modal visible={isCouponActionsOpen} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setIsCouponActionsOpen(false)}>
+        <TouchableOpacity style={[styles.modalOverlay, { backgroundColor: backgroundMode === 'light' ? 'rgba(31, 45, 57, 0.42)' : 'rgba(0, 0, 0, 0.58)' }]} activeOpacity={1} onPress={() => setIsCouponActionsOpen(false)}>
+          <View style={[styles.couponActionsSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
+            <View style={[styles.couponActionsHandle, { backgroundColor: bg.divider }]} />
+            <Text style={[styles.couponActionsTitle, { color: bg.textPrimary }]}>Choisissez une action</Text>
+            {actions.map(([icon, label, action], index) => (
+              <TouchableOpacity key={label} accessibilityRole="button" style={[styles.couponActionRow, index === actions.length - 1 && styles.couponActionRowLast, { borderBottomColor: bg.divider }]} onPress={action} activeOpacity={0.7}>
+                <Image source={actionIconSources[icon]} style={styles.couponActionIcon} resizeMode="contain" accessibilityLabel={label} />
+                <Text style={[styles.couponActionText, { color: bg.textPrimary }]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    );
+  };
+
   const handleIncrementStake = (amount: number) => {
     const nextVal = Math.max(90, betAmount + amount);
     setBetAmount(nextVal);
@@ -597,8 +456,7 @@ export default function BetDetailsTab() {
       title: 'Recharger le compte',
       subtitle: `Votre solde : ${formatCurrency(balance)} ₣`,
       icon: 'add',
-      iconAsset: require('@/assets/images/coupon-reference/recharge.png'),
-      iconBg: activeColor,
+      iconBg: '#34C759',
       iconColor: '#FFF',
       action: handleRecharge,
     },
@@ -607,8 +465,7 @@ export default function BetDetailsTab() {
       title: "Recherche d'événement",
       subtitle: 'Uniquement pour vous',
       icon: 'search-outline',
-      iconAsset: require('@/assets/images/coupon-reference/search.png'),
-      iconBg: activeBgColor,
+      iconBg: '#EEF3F8',
       iconColor: activeColor,
       action: () => {
         // Panel ouvert à tous les utilisateurs connectés (les onglets
@@ -620,9 +477,9 @@ export default function BetDetailsTab() {
       id: 'combined',
       title: 'Combiné du jour',
       subtitle: 'Meilleures offres du jour',
-      icon: 'albums-outline',
-      iconAsset: require('@/assets/images/coupon-reference/combined-custom.png'),
-      iconBg: activeBgColor,
+      icon: 'layers-outline',
+      iconImage: require('../../../assets/images/icon_combine_new.png'),
+      iconBg: '#EEF3F8',
       iconColor: activeColor,
       action: () => Alert.alert('Pari combiné', 'Les meilleures cotes combinées du jour arriveront bientôt.'),
     },
@@ -631,8 +488,7 @@ export default function BetDetailsTab() {
       title: 'Créer un coupon de pari',
       subtitle: 'Générez votre coupon de pari',
       icon: 'options-outline',
-      iconAsset: require('@/assets/images/coupon-reference/create.png'),
-      iconBg: activeBgColor,
+      iconBg: '#EEF3F8',
       iconColor: activeColor,
       action: () => {
         // Panel ouvert à tous les utilisateurs connectés
@@ -644,10 +500,9 @@ export default function BetDetailsTab() {
       title: 'Charger le coupon de pari',
       subtitle: 'Chargez votre coupon de pari',
       icon: 'arrow-up-outline',
-      iconAsset: require('@/assets/images/coupon-reference/load.png'),
-      iconBg: activeBgColor,
+      iconBg: '#EEF3F8',
       iconColor: activeColor,
-      action: openCouponLoadModal,
+      action: () => setIsLoadModalVisible(true),
     },
   ];
 
@@ -747,11 +602,8 @@ export default function BetDetailsTab() {
               </View>
             </ScrollView>
 
-            {/* Vendre est l’action principale et précède la duplication. */}
-            <View style={styles.fixedActions}>
-              <FooterButton betSlip={effectiveSlip} compact embedded />
-              <DuplicateCouponButton betSlip={effectiveSlip} compact embedded />
-            </View>
+            {/* Bottom Sell & Duplicate buttons */}
+            <FooterButton betSlip={effectiveSlip} />
           </View>
 
           <CouponCodeModal
@@ -760,8 +612,6 @@ export default function BetDetailsTab() {
             couponCode={effectiveSlip.code || effectiveSlip.id}
           />
           {renderCouponActionsModal()}
-          {renderCouponLoadModal()}
-
         </SafeAreaView>
       );
     }
@@ -787,7 +637,7 @@ export default function BetDetailsTab() {
                   <Text style={styles.loadedLiveBadgeText}>EN DIRECT</Text>
                 </View>
               )}
-              <TouchableOpacity onPress={confirmClearSlip} style={styles.headerIconBtn}>
+              <TouchableOpacity onPress={clearSlip} style={styles.headerIconBtn} accessibilityLabel="Vider le coupon">
                 <Image source={require('../../../assets/images/custom-icons/delete.png')} style={{ width: 22, height: 22, tintColor: activeColor }} resizeMode="contain" />
               </TouchableOpacity>
               <TouchableOpacity style={styles.headerIconBtn} onPress={openCouponActions} activeOpacity={0.7}>
@@ -843,7 +693,7 @@ export default function BetDetailsTab() {
               const displayedDraftBetType = rawDraftBetType;
               return (
                 <React.Fragment key={event.id}>
-                  <View style={[styles.eventCardOuter, isFifaEvent ? styles.fifaDraftCardOuter : null, { backgroundColor: bg.cardBg, borderWidth: 0, marginBottom: eventIndex < currentBetSlip.events.length - 1 ? 8 : 0 }]}> 
+                  <View style={[styles.eventCardOuter, isFifaEvent ? styles.fifaDraftCardOuter : null, { backgroundColor: bg.cardBg, borderWidth: 0, marginBottom: eventIndex < currentBetSlip.events.length - 1 ? 8 : 0 }]}>
                   <View style={[styles.eventCard, isFifaEvent ? styles.fifaDraftCard : null, { backgroundColor: bg.cardBg }]}>
                     {isFifaEvent ? (
                       <>
@@ -852,7 +702,7 @@ export default function BetDetailsTab() {
                             <Text style={[styles.fifaDraftTournament, { color: bg.textPrimary }]} numberOfLines={1}>
                               {event.tournament}
                             </Text>
-                            <Text style={[styles.fifaDraftDate, { color: bg.textSecondary }]}> 
+                            <Text style={[styles.fifaDraftDate, { color: bg.textSecondary }]}>
                               {formatFrenchDate(event.date)}
                             </Text>
                             {showEventLive && (
@@ -870,7 +720,7 @@ export default function BetDetailsTab() {
                         <View style={styles.fifaDraftTeamsRow}>
                           <View style={styles.fifaDraftTeamLeft}>
                             <Text style={[styles.fifaDraftTeamName, { color: bg.textPrimary }]} numberOfLines={2}>{event.team1}</Text>
-                            {renderEventTeamBadge(event, 'home', 38)}
+                            <CircularFlag countryCode={event.team1CountryCode} size={38} teamName={event.team1} />
                           </View>
                           <View style={styles.fifaDraftVs}>
                             {draftCanRevealResult && event.score ? (
@@ -882,7 +732,7 @@ export default function BetDetailsTab() {
                             )}
                           </View>
                           <View style={styles.fifaDraftTeamRight}>
-                            {renderEventTeamBadge(event, 'away', 38)}
+                            <CircularFlag countryCode={event.team2CountryCode} size={38} teamName={event.team2} />
                             <Text style={[styles.fifaDraftTeamName, { color: bg.textPrimary }]} numberOfLines={2}>{event.team2}</Text>
                           </View>
                         </View>
@@ -906,47 +756,12 @@ export default function BetDetailsTab() {
                           </View>
                         )}
                       </>
-                    ) : isPokerEvent(event) ? (
-                      <>
-                        <View style={[styles.eventCardHeader, { marginBottom: 8 }]}>
-                          <View style={styles.eventHeaderLeft}>
-                            <Image source={require('../../../assets/images/poker-controller-icon.png')} style={styles.sportIconImage} resizeMode="contain" />
-                            <View style={styles.tournamentContainer}>
-                              <Text style={[styles.tournamentText, { color: bg.textPrimary }]} numberOfLines={1}>TvBet. POKER</Text>
-                              <Text style={[styles.eventDateText, { color: bg.textSecondary }]}>{formatFrenchDate(event.date)}</Text>
-                            </View>
-                          </View>
-                          {showEventLive && <View style={styles.loadedLiveBadge}><View style={styles.loadedLiveDot} /><Text style={styles.loadedLiveBadgeText}>EN DIRECT</Text></View>}
-                          <TouchableOpacity onPress={() => handleRemoveEvent(event.id)}><Ionicons name="close" size={20} color="#2F7FCF" /></TouchableOpacity>
-                        </View>
-                        <View style={[styles.pokerDraftInfo, { borderColor: bg.divider }]}>
-                          <Text style={[styles.pokerDraftTitle, { color: bg.textPrimary }]}>POKER</Text>
-                          <View style={styles.pokerDraftRow}><Text style={[styles.pokerDraftLabel, { color: bg.textSecondary }]}>Option</Text><Text style={[styles.pokerDraftValue, { color: bg.textPrimary }]} numberOfLines={2}>{displayedDraftBetType}</Text></View>
-                          <View style={styles.pokerDraftRow}><Text style={[styles.pokerDraftLabel, { color: bg.textSecondary }]}>Cote</Text><Text style={[styles.pokerDraftValue, { color: bg.textPrimary }]}>{formatOdd(event.odd)}</Text></View>
-                          <View style={styles.pokerDraftRow}><Text style={[styles.pokerDraftLabel, { color: bg.textSecondary }]}>Statut</Text><Text style={[styles.pokerDraftValue, { color: activeColor }]}>{event.status || 'Accepté'}</Text></View>
-                        </View>
-                        {showEventLive && <View style={styles.loadedLiveTimeRow}><Text style={[styles.loadedLiveTimeLabel, { color: bg.textSecondary }]}>TEMPS ÉCOULÉ</Text><Text style={[styles.loadedLiveTimeValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}>{eventLiveTime}</Text></View>}
-                      </>
                     ) : (
                       <>
                         <View style={[styles.eventCardHeader, { marginBottom: 8 }]}>
-                          <View style={styles.eventHeaderLeft}>
-                            <Image
-                              source={isMortalEvent
-                                ? require('../../../assets/images/mortal-kombat/mortal-kombat-sport-icon.png')
-                                : require('../../../assets/images/popular-video-crops/sports-first-video/football-transparent-4x.png')}
-                              style={styles.sportIconImage}
-                              resizeMode="contain"
-                            />
-                            <View style={styles.tournamentContainer}>
-                              <Text style={[styles.tournamentText, { color: bg.textPrimary }]} numberOfLines={1}>
-                                {event.tournament}
-                              </Text>
-                              <Text style={[styles.eventDateText, { color: bg.textSecondary }]}>
-                                {formatFrenchDate(event.date)}
-                              </Text>
-                            </View>
-                          </View>
+                          <Text style={{ fontSize: 13.5, color: bg.textSecondary, fontWeight: '500' }}>
+                            {formatFrenchDate(event.date)}
+                          </Text>
                           {showEventLive && isScheduledGame && (
                             <View style={styles.loadedLiveBadge}>
                               <View style={styles.loadedLiveDot} />
@@ -957,34 +772,49 @@ export default function BetDetailsTab() {
                             <Ionicons name="close" size={20} color="#2F7FCF" />
                           </TouchableOpacity>
                         </View>
-                        <View style={styles.teamsRow}>
-                          <View style={styles.teamContainerLeft}>
-                            <Text style={[styles.teamNameTextLeft, { color: bg.textPrimary }]} numberOfLines={2}>{event.team1}</Text>
-                            <View style={styles.flagContainerLeft}>
-                              {isMortalEvent && getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)
-                                ? <Image source={getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)} style={styles.mortalDraftLogo} resizeMode="cover" />
-                                : renderEventTeamBadge(event, 'home', 38)}
+                        {isPokerEvent(event) ? (
+                          <View style={styles.pokerDraftEvent}>
+                            <Image
+                              source={require('../../../assets/images/poker-controller-icon.png')}
+                              style={styles.pokerDraftIcon}
+                              resizeMode="contain"
+                            />
+                            <Text style={[styles.pokerDraftTitle, { color: bg.textPrimary }]}>POKER</Text>
+                          </View>
+                        ) : (
+                          <View style={styles.teamsRow}>
+                            <View style={styles.teamContainerLeft}>
+                              <Text style={[styles.teamNameTextLeft, { color: bg.textPrimary }]} numberOfLines={2}>{event.team1}</Text>
+                              <View style={styles.flagContainerLeft}>
+                                {isMortalEvent && getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)
+                                  ? <Image source={getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)} style={styles.mortalDraftLogo} resizeMode="cover" />
+                                  : event.team1Logo?.startsWith('http')
+                                    ? <Image source={{ uri: event.team1Logo }} style={{ width: 38, height: 38 }} resizeMode="contain" />
+                                    : <CircularFlag countryCode={event.team1CountryCode} size={36} teamName={event.team1} />}
+                              </View>
+                            </View>
+                            <View style={styles.vsContainer}>
+                              {draftCanRevealResult && event.score ? (
+                                <Text style={[styles.vsText, { color: bg.textPrimary, fontWeight: '800' }]}>
+                                  {event.score.replace(/\s*-\s*/g, ' : ').trim()}
+                                </Text>
+                              ) : (
+                                <Text style={[styles.vsText, { color: bg.textPrimary }]}>VS</Text>
+                              )}
+                            </View>
+                            <View style={styles.teamContainerRight}>
+                              <View style={styles.flagContainerRight}>
+                                {isMortalEvent && getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)
+                                  ? <Image source={getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)} style={styles.mortalDraftLogo} resizeMode="cover" />
+                                  : event.team2Logo?.startsWith('http')
+                                    ? <Image source={{ uri: event.team2Logo }} style={{ width: 38, height: 38 }} resizeMode="contain" />
+                                    : <CircularFlag countryCode={event.team2CountryCode} size={36} teamName={event.team2} />}
+                              </View>
+                              <Text style={[styles.teamNameTextRight, { color: bg.textPrimary }]} numberOfLines={2}>{event.team2}</Text>
                             </View>
                           </View>
-                          <View style={styles.vsContainer}>
-                            {draftCanRevealResult && event.score ? (
-                              <Text style={[styles.vsText, { color: bg.textPrimary, fontWeight: '800' }]}>
-                                {event.score.replace(/\s*-\s*/g, ' : ').trim()}
-                              </Text>
-                            ) : (
-                              <Text style={[styles.vsText, { color: bg.textPrimary }]}>VS</Text>
-                            )}
-                          </View>
-                          <View style={styles.teamContainerRight}>
-                            <View style={styles.flagContainerRight}>
-                              {isMortalEvent && getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)
-                                ? <Image source={getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)} style={styles.mortalDraftLogo} resizeMode="cover" />
-                                : renderEventTeamBadge(event, 'away', 38)}
-                            </View>
-                            <Text style={[styles.teamNameTextRight, { color: bg.textPrimary }]} numberOfLines={2}>{event.team2}</Text>
-                          </View>
-                        </View>
-                        <View style={[styles.betBanner, { backgroundColor: bg.inputBg }]}> 
+                        )}
+                        <View style={[styles.betBanner, { backgroundColor: bg.inputBg }]}>
                           <Text style={[styles.betBannerText, { color: bg.textSecondary }]} numberOfLines={1}>
                             {displayedDraftBetType}
                           </Text>
@@ -1056,7 +886,7 @@ export default function BetDetailsTab() {
               style={[
                 styles.mainPariBtn,
                 {
-                  backgroundColor: activeColor
+                  backgroundColor: ((theme === 'blue' || theme === 'royal_blue') ? '#34C759' : activeColor)
                 }
               ]}
               activeOpacity={0.8}
@@ -1089,7 +919,7 @@ export default function BetDetailsTab() {
               {/* Balance line */}
               <View style={styles.balanceInfoRow}>
                 <View style={styles.balanceLeft}>
-                  <View style={[styles.plusAccentCircle, { backgroundColor: activeColor }]}>
+                  <View style={styles.plusGreenCircle}>
                     <Ionicons name="add" size={14} color="#FFF" />
                   </View>
                   <Text style={[styles.balanceValueText, { color: bg.textPrimary }]}>{formatCurrency(balance)} ₣</Text>
@@ -1145,7 +975,7 @@ export default function BetDetailsTab() {
                   {
                     backgroundColor: (!betAmount || betAmount <= 0)
                       ? '#CFD9E3'
-                      : activeColor
+                      : ((theme === 'blue' || theme === 'royal_blue') ? '#34C759' : activeColor)
                   }
                 ]}
                 activeOpacity={(!betAmount || betAmount <= 0) ? 1 : 0.85}
@@ -1250,39 +1080,16 @@ export default function BetDetailsTab() {
           couponCode={effectiveSlip.code || effectiveSlip.id}
         />
         {renderCouponActionsModal()}
-        {renderCouponLoadModal()}
-        <Modal
-          visible={isClearConfirmVisible}
-          transparent
-          animationType="fade"
-          statusBarTranslucent
-          onRequestClose={() => setIsClearConfirmVisible(false)}
-        >
-          <View style={styles.confirmOverlay}>
-            <View style={[styles.confirmCard, { backgroundColor: bg.cardBg }]}>
-              <Text style={[styles.confirmTitle, { color: bg.textPrimary }]}>Vider le coupon de pari</Text>
-              <Text style={[styles.confirmMessage, { color: bg.textSecondary }]}>Êtes-vous sûr(e) de vouloir effacer cette liste ?</Text>
-              <View style={styles.confirmActions}>
-                <TouchableOpacity style={[styles.confirmButton, { backgroundColor: bg.pillBg }]} onPress={() => setIsClearConfirmVisible(false)}>
-                  <Text style={[styles.confirmButtonText, { color: bg.textSecondary }]}>Annuler</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.confirmButton, { backgroundColor: activeColor }]} onPress={clearDraftCoupon}>
-                  <Text style={[styles.confirmButtonText, { color: '#FFF' }]}>Effacer</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
       </View>
     );
   }
 
   // EMPTY SLIP SCREEN
   return (
-    <View style={[styles.safeArea, { paddingTop: insets.top || 44, backgroundColor: bg.appBg }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: bg.appBg }]} edges={["top"]}>
       <StatusBar barStyle={bg.statusBarStyle} backgroundColor="transparent" translucent={true} />
 
-      <View style={[styles.emptyHeader, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
+      <View style={[styles.emptyHeader, { backgroundColor: '#FFFFFF', borderBottomColor: bg.divider }]}>
         <Text style={[styles.emptyHeaderTitle, { color: bg.textPrimary }]}>Coupon</Text>
       </View>
 
@@ -1308,7 +1115,11 @@ export default function BetDetailsTab() {
         {options.map((opt) => (
           <TouchableOpacity key={opt.id} style={[styles.optionCard, { backgroundColor: bg.cardBg, borderColor: bg.divider }]} activeOpacity={0.8} onPress={opt.action}>
             <View style={[styles.iconContainer, { backgroundColor: opt.iconBg }]}>
-              <Image source={opt.iconAsset} style={styles.optionIconImage} resizeMode="contain" />
+              {opt.iconImage ? (
+                <Image source={opt.iconImage} style={[styles.emptyCombinedIcon, { tintColor: opt.iconColor }]} resizeMode="contain" accessibilityLabel="Icône combiné du jour" />
+              ) : (
+                <Ionicons name={opt.icon as any} size={30} color={opt.iconColor} />
+              )}
             </View>
             <View style={styles.textContainer}>
               <Text style={[styles.optionTitle, { color: bg.textPrimary }]}>{opt.title}</Text>
@@ -1318,8 +1129,73 @@ export default function BetDetailsTab() {
         ))}
       </ScrollView>
 
-      {renderCouponLoadModal()}
-    </View>
+      {/* MODAL 1: Charger le coupon (Image 1 style) */}
+      <Modal
+        visible={isLoadModalVisible}
+        transparent={true}
+        animationType="slide"
+        statusBarTranslucent={true}
+        onRequestClose={() => setIsLoadModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+          style={{ flex: 1 }}
+        >
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setIsLoadModalVisible(false)}
+          >
+            <View style={[styles.bottomSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
+              <View style={[styles.dragHandle, { backgroundColor: bg.divider }]} />
+
+              <Text style={[styles.modalTitle, { color: bg.textPrimary }]}>Charger le coupon de pari</Text>
+
+              <View style={styles.inputSection}>
+                <Text style={[styles.inputLabel, { color: bg.textSecondary }]}>Saisissez le code du coupon de pari</Text>
+                <TextInput
+                  style={[styles.underlinedInput, { borderBottomColor: activeColor, color: bg.textPrimary }]}
+                  value={couponCodeInput}
+                  onChangeText={(value) => { setCouponCodeInput(value); setCouponLoadError(''); }}
+                  autoFocus={true}
+                  placeholder=""
+                  placeholderTextColor={bg.textSecondary}
+                />
+              </View>
+              {couponLoadError ? <Text accessibilityRole="alert" style={{ color: COLORS.dangerRed, marginTop: 8, fontSize: 12, fontWeight: '600' }}>{couponLoadError}</Text> : null}
+
+              <TouchableOpacity
+                style={[
+                  styles.downloadBtn,
+                  couponCodeInput.trim().length > 0 ? [styles.downloadBtnActive, { backgroundColor: activeColor }] : styles.downloadBtnDisabled,
+                ]}
+                disabled={couponCodeInput.trim().length === 0}
+                onPress={async () => {
+                  const code = couponCodeInput.trim();
+                  setCouponLoadError('');
+                  try {
+                    await useBetStore.getState().loadBetSlipFromDb(code);
+                    setIsLoadModalVisible(false);
+                    setCouponCodeInput('');
+                  } catch (error) {
+                    setCouponLoadError(error instanceof Error ? error.message : 'Impossible de charger ce coupon. Vérifiez le code et réessayez.');
+                  }
+                }}
+              >
+                <Text
+                  style={[
+                    styles.downloadBtnText,
+                    couponCodeInput.trim().length > 0 ? styles.downloadBtnTextActive : styles.downloadBtnTextDisabled,
+                  ]}
+                >
+                  Télécharger
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </Modal>
+    </SafeAreaView>
   );
 }
 
@@ -1329,79 +1205,83 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
   },
   emptyHeader: {
-    height: 52,
+    height: 54,
+    flexShrink: 0,
     backgroundColor: '#FFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
+    zIndex: 10,
+    elevation: 4,
   },
   emptyHeaderTitle: {
-    fontSize: 16.5,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
     color: '#082A4D',
   },
   emptyContainer: {
     flex: 1,
-    backgroundColor: '#F4F6F9',
+    backgroundColor: '#EEF2FA',
   },
   emptyContent: {
-    padding: 16,
-    paddingTop: 22,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 28,
   },
   emptyTextWrapper: {
     alignItems: 'center',
-    marginBottom: 22,
+    marginBottom: 20,
   },
   emptyTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '800',
     color: '#082A4D',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 15,
     color: '#64748B',
     textAlign: 'center',
-    lineHeight: 18,
-    paddingHorizontal: 20,
+    lineHeight: 21,
+    paddingHorizontal: 2,
   },
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFF',
-    borderRadius: 18,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
+    borderRadius: 22,
+    minHeight: 96,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#EEF2F6',
   },
   iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
-  },
-  optionIconImage: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    marginRight: 18,
   },
   textContainer: {
     flex: 1,
   },
   optionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: '#082A4D',
   },
   optionSubtitle: {
-    fontSize: 13.5,
+    fontSize: 15,
     color: '#8AAAC8',
     marginTop: 2,
+  },
+  emptyCombinedIcon: {
+    width: 34,
+    height: 34,
   },
 
   // Detailed coupon styles
@@ -1426,8 +1306,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '500',
+    fontSize: 17,
+    fontWeight: '700',
     color: '#082A4D',
   },
   headerRight: {
@@ -1498,13 +1378,13 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   fifaDraftTournament: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 13.5,
+    fontWeight: '700',
     lineHeight: 18,
   },
   fifaDraftDate: {
-    fontSize: 11,
-    fontWeight: '400',
+    fontSize: 11.5,
+    fontWeight: '600',
     marginTop: 2,
     lineHeight: 16,
   },
@@ -1536,8 +1416,8 @@ const styles = StyleSheet.create({
   fifaDraftTeamName: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 12.5,
+    fontWeight: '700',
     lineHeight: 16,
   },
   fifaDraftVs: {
@@ -1546,8 +1426,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fifaDraftVsText: {
-    fontSize: 18,
-    fontWeight: '500',
+    fontSize: 19,
+    fontWeight: '800',
   },
   fifaDraftDivider: {
     height: 1,
@@ -1564,12 +1444,12 @@ const styles = StyleSheet.create({
   },
   fifaDraftBetText: {
     flex: 1,
-    fontSize: 12.5,
-    fontWeight: '500',
+    fontSize: 13.5,
+    fontWeight: '800',
   },
   fifaDraftOdd: {
-    fontSize: 13.5,
-    fontWeight: '500',
+    fontSize: 14.5,
+    fontWeight: '800',
     marginLeft: 10,
   },
   fifaDraftStatusRow: {
@@ -1579,40 +1459,12 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   fifaDraftStatusLabel: {
-    fontSize: 11.5,
-    fontWeight: '400',
+    fontSize: 12,
+    fontWeight: '700',
   },
   fifaDraftStatusValue: {
-    fontSize: 12.5,
-    fontWeight: '500',
-  },
-  pokerDraftInfo: {
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    paddingVertical: 8,
-    marginTop: 2,
-  },
-  pokerDraftTitle: {
     fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 5,
-  },
-  pokerDraftRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 22,
-  },
-  pokerDraftLabel: {
-    fontSize: 11.5,
-    fontWeight: '400',
-    marginRight: 12,
-  },
-  pokerDraftValue: {
-    flex: 1,
-    textAlign: 'right',
-    fontSize: 12.5,
-    fontWeight: '500',
+    fontWeight: '800',
   },
   loadedLiveBadge: {
     flexDirection: 'row',
@@ -1678,9 +1530,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tournamentText: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#082A4D',
-    fontWeight: '500',
+    fontWeight: '700',
     fontFamily: 'System',
   },
   dateRow: {
@@ -1689,9 +1541,9 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   eventDateText: {
-    fontSize: 11,
+    fontSize: 11.5,
     color: '#63809C',
-    fontWeight: '400',
+    fontWeight: '600',
     fontFamily: 'System',
     marginRight: 6,
   },
@@ -1716,6 +1568,24 @@ const styles = StyleSheet.create({
     marginVertical: 2,
     marginBottom: 8,
   },
+  pokerDraftEvent: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginVertical: 2,
+    marginBottom: 8,
+  },
+  pokerDraftIcon: {
+    width: 34,
+    height: 34,
+  },
+  pokerDraftTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    fontFamily: 'System',
+  },
   teamContainerLeft: {
     flex: 1.2,
     minWidth: 0,
@@ -1731,8 +1601,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   teamNameTextLeft: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 12.5,
+    fontWeight: '700',
     color: '#082A4D',
     fontFamily: 'System',
     flex: 1,
@@ -1742,8 +1612,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   teamNameTextRight: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 12.5,
+    fontWeight: '700',
     color: '#082A4D',
     fontFamily: 'System',
     flex: 1,
@@ -1772,8 +1642,8 @@ const styles = StyleSheet.create({
     minWidth: 50,
   },
   vsText: {
-    fontSize: 18,
-    fontWeight: '500',
+    fontSize: 20,
+    fontWeight: '800',
     color: '#082A4D',
   },
   matchDetailDivider: {
@@ -1792,23 +1662,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   betBannerText: {
-    fontSize: 12.5,
-    fontWeight: '400',
+    fontSize: 13,
+    fontWeight: '600',
     color: '#5C748C',
     flex: 1,
   },
   betBannerOdd: {
-    fontSize: 13.5,
-    fontWeight: '500',
+    fontSize: 15,
+    fontWeight: '800',
     color: '#082A4D',
   },
-
-  couponActionsSheet: { height: '62%', minHeight: 340, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20 },
-  couponActionsHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 8 },
-  couponActionsTitle: { textAlign: 'center', fontSize: 18, fontWeight: '800', paddingVertical: 8, marginBottom: 2 },
-  couponActionRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  couponActionRowLast: { borderBottomWidth: 0 },
-  couponActionText: { fontSize: 16, fontWeight: '500' },
 
   // Modal 1 Bottom Sheet (Image 1 style)
   modalOverlay: {
@@ -1883,6 +1746,14 @@ const styles = StyleSheet.create({
   downloadBtnTextActive: {
     color: '#FFF',
   },
+
+  couponActionsSheet: { height: '39%', minHeight: 360, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 28, paddingTop: 10, paddingBottom: 20 },
+  couponActionsHandle: { alignSelf: 'center', width: 60, height: 5, borderRadius: 3, marginBottom: 12 },
+  couponActionsTitle: { textAlign: 'center', fontSize: 20, fontWeight: '800', paddingVertical: 8, marginBottom: 8 },
+  couponActionRow: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  couponActionIcon: { width: 34, height: 34 },
+  couponActionRowLast: { borderBottomWidth: 0 },
+  couponActionText: { fontSize: 17, fontWeight: '500' },
 
   // Dynamic Bet Slip Bottom Sheet (Images 2 & 3)
   bottomBetSheetContainer: {
@@ -2019,10 +1890,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  plusAccentCircle: {
+  plusGreenCircle: {
     width: 18,
     height: 18,
     borderRadius: 9,
+    backgroundColor: '#34C759',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 6,
@@ -2267,39 +2139,4 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
   },
-  fixedActions: {
-    width: '100%',
-    paddingHorizontal: 12,
-    paddingTop: 6,
-    paddingBottom: 6,
-    gap: 6,
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    elevation: 5,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-  },
-  confirmOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(20, 35, 48, 0.38)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 22,
-  },
-  confirmCard: {
-    width: '100%',
-    maxWidth: 360,
-    borderRadius: 18,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-  },
-  confirmTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center', marginBottom: 8 },
-  confirmMessage: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 18 },
-  confirmActions: { flexDirection: 'row', gap: 10 },
-  confirmButton: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  confirmButtonText: { fontSize: 13, fontWeight: '600' },
 });

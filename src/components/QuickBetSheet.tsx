@@ -125,7 +125,7 @@ export default function QuickBetSheet({ visible, event, selectionLabel, odd, onC
           </View>
 
           <View style={[styles.tabsRow, isReferenceFootball && referenceStyles.tabsRow, { backgroundColor: bg.inputBg }]}>
-            <View style={[styles.tabActive, isReferenceFootball && referenceStyles.tabActive, isReferenceFootball && { backgroundColor: activeColor }]}><Text style={styles.tabActiveText}>Mise</Text></View>
+            <View style={[styles.tabActive, isReferenceFootball && referenceStyles.tabActive, { backgroundColor: activeColor }]}><Text style={styles.tabActiveText}>Mise</Text></View>
             <View style={[styles.tab, { borderLeftColor: bg.divider }]}><Text style={[styles.tabText, { color: bg.textSecondary }]}>Code promo</Text></View>
             <View style={[styles.tab, { borderLeftColor: bg.divider }]}><Text style={[styles.tabText, { color: bg.textSecondary }]}>Cote de référence</Text></View>
           </View>

@@ -1,9 +1,9 @@
 import { BetHeader } from '@/components/BetHeader';
 import { BetSummary } from '@/components/BetSummary';
 import { EventCard } from '@/components/EventCard';
-import { DuplicateCouponButton } from '@/components/DuplicateCouponButton';
 import { FooterButton } from '@/components/FooterButton';
 import { Header } from '@/components/Header';
+import { TicketSeparator } from '@/components/TicketSeparator';
 import { COLORS, getBackgroundPalette } from '@/constants/theme';
 import { useBetStore } from '@/store/useBetStore';
 import { BetSlip, BetStatus } from '@/types/bet';
@@ -11,7 +11,6 @@ import { getFifaSimulationState } from '@/utils/localFifaSimulation';
 import { isMortalKombatEvent } from '@/utils/localMortalKombatSimulation';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function HistoryDetailsTab() {
   const id = useBetStore((state) => state.selectedHistoryId);
@@ -20,7 +19,6 @@ export default function HistoryDetailsTab() {
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
-  const insets = useSafeAreaInsets();
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
 
   const betHistory = useBetStore((state) => state.betHistory);
@@ -123,7 +121,7 @@ export default function HistoryDetailsTab() {
       <StatusBar barStyle={bg.statusBarStyle} backgroundColor="transparent" translucent={true} />
 
       {/* Top Navigation Header with custom back handler */}
-      <Header historyDetail onBack={() => setSelectedHistoryId(null)} couponCode={activeCoupon?.code || betSlip.id} />
+      <Header onBack={() => setSelectedHistoryId(null)} couponCode={activeCoupon?.code || betSlip.id} />
 
       {/* Main Scrollable Content */}
       <ScrollView
@@ -139,15 +137,19 @@ export default function HistoryDetailsTab() {
           />
         }
       >
-        <View style={[styles.couponCard, { backgroundColor: 'transparent', marginHorizontal: 0 }]}> 
+        <View style={[styles.couponCard, { backgroundColor: bg.cardBg, marginHorizontal: backgroundMode === 'light' ? 10 : 0 }]}>
           {/* White Top Section with Slip details */}
-          <View style={[styles.topDetailsSection, { backgroundColor: bg.cardBg }]}> 
-            <BetHeader betSlip={betSlip} compact />
-            <BetSummary betSlip={betSlip} compact />
+          <View style={[styles.topDetailsSection, { backgroundColor: bg.cardBg }]}>
+            <BetHeader betSlip={betSlip} />
+            <BetSummary betSlip={betSlip} />
           </View>
 
-          {/* Chaque événement est une carte blanche autonome sur le fond bleuté. */}
-            <View style={[styles.eventsSection, { marginHorizontal: 0 }]}> 
+          {/* Gray Content Area with Event Cards */}
+          <View style={[styles.eventsSection, { marginHorizontal: 0 }]}>
+          {/* Perforation between the global coupon status and the first match. */}
+          {betSlip.events.length > 0 && (
+            <TicketSeparator cardColor={bg.cardBg} pageColor={bg.appBg} dividerColor={bg.divider} />
+          )}
           {betSlip.events.map((event, index) => (
             <EventCard
               key={event.id}
@@ -155,16 +157,13 @@ export default function HistoryDetailsTab() {
               couponId={betSlip.id}
               couponStatus={betSlip.status}
               isLast={index === betSlip.events.length - 1}
-              showSeparator={false}
+              showSeparator={index < betSlip.events.length - 1}
             />
           ))}
-            </View>
           </View>
-        </ScrollView>
-      <View style={[styles.actionsContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider }] }>
-        <FooterButton betSlip={betSlip} compact embedded />
-        <DuplicateCouponButton betSlip={betSlip} compact embedded />
-      </View>
+        </View>
+      </ScrollView>
+      <FooterButton betSlip={betSlip} />
     </View>
   );
 }
@@ -200,40 +199,26 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 12,
+    paddingBottom: 40,
   },
   couponCard: {
-    marginTop: 0,
-    borderRadius: 0,
-    overflow: 'visible',
-    backgroundColor: 'transparent',
+    marginTop: 12,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
   topDetailsSection: {
     backgroundColor: '#FFF',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    marginHorizontal: 8,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    marginHorizontal: 0,
     marginTop: 0,
     borderWidth: 0,
     // Les encoches du séparateur débordent légèrement du ticket.
     overflow: 'visible',
   },
   eventsSection: {
-    paddingHorizontal: 8,
-    paddingTop: 1,
+    paddingHorizontal: 0,
+    paddingTop: 0,
     flex: 1,
-  },
-  actionsContainer: {
-    width: '100%',
-    paddingHorizontal: 12,
-    paddingTop: 6,
-    paddingBottom: 6,
-    gap: 6,
-    borderTopWidth: 1,
-    elevation: 5,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
   },
 });

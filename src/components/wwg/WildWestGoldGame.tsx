@@ -7,7 +7,7 @@ import { useBetStore } from '@/store/useBetStore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/services/firebase';
-import { createInitialWildWestRound } from '@/services/wildWestProtocol';
+import { createInitialWildWestRound, wildWestAppChannelPatch } from '@/services/wildWestProtocol';
 import { navigateTo1xGames } from '@/utils/gameNavigation';
 import { getWildWestLayout } from './wwgLayout';
 
@@ -101,7 +101,7 @@ function Reveal({ children }: { children: React.ReactNode }) { const p = useRef(
 
 export default function WildWestGoldGame() {
   const { width, height } = useWindowDimensions(); const insets = useSafeAreaInsets(); const { appWidth, gameTopPadding, boardScale, boardWidth, boardScrollHeight } = getWildWestLayout({ width, height, topInset: insets.top, bottomInset: insets.bottom });
-  const [screen, setScreen] = useState<'game' | 'bonus'>('game'); const [mode, setMode] = useState<Mode>(2); const [phase, setPhase] = useState<Phase>('idle'); const [bet, setBet] = useState(500); const [betText, setBetText] = useState('500'); const balance = useBetStore((state) => state.balance); const updateBalance = useBetStore((state) => state.updateBalance); const [lastPayout, setLastPayout] = useState(0); const [round, setRound] = useState(0); const [selected, setSelected] = useState<Set<number>>(new Set()); const [safe, setSafe] = useState<Set<number>>(new Set()); const [mine, setMine] = useState(-1); const [win, setWin] = useState(0); const [showBet, setShowBet] = useState(false); const [showWin, setShowWin] = useState(false); const [networkError, setNetworkError] = useState<string | null>(null); const [retrying, setRetrying] = useState(false);
+  const [screen, setScreen] = useState<'game' | 'bonus'>('game'); const [mode, setMode] = useState<Mode>(2); const [phase, setPhase] = useState<Phase>('idle'); const [bet, setBet] = useState(500); const [betText, setBetText] = useState('500'); const balance = useBetStore((state) => state.balance); const balanceHydrated = useBetStore((state) => state.isHydrated); const updateBalance = useBetStore((state) => state.updateBalance); const [lastPayout, setLastPayout] = useState(0); const [round, setRound] = useState(0); const [selected, setSelected] = useState<Set<number>>(new Set()); const [safe, setSafe] = useState<Set<number>>(new Set()); const [mine, setMine] = useState(-1); const [win, setWin] = useState(0); const [showBet, setShowBet] = useState(false); const [showWin, setShowWin] = useState(false); const [networkError, setNetworkError] = useState<string | null>(null); const [retrying, setRetrying] = useState(false);
   const screenAnim = useRef(new Animated.Value(1)).current; const modalAnim = useRef(new Animated.Value(0)).current;
   const pendingBot = useRef<{ uid: string; commandId: string; row: number; col: number } | null>(null);
   const lastBotCommandId = useRef<string | null>(null);
@@ -112,7 +112,7 @@ export default function WildWestGoldGame() {
   }, [mode, phase, safe, selected]);
   const writeChannel = async (uid: string, patch: ChannelPatch, context: string) => {
     try {
-      await updateDoc(doc(db, 'wild_west_gold_channels', uid), patch);
+      await updateDoc(doc(db, 'wild_west_gold_channels', uid), wildWestAppChannelPatch(patch));
       failedWrite.current = null;
       setNetworkError(null);
       return true;
@@ -143,7 +143,7 @@ export default function WildWestGoldGame() {
       if (pending.kind === 'round-started') {
         await commitRoundStarted(pending.uid, pending.mode, pending.commandId);
       } else {
-        await updateDoc(doc(db, 'wild_west_gold_channels', pending.uid), pending.patch);
+        await updateDoc(doc(db, 'wild_west_gold_channels', pending.uid), wildWestAppChannelPatch(pending.patch));
       }
       failedWrite.current = null;
       setNetworkError(null);
@@ -153,38 +153,54 @@ export default function WildWestGoldGame() {
       setRetrying(false);
     }
   };
-  const total = mode === 2 ? 12 : 18; const statusSkin = phase === 'lost' ? A.statusLoss : phase === 'won' || (phase === 'idle' && lastPayout > 0) ? A.statusWin : phase === 'playing' && selected.size > 0 ? A.statusCurrent : A.statusIdle; const status = useMemo(() => { if (phase === 'lost') return ['Pas de chance. On rejoue?', '#843729']; if (phase === 'won') return [`Vos gains de ${money(win)}`, '#72b32e']; if (phase === 'idle' && lastPayout > 0) return [`Vos gains de ${money(lastPayout)}`, '#72b32e']; if (phase === 'playing' && selected.size) return [`Gains actuels : ${money(win)}`, '#686034']; if (phase === 'playing') return ["Devinez où est caché l'or!", '#64582d']; return ['Sélectionnez le niveau de difficulté et placez votre pari !', '#64582d']; }, [phase, selected.size, win, lastPayout]);
+  const total = mode === 2 ? 12 : 18; const statusSkin = phase === 'lost' ? A.statusLoss : phase === 'won' || (phase === 'idle' && lastPayout > 0) ? A.statusWin : phase === 'playing' && selected.size > 0 ? A.statusCurrent : A.statusIdle; const status = useMemo(() => { if (phase === 'lost') return ['Pas de chance. On rejoue?', '#843729']; if (phase === 'won') return [`Gains récupérés : ${money(win)}`, '#72b32e']; if (phase === 'idle' && lastPayout > 0) return [`GAINS RÉCUPÉRÉS : ${money(lastPayout)}`, '#72b32e']; if (phase === 'playing' && selected.size) return [`Gains actuels : ${money(win)}`, '#686034']; if (phase === 'playing') return ["Devinez où est caché l'or!", '#64582d']; return ['Sélectionnez le niveau de difficulté et placez votre pari !', '#64582d']; }, [phase, selected.size, win, lastPayout]);
+
+  useEffect(() => { if (showBet || showWin) { modalAnim.setValue(0); Animated.timing(modalAnim, { toValue: 1, duration: 190, useNativeDriver: true }).start(); } }, [showBet, showWin, modalAnim]);
+  const navigate = (next: 'game' | 'bonus') => { screenAnim.setValue(0); setScreen(next); Animated.timing(screenAnim, { toValue: 1, duration: 240, useNativeDriver: true }).start(); };
+  const start = () => { if (!balanceHydrated) { Alert.alert('Solde en cours de chargement', 'Patientez un instant puis réessayez.'); return; } if (bet > balance) { Alert.alert('Solde insuffisant', `Votre solde disponible est de ${money(balance)}.`); return; } const s = setup(mode); setLastPayout(0); setPhase('playing'); setSelected(new Set()); setSafe(s.safe); setMine(-1); setWin(0); setShowWin(false); setRound((r) => r + 1); pendingBot.current = null; const uid = auth.currentUser?.uid; if (uid) void writeRoundStarted(uid, mode); };
+  const changeMode = (next: Mode) => { if (phase !== 'idle' || next === mode) return; setMode(next); };
+  const pick = (index: number) => { const pending = pendingBot.current; if (pending && (Math.floor(index / mode) !== pending.row || index % mode !== pending.col)) { Alert.alert('Case verrouillée', 'Touchez exactement la case sélectionnée dans BotX pour continuer.'); return; } if (phase !== 'playing' || Math.floor(index / mode) !== selected.size) return; const next = new Set(selected); next.add(index); setSelected(next); const hitSafe = safe.has(index); if (!hitSafe) { setMine(index); updateBalance(Number(Math.max(0, useBetStore.getState().balance - bet).toFixed(2))); setPhase('lost'); setWin(0); } else setWin(bet * (mode === 3 ? 3 : 2)); if (pending && pending.row === Math.floor(index / mode) && pending.col === index % mode) { pendingBot.current = null; void writeChannel(pending.uid, { status: hitSafe ? 'revealed' : 'lost', updatedAt: serverTimestamp() }, hitSafe ? 'la confirmation du gain' : 'la confirmation de la perte'); } else if (!hitSafe) { const uid = auth.currentUser?.uid; if (uid) void writeChannel(uid, { status: 'round-ended', updatedAt: serverTimestamp() }, 'la clôture de la manche'); } };
+  // Bot Wild West : prépare uniquement la case annoncée.
+  // La révélation et la perte éventuelle doivent toujours provenir d'un toucher
+  // explicite dans le jeu, comme dans le flux West Gold de référence.
   useEffect(() => {
     let stopChannel: (() => void) | undefined;
     const stopAuth = onAuthStateChanged(auth, (user) => {
       stopChannel?.(); stopChannel = undefined; pendingBot.current = null; lastBotCommandId.current = null;
       if (!user?.uid) return;
       stopChannel = onSnapshot(doc(db, 'wild_west_gold_channels', user.uid), (snapshot) => {
-        const d = snapshot.data(); if (d?.source === 'botx-web' && d?.game === 'wild-west-gold' && d?.action === 'reset' && (d?.status === 'waiting' || d?.status === 'reset')) { pendingBot.current = null; lastBotCommandId.current = null; setPhase('idle'); setSelected(new Set()); setWin(0); setShowWin(false); return; } const commandId = typeof d?.commandId === 'string' ? d.commandId : '';
+        const d = snapshot.data();
+        if (d?.source === 'botx-web' && d?.game === 'wild-west-gold' && d?.action === 'reset' && (d?.status === 'waiting' || d?.status === 'reset')) {
+          pendingBot.current = null; lastBotCommandId.current = null; setPhase('idle'); setSelected(new Set()); setWin(0); setShowWin(false); return;
+        }
+        const commandId = typeof d?.commandId === 'string' ? d.commandId : '';
         const updated = typeof d?.updatedAt?.toMillis === 'function' ? d.updatedAt.toMillis() : 0;
         const row = d?.row; const col = d?.col; const requestedMode = d?.mode;
         const valid = d?.source === 'botx-web' && d?.game === 'wild-west-gold' && d?.action === 'reveal' && d?.status === 'pending' && !!commandId && commandId !== lastBotCommandId.current && Date.now() - updated >= -60000 && Date.now() - updated <= 600000 && (requestedMode === 2 || requestedMode === 3) && Number.isInteger(row) && row >= 0 && row <= 5 && Number.isInteger(col) && col >= 0 && col < requestedMode;
         if (!valid) return;
         lastBotCommandId.current = commandId;
-        const state = gameStateRef.current; const activeRow = state.selected.size;
+        const state = gameStateRef.current;
+        const activeRow = state.selected.size;
         if (state.phase === 'playing' && state.mode === requestedMode && row === activeRow) {
-          const nextSafe = new Set(state.safe); for (let c = 0; c < requestedMode; c++) nextSafe.delete(row * requestedMode + c); nextSafe.add(row * requestedMode + col);
-          setSafe(nextSafe); gameStateRef.current = { ...state, safe: nextSafe };
+          const nextSafe = new Set(state.safe);
+          for (let c = 0; c < requestedMode; c++) nextSafe.delete(row * requestedMode + c);
+          nextSafe.add(row * requestedMode + col);
+          setSafe(nextSafe);
           pendingBot.current = { uid: user.uid, commandId, row, col };
-          void writeChannel(user.uid, { status: 'prepared', updatedAt: serverTimestamp() }, 'la confirmation de la case');
-        } else void writeChannel(user.uid, { status: 'unavailable', updatedAt: serverTimestamp() }, 'le signalement de manche indisponible');
+          gameStateRef.current = { ...state, safe: nextSafe };
+          // Ne pas appeler pick() ici : le joueur doit toucher la case
+          // préparée dans l'écran du jeu. pick() enverra alors revealed/lost.
+          void writeChannel(user.uid, { status: 'prepared', updatedAt: serverTimestamp() }, 'la préparation de la case');
+        } else {
+          void writeChannel(user.uid, { status: 'unavailable', updatedAt: serverTimestamp() }, 'le signalement de manche indisponible');
+        }
       }, (error) => { setNetworkError(networkErrorMessage(error, 'la réception des commandes')); });
     });
     return () => { stopAuth(); stopChannel?.(); };
   }, []);
 
-  useEffect(() => { if (showBet || showWin) { modalAnim.setValue(0); Animated.timing(modalAnim, { toValue: 1, duration: 190, useNativeDriver: true }).start(); } }, [showBet, showWin, modalAnim]);
-  const navigate = (next: 'game' | 'bonus') => { screenAnim.setValue(0); setScreen(next); Animated.timing(screenAnim, { toValue: 1, duration: 240, useNativeDriver: true }).start(); };
-  const start = () => { if (bet > balance) return; const s = setup(mode); setLastPayout(0); setPhase('playing'); setSelected(new Set()); setSafe(s.safe); setMine(-1); setWin(0); setShowWin(false); setRound((r) => r + 1); pendingBot.current = null; const uid = auth.currentUser?.uid; if (uid) void writeRoundStarted(uid, mode); };
-  const changeMode = (next: Mode) => { if (phase !== 'idle' || next === mode) return; setMode(next); };
-  const pick = (index: number) => { const pending = pendingBot.current; if (pending && (Math.floor(index / mode) !== pending.row || index % mode !== pending.col)) { Alert.alert('Case verrouillée', 'Touchez exactement la case sélectionnée dans BotX pour continuer.'); return; } if (phase !== 'playing' || Math.floor(index / mode) !== selected.size) return; const next = new Set(selected); next.add(index); setSelected(next); const hitSafe = safe.has(index); if (!hitSafe) { setMine(index); updateBalance(Number(Math.max(0, useBetStore.getState().balance - bet).toFixed(2))); setPhase('lost'); setWin(0); } else setWin(bet * (mode === 3 ? 3 : 2)); if (pending && pending.row === Math.floor(index / mode) && pending.col === index % mode) { pendingBot.current = null; void writeChannel(pending.uid, { status: hitSafe ? 'revealed' : 'lost', updatedAt: serverTimestamp() }, hitSafe ? 'la confirmation du gain' : 'la confirmation de la perte'); } else if (!hitSafe) { const uid = auth.currentUser?.uid; if (uid) void writeChannel(uid, { status: 'round-ended', updatedAt: serverTimestamp() }, 'la clôture de la manche'); } };
   const submitBet = () => { const value = Math.max(1, Number(betText) || 500); setBet(value); setBetText(String(value)); setShowBet(false); };
-  const collectWin = () => { updateBalance(Number((useBetStore.getState().balance + win).toFixed(2))); setPhase('won'); const p = pendingBot.current; pendingBot.current = null; const uid = p?.uid || auth.currentUser?.uid; if (uid) void writeChannel(uid, { game: 'wild-west-gold', action: 'reset', status: 'waiting', row: 0, col: 0, updatedAt: serverTimestamp() }, 'la remise à zéro après encaissement'); setShowWin(true); }; const closeWin = () => { setLastPayout(win); setShowWin(false); setPhase('idle'); setSelected(new Set()); };
+  const collectWin = () => { updateBalance(Number((useBetStore.getState().balance + win).toFixed(2))); setPhase('won'); const p = pendingBot.current; pendingBot.current = null; const uid = p?.uid || auth.currentUser?.uid; if (uid) void writeChannel(uid, { game: 'wild-west-gold', action: 'reset', status: 'waiting', mode, row: 0, col: 0, updatedAt: serverTimestamp() }, 'la remise à zéro après encaissement'); setShowWin(true); }; const closeWin = () => { setLastPayout(win); setShowWin(false); setPhase('idle'); setSelected(new Set()); };
   useEffect(() => { if (phase !== 'lost') return; const timer = setTimeout(() => { setPhase('idle'); setSelected(new Set()); setWin(0); }, 1800); return () => clearTimeout(timer); }, [phase]);
   const modalStyle = { opacity: modalAnim, transform: [{ scale: modalAnim.interpolate({ inputRange: [0, 1], outputRange: [.94, 1] }) }] };
   const renderCell = (index: number) => {
@@ -206,8 +222,8 @@ export default function WildWestGoldGame() {
     return (
       <Pressable
         key={index}
-        accessibilityLabel={botTarget ? 'Case préparée par BotX, touchez pour révéler' : undefined}
-        accessibilityHint={botTarget ? 'Touchez cette case précise pour la révéler' : undefined}
+        accessibilityLabel={botTarget ? 'Case sélectionnée et révélée automatiquement par BotX' : undefined}
+        accessibilityHint={botTarget ? 'Aucune interaction manuelle requise' : undefined}
         disabled={disabled}
         onPress={() => pick(index)}
         style={({ pressed }) => [styles.cell, { width: mode === 2 ? '48.6%' : '31.6%', height: 44 * boardScale, opacity: 1 }, botTarget && { borderWidth: 2, borderColor: '#f5d889' }, pressed && !disabled && styles.cellPressed]}
@@ -334,7 +350,7 @@ export default function WildWestGoldGame() {
   const bonus = <View style={styles.bonus}><View style={styles.bonusTop}><Pressable onPress={() => navigate('game')} style={styles.icon}><GameSvgIcon name="back" style={styles.backSvg} /></Pressable><Text style={styles.bonusTitle}>Bonus</Text><View style={{ width: 28 }} /></View><ScrollView contentContainerStyle={styles.bonusContent} bounces={false}><BonusTicket /><Text style={styles.emptyText}>Vous n'avez pas de bonus</Text><Text style={styles.hint}>Jouez et récoltez des bonus !</Text><View style={styles.bonusCard}><Image source={A.wheel} style={styles.wheel} /><Text style={styles.bonusCopy}>Jouez à la Lucky Wheel et gagnez des{`\n`}bonus uniques</Text><Text style={styles.link}>Jouer</Text></View></ScrollView></View>;
   return <SafeAreaView style={styles.safe}><StatusBar style="dark" /><Animated.View style={[styles.app, { width: appWidth, opacity: screenAnim, transform: [{ translateX: screenAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>{screen === 'game' ? <View style={styles.topbar}><View style={{width:28}} /><ImageBackground source={A.balancePill} style={[styles.balance, phase !== 'idle' && styles.balanceDim]} imageStyle={styles.stretchImage}><Text style={styles.balanceText}>{balance.toFixed(2)} F</Text></ImageBackground><View style={{width:24}} /><Pressable onPress={navigateTo1xGames} style={styles.headerBack} accessibilityRole="button" accessibilityLabel="Retour aux jeux"><Image source={A.backExact} style={StyleSheet.absoluteFill} resizeMode="stretch" /></Pressable><Image source={A.settingsExact} style={styles.headerSettings} resizeMode="stretch" /></View> : null}{screen === 'game' ? game : bonus}</Animated.View>
     <Modal transparent visible={showBet} animationType="none" onRequestClose={() => setShowBet(false)}><View style={styles.overlay}><Animated.View style={[styles.betModal, modalStyle]}><BetParchment /><View style={styles.betHead}><TextInput value={betText} onChangeText={setBetText} keyboardType="numeric" style={styles.betInput} /><Pressable onPress={() => setShowBet(false)} style={styles.closeButton}><Text style={styles.close}>×</Text></Pressable></View><View style={styles.options}>{[[200, 400], [1000, 2000], [5000, 10000]].map((pair, i) => <View key={i} style={styles.optionRow}>{pair.map((v) => <Pressable key={v} onPress={() => setBetText(String(v))} style={styles.option}><Text style={styles.optionText}>{v}</Text></Pressable>)}</View>)}</View><Pressable onPress={submitBet} style={styles.place}><Text style={styles.placeText}>PLACER UN PARI</Text></Pressable></Animated.View></View></Modal>
-    <Modal transparent visible={showWin} animationType="none" onRequestClose={closeWin}><View style={[styles.overlay, styles.winOverlay]}><Animated.View style={[styles.winModal, modalStyle]}><VictoryParchment /><View style={styles.winCopy}><Text style={styles.winTitle}>VICTOIRE !</Text><Text style={styles.winLabel}>VOUS AVEZ GAGNÉ :</Text><Text style={styles.winAmount}>{money(win)}</Text></View><Image source={A.bag} style={styles.bag} /><Pressable onPress={closeWin} style={[styles.continue, { backgroundColor: '#5baa37', borderColor: '#c6df8b', borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }]} accessibilityRole="button" accessibilityLabel="Continuer"><Text style={{ color: '#fff9da', fontSize: 8, fontWeight: '900' }}>CONTINUER</Text></Pressable></Animated.View></View></Modal>
+    <Modal transparent visible={showWin} animationType="none" onRequestClose={closeWin}><View style={[styles.overlay, styles.winOverlay]}><Animated.View style={[styles.winModal, modalStyle]}><VictoryParchment /><View style={styles.winCopy}><Text style={styles.winTitle}>GAINS RÉCUPÉRÉS !</Text><Text style={styles.winLabel}>VOUS AVEZ GAGNÉ :</Text><Text style={styles.winAmount}>{money(win)}</Text></View><Image source={A.bag} style={styles.bag} /><Pressable onPress={closeWin} style={[styles.continue, { backgroundColor: '#5baa37', borderColor: '#c6df8b', borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }]} accessibilityRole="button" accessibilityLabel="Continuer"><Text style={{ color: '#fff9da', fontSize: 8, fontWeight: '900' }}>CONTINUER</Text></Pressable></Animated.View></View></Modal>
   </SafeAreaView>;
 }
 

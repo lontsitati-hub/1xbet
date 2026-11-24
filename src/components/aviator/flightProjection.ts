@@ -14,19 +14,9 @@ const HORIZONTAL_PROGRESS_STOPS: readonly (readonly [number, number])[] = [
   [10.5, 0.95],
 ];
 
-const LOOP_START = 2.72;
-const LOOP_END = 10.5;
-const LOOP_FORWARD_DURATION = LOOP_END - LOOP_START;
-export const FLIGHT_PATH_CYCLE = LOOP_FORWARD_DURATION * 2;
-
-/** Play the reference movement forward, then retrace it smoothly, indefinitely. */
-export function repeatingReferenceTime(referenceTime: number): number {
-  const time = Math.max(0, Number.isFinite(referenceTime) ? referenceTime : 0);
-  if (time < LOOP_START) return time;
-  const cyclePosition = (time - LOOP_START) % FLIGHT_PATH_CYCLE;
-  return cyclePosition <= LOOP_FORWARD_DURATION
-    ? LOOP_START + cyclePosition
-    : LOOP_END - (cyclePosition - LOOP_FORWARD_DURATION);
+/** Keep the path clock monotone so the plane never retraces its horizontal trail. */
+export function pathReferenceTime(referenceTime: number): number {
+  return Math.max(0, Number.isFinite(referenceTime) ? referenceTime : 0);
 }
 
 /** Monotone Hermite interpolation through the reference-video positions. */
@@ -72,7 +62,7 @@ export function createFlightProjection(multiplier: number, width: number, height
   const mRaw = Math.max(1, Number.isFinite(multiplier) ? multiplier : 1);
   const t = timeForMultiplier(mRaw);
   const referenceTime = Math.log(mRaw) / 0.082;
-  const pathTime = repeatingReferenceTime(referenceTime);
+  const pathTime = pathReferenceTime(referenceTime);
   const assetScale = Math.max(0.78, Math.min(1.18, width / 416));
   const left = width * 0.035;
   const graphBottom = height - 1.5;
@@ -83,15 +73,21 @@ export function createFlightProjection(multiplier: number, width: number, height
   const travel = horizontalProgress(pathTime);
   const planeX = left + (right - left) * travel;
 
-  const ascent = 1 - Math.exp(-Math.pow(pathTime / 2.7, 2));
-  const waveGate = smoothStep((pathTime - 5.5) / 1.5);
-  const waveTime = Math.max(0, pathTime - 6.5);
-  // La courbe retrace le mouvement vidéo après 2,37× puis le répète.
-  // La cote, elle, continue de suivre exactement le moteur du jeu.
-  const altitudeWave = (1 - Math.cos((waveTime * 2 * Math.PI) / 9.8)) / 2;
-  const altitude = Math.min(1, Math.max(0, ascent - 0.27 * waveGate * altitudeWave));
-  const osc = Math.sin(pathTime * 1.7) * height * 0.003 * travel;
-  const planeY = Math.min(bottom, Math.max(top, bottom - (bottom - top) * altitude + osc));
+  // Projection visuelle seulement : conserver la montée vidéo jusqu’à 2,50×,
+  // puis faire onduler l’altitude en place. Le temps horizontal reste monotone.
+  // La cote reçue, le cashout, le seuil de crash et les gains restent inchangés.
+  const firstOscillationStart = timeForMultiplier(1.85);
+  const plateauStart = timeForMultiplier(2.5);
+  const lowAltitude = 0.55;
+  const highAltitude = 0.72;
+  const altitude = mRaw < 1.85
+    ? lowAltitude * smoothStep(Math.log(mRaw) / Math.log(1.85))
+    : mRaw <= 2.5
+      ? lowAltitude + (highAltitude - lowAltitude) *
+        (1 - Math.cos((Math.PI * Math.max(0, t - firstOscillationStart)) / Math.max(0.001, plateauStart - firstOscillationStart))) / 2
+      : highAltitude - (highAltitude - lowAltitude) *
+        (1 - Math.cos((2 * Math.PI * Math.max(0, t - plateauStart)) / 4.4)) / 2;
+  const planeY = Math.min(bottom, Math.max(top, bottom - (bottom - top) * altitude));
 
   const points: FlightPoint[] = [];
   if (t >= 0.01) {

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const compiled = process.argv[2];
 if (!compiled) throw new Error('Pass the compiled themeBranding.cjs file');
-const { getThemeBranding, getThemeBrandLogo } = require(path.resolve(compiled));
+const { getThemeAccentColor, getThemeBranding, getThemeBrandLogo } = require(path.resolve(compiled));
 const brands = {
   blue: ['1xBet', '1xbet-header-logo-user'],
   red_mega: ['MegaPari', 'megapari'],
@@ -12,10 +12,12 @@ const brands = {
   royal_blue: ['Paripesa', 'paripesa'],
   gold: ['Melbet', 'melbet'],
 };
+const accents = { blue: '#2E79C9', red_mega: '#E60000', light_green: '#7CB342', green: '#008264', royal_blue: '#2E45D1', gold: '#E5A93B' };
 const modes = ['light', 'dark', 'navy', 'midnight'];
 const sourcePath = (source) => typeof source === 'string' ? source : source.default;
 let transitions = 0;
 for (const [theme, [name, assetPrefix]] of Object.entries(brands)) {
+  assert.equal(getThemeAccentColor(theme), accents[theme], `${theme} accent`);
   assert.equal(getThemeBranding(theme).name, name);
   for (const mode of modes) {
     const source = sourcePath(getThemeBrandLogo(theme, mode));
@@ -42,6 +44,7 @@ for (const previous of Object.keys(brands)) {
 }
 assert.equal(getThemeBranding('unknown'), null);
 assert.equal(getThemeBrandLogo('unknown', 'light'), null);
+assert.equal(getThemeAccentColor('unknown'), accents.blue);
 const root = path.resolve(__dirname, '..');
 const component = fs.readFileSync(path.join(root, 'src/components/ThemeBrandLogo.tsx'), 'utf8');
 assert.ok(component.includes('fadeDuration={0}'));

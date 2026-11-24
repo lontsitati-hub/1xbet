@@ -5,8 +5,8 @@
  */
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, getBackgroundPalette } from '../constants/theme';
 import { BetSlip } from '../types/bet';
 import { useBetStore } from '../store/useBetStore';
@@ -14,17 +14,17 @@ import { formatOdd } from '@/utils/format';
 
 interface BetSummaryProps {
   betSlip: BetSlip;
-  compact?: boolean;
 }
 
-export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip, compact = false }) => {
+export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
   const activeColor =
     theme === 'red_mega'
-      ? '#E60000' : theme === 'light_green'
+      ? '#E60000'
+      : theme === 'light_green'
       ? '#7CB342'
       : theme === 'green'
         ? '#008264'
@@ -53,25 +53,30 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip, compact = false
 
   return (
     <View style={{ backgroundColor: bg.cardBg }}>
-      <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg }]}> 
+      <View style={[styles.container, { backgroundColor: bg.cardBg }]}>
         {/* Ligne 1 : Nombre d'événements et état terminé */}
         {eventCount > 1 && (
           <View style={styles.eventsRow}>
             <View style={styles.eventCountContainer}>
               <View style={[styles.eventsIconSurface, { backgroundColor: bg.cardBg }]}>
-                <MaterialCommunityIcons name="layers" size={20} color="#8294A3" />
+                <Image
+                  source={require('../../assets/images/icon_combine_new.png')}
+                  style={styles.eventsIcon}
+                  resizeMode="contain"
+                  accessibilityLabel="Icône coupon combiné"
+                />
               </View>
               <Text
-                style={[styles.eventCountText, compact && styles.compactEmphasis, { color: bg.textPrimary }]}
+                style={[styles.eventCountText, { color: bg.textPrimary }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.78}
               >
-                Événements : {eventCount}
+                Nombre d'événements : {eventCount}
               </Text>
             </View>
             <Text
-              style={[styles.finishedText, compact && styles.compactEmphasis, { color: bg.textPrimary }]}
+              style={[styles.finishedText, { color: bg.textPrimary }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.78}
@@ -84,21 +89,21 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip, compact = false
         {/* Liste des détails (Cote, Mise, Statut) */}
         <View style={styles.detailsList}>
           <View style={styles.detailRow}>
-              <Text style={[styles.label, compact && styles.compactText, { color: bg.textSecondary }]}>Cotes:</Text>
-            <Text style={[styles.value, compact && styles.compactText, { color: bg.textPrimary }]}>
+              <Text style={[styles.label, { color: bg.textSecondary }]}>Cotes :</Text>
+            <Text style={[styles.value, { color: bg.textPrimary }]}>
               {formatOdd(betSlip.totalOdds)}
             </Text>
           </View>
 
           <View style={styles.detailRow}>
-            <Text style={[styles.label, compact && styles.compactText, { color: bg.textSecondary }]}>Mise:</Text>
-              <Text style={[styles.value, compact && styles.compactText, { color: bg.textPrimary }]}>{formatCurrency(betSlip.stake)} ₣</Text>
+            <Text style={[styles.label, { color: bg.textSecondary }]}>Mise :</Text>
+              <Text style={[styles.value, { color: bg.textPrimary }]}>{formatCurrency(betSlip.stake)} ₣</Text>
           </View>
 
           {!isLost && (
             <View style={styles.detailRow}>
-              <Text style={[styles.label, compact && styles.compactText, { color: bg.textSecondary }]}>{isWonOrPaid ? 'Gains:' : 'Gains potentiels:'}</Text>
-              <Text style={[styles.value, compact && styles.compactText, { color: bg.textPrimary }, isWonOrPaid ? { color: COLORS.successGreen } : null]}>
+              <Text style={[styles.label, { color: bg.textSecondary }]}>{isWonOrPaid ? 'Gains : ' : 'Gains potentiels :'}</Text>
+              <Text style={[styles.value, { color: bg.textPrimary }, isWonOrPaid ? { color: COLORS.successGreen } : null]}>
                 {formatCurrency(betSlip.potentialGain)} ₣
               </Text>
             </View>
@@ -106,26 +111,26 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip, compact = false
 
           {/* Ligne Statut */}
           <View style={[styles.detailRow, { marginBottom: 0 }]}>
-            <Text style={[styles.label, compact && styles.compactText, { color: bg.textSecondary }]}>Statut:</Text>
+            <Text style={[styles.label, { color: bg.textSecondary }]}>Statut :</Text>
             <View style={styles.statusContainer}>
               {isLost ? (
-                <Text style={[styles.statusText, compact && styles.compactText, { color: COLORS.dangerRed }]}>Perdu</Text>
+                <Text style={[styles.statusText, { color: COLORS.dangerRed }]}>Perdu</Text>
               ) : statusLower === 'gagné' || statusLower === 'gagne' ? (
                 <>
                   <View style={[styles.acceptedCheck, { backgroundColor: COLORS.successGreen }]}><Ionicons name="checkmark" size={12} color="#FFFFFF" /></View>
-                  <Text style={[styles.statusText, compact && styles.compactText, { color: COLORS.successGreen }]}>Gagné</Text>
+                  <Text style={[styles.statusText, { color: COLORS.successGreen }]}>Gagné</Text>
                 </>
               ) : statusLower === 'payé' || statusLower === 'paye' ? (
                 <>
                   <View style={[styles.acceptedCheck, { backgroundColor: COLORS.successGreen }]}><Ionicons name="checkmark" size={12} color="#FFFFFF" /></View>
-                  <Text style={[styles.statusText, compact && styles.compactText, { color: COLORS.successGreen }]}>Payé</Text>
+                  <Text style={[styles.statusText, { color: COLORS.successGreen }]}>Payé</Text>
                 </>
               ) : (
                 <>
                   <View style={[styles.acceptedCheck, { backgroundColor: activeColor }]}>
                     <Ionicons name="checkmark" size={12} color="#FFFFFF" />
                   </View>
-                  <Text style={[styles.statusText, compact && styles.compactText, { color: activeColor }]}>Accepté</Text>
+                  <Text style={[styles.statusText, { color: activeColor }]}>Accepté</Text>
                 </>
               )}
             </View>
@@ -138,9 +143,6 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip, compact = false
 };
 
 const styles = StyleSheet.create({
-  compactContainer: { paddingHorizontal: 12, paddingTop: 3, paddingBottom: 8 },
-  compactEmphasis: { fontSize: 13.5, fontWeight: '500' },
-  compactText: { fontSize: 13.5 },
   mainContainer: {
     backgroundColor: '#FFF',
   },
@@ -167,15 +169,15 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     fontSize: 15,
-    fontWeight: '500',
-    color: '#162B3A',
+    fontWeight: '700',
+    color: '#082A4D',
     fontFamily: 'System',
   },
   finishedText: {
     flexShrink: 0,
     fontSize: 15,
-    fontWeight: '500',
-    color: '#162B3A',
+    fontWeight: '700',
+    color: '#082A4D',
     fontFamily: 'System',
     marginLeft: 4,
   },
@@ -189,15 +191,15 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   label: {
-    fontSize: 14,
-    color: '#7D8B96',
-    fontWeight: '400',
+    fontSize: 15.5,
+    color: '#63809C',
+    fontWeight: '600',
     fontFamily: 'System',
   },
   value: {
-    fontSize: 14,
-    color: '#162B3A',
-    fontWeight: '500',
+    fontSize: 15.5,
+    color: '#082A4D',
+    fontWeight: '800',
     fontFamily: 'System',
   },
   statusContainer: {
@@ -213,13 +215,17 @@ const styles = StyleSheet.create({
     marginRight: 7,
   },
   statusText: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 14.5,
+    fontWeight: '800',
     fontFamily: 'System',
   },
+  eventsIcon: {
+    width: 30,
+    height: 28,
+  },
   eventsIconSurface: {
-    width: 29,
-    height: 26,
+    width: 36,
+    height: 32,
     marginLeft: -1,
     marginRight: 7,
     borderRadius: 4,

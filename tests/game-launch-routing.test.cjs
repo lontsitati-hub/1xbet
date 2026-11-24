@@ -134,7 +134,7 @@ test('le bouton de retrait AOF reste bleu et ne peut pas encaisser un gain nul',
   const game = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/game-screen.tsx'), 'utf8');
   const styles = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/reference-styles.ts'), 'utf8');
   assert.match(game, /onPress=\{cashOut\}[\s\S]*?disabled=\{level === 0\}/);
-  assert.match(styles, /cashButtonDisabled:\s*\{\s*backgroundColor: '#3E83C7'\s*\}/);
+  assert.match(styles, /cashSurfaceDisabled:\s*\{\s*backgroundColor: '#3D7FCB'/);
   assert.match(styles, /cashButtonDisabledText:\s*\{\s*opacity: 0\.88\s*\}/);
 });
 
@@ -149,6 +149,7 @@ test('le loader attend les ressources sélectionnées sans trembler ni recharger
   const loader = fs.readFileSync(path.join(projectRoot, 'src/app/xgame-loading.tsx'), 'utf8');
   const aofAssets = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/use-game-assets.ts'), 'utf8');
   const crashScreen = fs.readFileSync(path.join(projectRoot, 'src/components/crash/CrashGameScreen.tsx'), 'utf8');
+  const rootLayout = fs.readFileSync(path.join(projectRoot, 'src/app/_layout.tsx'), 'utf8');
   assert.match(popular, /pathname:\s*['"]\/xgame-loading['"]/);
   assert.match(loader, /prefetchGameLaunchRoute\(router, destination\)/);
   assert.match(loader, /isGameLaunchRoutePrefetched\(destination\)/);
@@ -157,7 +158,8 @@ test('le loader attend les ressources sélectionnées sans trembler ni recharger
   assert.match(loader, /LOADING_START_FRAME/);
   assert.match(loader, /LOADING_COMPLETE_FRAME/);
   assert.match(loader, /preloadGameAssets\(\)/);
-  assert.match(loader, /Font\.loadAsync\(MaterialIcons\.font\)/);
+  assert.match(rootLayout, /Font\.loadAsync\(\{/);
+  assert.match(rootLayout, /MaterialCommunityIcons\.font/);
   assert.doesNotMatch(loader, /LOADING_FRAME_MS|setInterval\(/);
   assert.doesNotMatch(loader, /MIN_GAME_LOADING_MS = 2000/);
   assert.match(loader, /navigationTriggered = useRef\(false\)/);
@@ -193,7 +195,7 @@ test('le splash général charge ses 8 pictogrammes une seule fois avant de lanc
   assert.doesNotMatch(layout, /MIN_STARTUP_SPLASH_DURATION_MS/);
   assert.match(layout, /if \(!splashThemeReady\) return <View style=\{layoutStyles\.neutralStartupSplash\} \/>/);
   assert.match(layout, /<SplashScreen onComplete=\{finishSplashAnimation\} \/>/);
-  assert.match(layout, /if \(startupReady\.current\) setLoading\(false\)/);
+  assert.match(layout, /if \(startupReady\.current && iconFontsReady\.current\) setLoading\(false\)/);
   assert.match(splash, /SPORT_LOADER_COUNT - 0\.5/);
   assert.match(splash, /duration: 7200/);
   assert.match(splash, /sequence\.start\(/);
@@ -241,7 +243,7 @@ test('un changement de style joue le splash de ce style jusqu’à la fin de sa 
 test('Apple Fortune garde le bouton de récupération des gains visible pendant une manche', () => {
   const game = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/game-screen.tsx'), 'utf8');
   const styles = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/reference-styles.ts'), 'utf8');
-  assert.match(game, /contentContainerStyle=\{\[styles\.scroll, inRound && \{ paddingBottom: 124 \}\]\}/);
+  assert.match(game, /contentContainerStyle=\{\[styles\.scroll,[\s\S]*?inRound && \{ paddingBottom: 124 \}\]\}/);
   assert.match(game, /removeClippedSubviews=\{false\}/);
   assert.match(game, /\{showCashOutDock && !roundEnded && \([\s\S]*?<View style=\{styles\.cashOutDock\}>[\s\S]*?RÉCUPÉRER LES GAINS/);
   assert.match(game, /\{roundEnded && \([\s\S]*?<View style=\{styles\.actionArea\}>/);
@@ -275,7 +277,15 @@ test('Apple Fortune masque les cotes avant JOUER puis les révèle pendant la ma
   assert.match(game, /\{showMultiplierCodes && \([\s\S]*?×\{MULT_STR\[lvl\]\}/);
   assert.match(styles, /backgroundDimmer:[\s\S]*?rgba\(0, 15, 10, 0\.06\)/);
   assert.match(styles, /balancePill:[\s\S]*?rgba\(0, 18, 15, 0\.50\)/);
-  assert.match(styles, /betChip:[\s\S]*?backgroundColor: '#3E83C7'/);
+  assert.match(styles, /betChip:[\s\S]*?backgroundColor: '#3D7FCB'/);
+});
+
+test('Apple Fortune fait défiler les deux premiers choix puis stabilise le plateau à x1,93', () => {
+  const game = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/game-screen.tsx'), 'utf8');
+  const styles = fs.readFileSync(path.join(projectRoot, 'src/components/aof/v4/reference-styles.ts'), 'utf8');
+  assert.match(game, /const rowsToShift = Math\.min\(Math\.max\(progressedRows, 0\), 2\);/);
+  assert.match(styles, /betSection:[^}]*maxWidth: 286/);
+  assert.match(styles, /betPanel:[^}]*borderRadius: 8/);
 });
 
 test('Apple Fortune n’applique plus d’ombre noire rectangulaire sur les cases', () => {

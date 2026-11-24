@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { COLORS, SPACING, getBackgroundPalette } from '@/constants/theme';
 import { useBetStore, BetHistoryItem } from '@/store/useBetStore';
-import { getThemeAccentColor } from '@/constants/themeBranding';
 import { HistoryCard } from '@/components/HistoryCard';
 import { TabBar } from '@/components/TabBar';
 import EmptyBetHistoryMascot from '@/components/EmptyBetHistoryMascot';
@@ -18,28 +17,55 @@ import PopularTab from '@/components/tabs/PopularTab';
 import FavorisTab from '@/components/tabs/FavorisTab';
 import HistoryDetailsTab from '@/components/tabs/HistoryDetailsTab';
 
+class TabContentErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[TabContentErrorBoundary]', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <Text accessibilityRole="alert" style={{ color: '#7A3030', textAlign: 'center', lineHeight: 22 }}>
+            Impossible d’afficher cet écran pour le moment. Choisissez un autre onglet pour continuer.
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 interface SlideInViewProps {
   visible: boolean;
   bottomOffset: number;
-  exitDirection?: 'right' | 'up';
   children: React.ReactNode;
 }
 
-const SlideInView: React.FC<SlideInViewProps> = ({ visible, bottomOffset, exitDirection = 'right', children }) => {
-  const { width, height } = useWindowDimensions();
+const SlideInView: React.FC<SlideInViewProps> = ({ visible, bottomOffset, children }) => {
+  const { width } = useWindowDimensions();
   // Valeur animée stable : lazy-init dans useState évite l'accès ref pendant render.
   const [slideAnim] = useState(() => new Animated.Value(width));
 
   useEffect(() => {
     slideAnim.stopAnimation();
     const animation = Animated.timing(slideAnim, {
-      toValue: visible ? 0 : exitDirection === 'up' ? -height : width,
-      duration: exitDirection === 'up' ? 300 : 250,
+      toValue: visible ? 0 : width,
+      duration: 250,
       useNativeDriver: true,
     });
     animation.start();
     return () => animation.stop();
-  }, [visible, width, height, exitDirection]);
+  }, [visible, width]);
 
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
@@ -53,7 +79,7 @@ const SlideInView: React.FC<SlideInViewProps> = ({ visible, bottomOffset, exitDi
         left: 0,
         right: 0,
         bottom: bottomOffset,
-        transform: exitDirection === 'up' ? [{ translateY: slideAnim }] : [{ translateX: slideAnim }],
+        transform: [{ translateX: slideAnim }],
         backgroundColor: bg.cardBg,
         zIndex: 100,
         overflow: 'hidden',
@@ -64,33 +90,6 @@ const SlideInView: React.FC<SlideInViewProps> = ({ visible, bottomOffset, exitDi
   );
 };
 
-class TabContentErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { error: Error | null }
-> {
-  state = { error: null as Error | null };
-
-  static getDerivedStateFromError(error: Error) {
-    return { error };
-  }
-
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('[TabContentErrorBoundary] Échec du rendu d’un onglet:', error, info.componentStack);
-  }
-
-  render() {
-    if (this.state.error) {
-      return (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#EEF2F6' }}>
-          <Text style={{ color: '#15354B', fontSize: 16, fontWeight: '700', textAlign: 'center' }}>Cet onglet n’a pas pu s’afficher.</Text>
-          <Text style={{ color: '#5E7486', fontSize: 13, textAlign: 'center', marginTop: 8 }}>La barre de navigation reste disponible. Choisissez un autre onglet.</Text>
-        </View>
-      );
-    }
-    return this.props.children;
-  }
-}
-
 export default function BetHistory() {
   const insets = useSafeAreaInsets();
   const balance = useBetStore((state) => state.balance);
@@ -98,12 +97,11 @@ export default function BetHistory() {
   const sessionId = useBetStore((state) => state.sessionId);
   const activeTab = useBetStore((state) => state.activeTab);
   const selectedHistoryId = useBetStore((state) => state.selectedHistoryId);
-  const currentBetSlip = useBetStore((state) => state.currentBetSlip);
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
-  const activeColor = getThemeAccentColor(theme);
+  const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
 
   const [dbMatchCount, setDbMatchCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -210,7 +208,7 @@ export default function BetHistory() {
                     <Ionicons name="chevron-down" size={18} color={bg.textSecondary} style={styles.balanceChevron} />
                   </TouchableOpacity>
                 </View>
-                <TouchableOpacity style={[styles.depositButton, { backgroundColor: activeColor }]} activeOpacity={0.8}>
+                <TouchableOpacity style={[styles.depositButton, { backgroundColor: '#48B879' }]} activeOpacity={0.8}>
                   <Ionicons name="add" size={25} color="#FFFFFF" style={styles.depositPlus} />
                   <Text style={styles.depositText}>Effectuer un dépôt</Text>
                 </TouchableOpacity>
@@ -260,7 +258,7 @@ export default function BetHistory() {
               {betHistory.length === 0 ? (
                 <View style={styles.emptyStateWrapper}>
                   <EmptyBetHistoryMascot />
-                  <TouchableOpacity style={[styles.placeBetBtn, { backgroundColor: activeColor }]} activeOpacity={0.85} onPress={() => useBetStore.getState().setActiveTab('populaire')} accessibilityRole="button">
+                  <TouchableOpacity style={[styles.placeBetBtn, { backgroundColor: activeColor }]} activeOpacity={0.85} onPress={() => useBetStore.getState().setActiveTab('populaire')}>
                     <Text style={styles.placeBetBtnText}>Placer un pari</Text>
                   </TouchableOpacity>
                 </View>
@@ -278,18 +276,12 @@ export default function BetHistory() {
   return (
     <View style={[styles.container, { backgroundColor: bg.appBg }]}>
       <View style={{ flex: 1 }}>
-        <TabContentErrorBoundary key={activeTab}>
-          {renderTabContent()}
-        </TabContentErrorBoundary>
+        <TabContentErrorBoundary key={activeTab}>{renderTabContent()}</TabContentErrorBoundary>
       </View>
 
       {/* History Details Slide-in Overlay */}
       {cachedHistoryId !== null && (
-        <SlideInView
-          visible={historyVisible}
-          bottomOffset={60 + insets.bottom}
-          exitDirection={activeTab === 'coupon' && currentBetSlip?.isDraft ? 'up' : 'right'}
-        >
+        <SlideInView visible={historyVisible} bottomOffset={60 + insets.bottom}>
           <HistoryDetailsTab />
         </SlideInView>
       )}
@@ -396,6 +388,7 @@ const styles = StyleSheet.create({
   },
   depositButton: {
     flexDirection: 'row',
+    backgroundColor: '#48B879',
     height: 46,
     borderRadius: 12,
     alignItems: 'center',
@@ -436,7 +429,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEF2F6',
   },
   scrollContent: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 24,
   },

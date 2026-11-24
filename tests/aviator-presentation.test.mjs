@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { createFlightProjection, FLIGHT_PATH_CYCLE } = require('../src/components/aviator/flightProjection.ts');
+const { createFlightProjection, horizontalProgress } = require('../src/components/aviator/flightProjection.ts');
 const root = path.resolve(import.meta.dirname, '..');
 
 const atReferenceSeconds = (seconds, width = 416, height = 291) => createFlightProjection(Math.exp(seconds * 0.082), width, height);
@@ -16,49 +16,43 @@ test('la projection continue après 1,20x au lieu de rester figée', () => {
   assert.notEqual(later.planeY, early.planeY);
 });
 
-test('montée puis descente puis remontée douce du sommet sans changer la cote', () => {
-  const start = atReferenceSeconds(1);
-  const summit = atReferenceSeconds(7);
-  const lower = atReferenceSeconds(10.9);
-  const rebound = atReferenceSeconds(15.8);
+test('la montée atteint 2,5× puis l’altitude redescend et remonte sans altérer la cote', () => {
+  const start = createFlightProjection(1, 416, 291);
+  const summit = createFlightProjection(2.5, 416, 291);
+  const lower = createFlightProjection(3, 416, 291);
+  const rebound = createFlightProjection(4.48, 416, 291);
   assert.ok(summit.planeY < start.planeY);
   assert.ok(lower.planeY > summit.planeY);
   assert.ok(rebound.planeY < lower.planeY);
-  assert.ok(start.mRaw < summit.mRaw && summit.mRaw < lower.mRaw && lower.mRaw < rebound.mRaw);
+  assert.deepEqual([start.mRaw, summit.mRaw, lower.mRaw, rebound.mRaw], [1, 2.5, 3, 4.48]);
 });
 
-test('les poses du graphe suivent le départ, le sommet et la baisse de la vidéo', () => {
+test('les poses du graphe suivent les repères horizontaux de la vidéo et le plateau vertical actuel', () => {
   const start = createFlightProjection(1.25, 480, 336);
   const peak = createFlightProjection(1.74, 480, 336);
   const trough = createFlightProjection(2.37, 480, 336);
   const near = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual.toFixed(3)} != ${expected.toFixed(3)}`);
   near(start.planeX / 480, 0.40, 0.045);
-  near(start.planeY / 336, 0.40, 0.055);
+  near(start.planeY / 336, 0.81, 0.045);
   near(peak.planeX / 480, 0.64, 0.045);
-  near(peak.planeY / 336, 0.17, 0.07);
+  near(peak.planeY / 336, 0.53, 0.055);
   near(trough.planeX / 480, 0.85, 0.045);
-  near(trough.planeY / 336, 0.30, 0.08);
+  near(trough.planeY / 336, 0.39, 0.055);
   near(start.points[0][1] / 336, 0.996, 0.01);
 });
 
-test('le mouvement revient et se répète jusqu’à 1 000× sans atteindre le bord', () => {
-  const cycleMultiplier = Math.exp(FLIGHT_PATH_CYCLE * 0.082);
-  const close = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} != ${expected}`);
-  const trough = createFlightProjection(2.37, 480, 336);
-  const returning = createFlightProjection(2.5, 480, 336);
-  assert.ok(returning.planeX < trough.planeX);
-  assert.ok(returning.planeY < trough.planeY);
-  for (const multiplier of [1.25, 1.74, 2.37, 1000]) {
-    const first = createFlightProjection(multiplier, 480, 336);
-    const repeat = createFlightProjection(multiplier * cycleMultiplier, 480, 336);
-    close(repeat.planeX / 480, first.planeX / 480, 0.002);
-    close(repeat.planeY / 336, first.planeY / 336, 0.002);
+test('la progression horizontale ne retrace pas sa trajectoire et plafonne après 2,37×', () => {
+  const multipliers = [1.25, 1.74, 2.37, 2.5, 3, 1000];
+  const projections = multipliers.map((multiplier) => createFlightProjection(multiplier, 480, 336));
+  for (let index = 1; index < projections.length; index += 1) {
+    assert.ok(projections[index].planeX >= projections[index - 1].planeX);
   }
-  for (const multiplier of [1.25, 1.74, 2.37, 4.48, 1000, 1e12]) {
-    const point = createFlightProjection(multiplier, 480, 336);
-    assert.ok(point.planeX >= 480 * 0.035 && point.planeX / 480 < 0.86);
-    assert.ok(point.planeY >= 48 * (480 / 416) && point.planeY < 336);
-  }
+  assert.ok(projections[3].planeX > projections[1].planeX);
+  assert.equal(projections[2].planeX, projections[3].planeX);
+  assert.equal(projections[2].planeX, projections[5].planeX);
+  assert.ok(projections[4].planeY > projections[3].planeY);
+  assert.ok(createFlightProjection(4.48, 480, 336).planeY < projections[4].planeY);
+  assert.equal(horizontalProgress(createFlightProjection(1000, 480, 336).pathTime), 0.95);
 });
 
 test('avion et courbe restent dans leurs marges pendant tous les vols testés', () => {
@@ -130,35 +124,36 @@ test('Aviator utilise son nouveau chargement et ne change pas les autres jeux', 
   assert.doesNotMatch(connection, /Animated\.loop/);
 });
 
-test('les deux panneaux Aviator restent montés et compacts sur écran court', () => {
+test('les deux panneaux Aviator restent montés et utilisent les montants rapides actuels', () => {
   const screen = fs.readFileSync(path.join(root, 'src/components/aviator/AviatorGameScreen.tsx'), 'utf8');
   const panel = fs.readFileSync(path.join(root, 'src/components/aviator/BetPanel.tsx'), 'utf8');
-  assert.equal((screen.match(/compact=\{compactLayout\}/g) || []).length, 2);
+  assert.equal((screen.match(/<BetPanel/g) || []).length, 2);
   assert.match(screen, /removeClippedSubviews=\{false\}/);
-  for (const label of ['Miser', 'Annuler', 'Encaisser', 'Auto']) assert.ok(panel.includes(`"${label}"`) || panel.includes(`>${label}</Text>`));
-  assert.match(panel, /\[100, 200, 500, 1000\]/);
+  assert.match(screen, /compactLayout = usableHeight < AVIATOR_COMPACT_LAYOUT_BREAKPOINT_DP/);
+  for (const label of ['CANCEL', 'CASH OUT', 'Bet', 'Auto']) assert.ok(panel.includes(`"${label}"`) || panel.includes(`>${label}</Text>`));
+  assert.match(panel, /\[\[1, 2\], \[5, 10\]\]/);
   assert.match(panel, /onPress=\{handleAction\}/);
 });
 
-test('Encaisser apparaît pour une mise active en vol et chaque panneau cible son propre pari', () => {
+test('Cash Out en vol cible le bon pari sur chacun des deux panneaux', () => {
   const screen = fs.readFileSync(path.join(root, 'src/components/aviator/AviatorGameScreen.tsx'), 'utf8');
   const panel = fs.readFileSync(path.join(root, 'src/components/aviator/BetPanel.tsx'), 'utf8');
   const hook = fs.readFileSync(path.join(root, 'src/components/aviator/useAviatorGame.ts'), 'utf8');
 
-  assert.match(panel, /phase === "flying" && bet && bet\.cashedOutAt === null[\s\S]*?label: "Encaisser"/);
-  assert.match(panel, /phase === "flying" && !bet[\s\S]*?label: "Miser"/);
+  assert.match(panel, /phase === "flying" && bet && bet\.cashedOutAt === null[\s\S]*?label: "CASH OUT"/);
+  assert.match(panel, /phase === "flying" && !bet[\s\S]*?label: "Bet"/);
   assert.match(screen, /bet=\{bets\[0\]\}[\s\S]*?onCashOut=\{\(\) => cashOut\(0\)\}[\s\S]*?bet=\{bets\[1\]\}[\s\S]*?onCashOut=\{\(\) => cashOut\(1\)\}/);
   assert.match(hook, /if \(isFlying && crashNotYet\) \{[\s\S]*?betsRef\.current\[index\] = \{ amount, cashedOutAt: null, active: true \}[\s\S]*?setBets\(\[\.\.\.betsRef\.current\]\)/);
 });
 
-test('le bouton compact Aviator reprend la largeur de la maquette sans modifier ses actions', () => {
+test('la disposition compacte préserve les panneaux et leurs actions, avec un message d’erreur accessible', () => {
+  const screen = fs.readFileSync(path.join(root, 'src/components/aviator/AviatorGameScreen.tsx'), 'utf8');
   const panel = fs.readFileSync(path.join(root, 'src/components/aviator/BetPanel.tsx'), 'utf8');
-  assert.match(panel, /mainBtn:\s*\{[\s\S]*?flexGrow:\s*1\.15,[\s\S]*?flexShrink:\s*1,[\s\S]*?flexBasis:\s*0/);
-  assert.match(panel, /compactMainBtn:\s*\{\s*flexGrow:\s*0,\s*flexShrink:\s*0,\s*flexBasis:\s*"55%"/);
-  assert.match(panel, /const \[amount, setAmount\] = useState\(25\)/);
-  assert.match(panel, /quickBtn:\s*\{[\s\S]*?flexBasis:\s*"47%"/);
-  assert.match(panel, /compactQuickBtn:\s*\{ flexBasis:\s*"47%"/);
-  assert.match(panel, /onPress=\{handleAction\}/);
+  assert.match(screen, /const usableHeight = height - insets\.top - insets\.bottom;\s*const compactLayout = usableHeight < AVIATOR_COMPACT_LAYOUT_BREAKPOINT_DP;/);
+  assert.match(screen, /const canvasHeightHint = compactLayout \? getAviatorCompactChartHeight\(usableHeight\) : undefined;/);
+  assert.match(screen, /<BetPanel[\s\S]*?<View style=\{styles\.panelGap\} \/>[\s\S]*?<BetPanel/);
+  assert.match(panel, /mainBtn:\s*\{[\s\S]*?width: "100%",[\s\S]*?height: 88/);
   assert.match(panel, /backgroundColor: mainBtn\.bg/);
-  assert.match(panel, /\[100, 200, 500, 1000\]/);
+  assert.match(panel, /<Text style=\{styles\.actionError\} accessibilityRole="alert" accessibilityLiveRegion="polite">\s*\{actionError\}/);
+  assert.match(panel, /onPress=\{handleAction\}/);
 });

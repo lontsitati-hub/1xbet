@@ -14,7 +14,7 @@ export type LocalClub = {
 
 // Compteur du pack fourni; l’index reste chargé à la demande pour ne pas
 // alourdir le bundle initial.
-export const LOCAL_CLUB_CATALOG_COUNT = 4765;
+export const LOCAL_CLUB_CATALOG_COUNT = 4678;
 
 let catalogPromise: Promise<LocalClub[]> | null = null;
 const localSearchKeys = new WeakMap<LocalClub, string>();
@@ -29,19 +29,23 @@ const normalize = (value: string) =>
 
 export async function loadLocalClubCatalog(): Promise<LocalClub[]> {
   if (!catalogPromise) {
-    catalogPromise = fetch('/data/club-logos-index.json')
-      .then(async (response) => {
+    catalogPromise = Promise.all([
+      fetch('/data/club-logos-index.json').then(async (response) => {
         if (!response.ok) throw new Error(`Catalogue des clubs indisponible (${response.status})`);
-        const entries = (await response.json()) as LocalClub[];
-        return entries
-          .filter((club) => club.id && club.name && club.logoUrl)
-          .map((club) => {
-            const prepared = { ...club, source: 'bundled-pack' as const };
-            localSearchKeys.set(prepared, normalize(`${prepared.name} ${prepared.country} ${prepared.league}`));
-            return prepared;
-          })
-          .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
-      })
+        return await response.json() as LocalClub[];
+      }),
+      import('@/constants/internalFixtureCatalog').then(({ loadClubLeagueRecords }) => loadClubLeagueRecords()).catch(() => []),
+    ]).then(([entries, mappedClubs]) => {
+      const leagueById = new Map(mappedClubs.map((club) => [club.id, club.league]));
+      return entries
+        .filter((club) => club.id && club.name && club.logoUrl && normalize(club.country) !== 'tournaments')
+        .map((club) => {
+          const prepared = { ...club, league: leagueById.get(club.id) || '', source: 'bundled-pack' as const };
+          localSearchKeys.set(prepared, normalize(`${prepared.name} ${prepared.country} ${prepared.league}`));
+          return prepared;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+    })
       .catch((error) => {
         catalogPromise = null;
         throw error;

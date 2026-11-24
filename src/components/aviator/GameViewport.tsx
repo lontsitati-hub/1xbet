@@ -4,7 +4,7 @@ import Svg, { Path, Circle, Defs, LinearGradient, RadialGradient, Stop } from "r
 import * as Haptics from "expo-haptics";
 import { timeForMultiplier } from "@/services/aviatorLogic";
 import { AVIATOR_PROFILE_AVATARS, getRandomAviatorAvatars } from "@/components/aviator/avatarAssets";
-import { createFlightProjection, smoothStep } from "./flightProjection";
+import { createFlightProjection } from "./flightProjection";
 
 const PLANE_IMG = require("@/assets/game/plane-official.png");
 // Overlay transparent : UFC, Aviator, Official Partners et SPRIBE reposent directement
@@ -199,26 +199,6 @@ export function GameViewport({ phase, countdown, connectedPlayers = 2909, winNot
     return `${d} L${last[0].toFixed(1)} ${bottom} L${first[0].toFixed(1)} ${bottom} Z`;
   }, [d, curvePoints, canvasHeight]);
 
-  // Orientation progressive demandée : 5°, 8°, 15°, 20°, 30°, 30°, puis
-  // 35°. Après le palier, une petite chute est suivie d'une remontée, sans
-  // jamais dépasser 35°.
-  const aRad = useMemo(() => {
-    const keyframes = [
-      [0, 5], [2, 8], [4, 15], [6, 20], [8, 30], [10, 30], [12, 35],
-      [14, 27], [18, 35],
-    ] as const;
-    if (t >= 18) return 35;
-    for (let i = 1; i < keyframes.length; i += 1) {
-      const [t1, angle1] = keyframes[i];
-      const [t0, angle0] = keyframes[i - 1];
-      if (t <= t1) {
-        const p = smoothStep((t - t0) / (t1 - t0));
-        return angle0 + (angle1 - angle0) * p;
-      }
-    }
-    return 5;
-  }, [t]);
-
   // Points lumineux du décor : défilent avec la caméra en phase stable
   // (parallaxe horizontale — l'impression de voler), fixés au décollage.
   const bottomDots = useMemo(() => {
@@ -251,13 +231,9 @@ export function GameViewport({ phase, countdown, connectedPlayers = 2909, winNot
   const renderPlaneX = planeX;
   const renderPlaneY = planeY + escaped;
 
-  // Angle de rotation affiché (validé numériquement) : l'image est
-  // intrinsèquement cabrée de 11.9° (queue en bas-gauche → nez en haut-droit)
-  // et le rotate CSS de RN-web tourne l'axe dans le sens opposé à ce qu'on
-  // attendrait (theta > 0 fait baisser le nez). Pour que l'axe fuselage suive
-  // exactement la tangente aRad : theta = 11.9 − aRad. Au crash, l'avion
-  // cabre +30° supplémentaires → theta = 11.9 − (aRad + 30).
-  const thRad = visual.crashed ? 11.9 - Math.min(aRad + 30, 45) : 11.9 - aRad;
+  // Compensation constante du cabrage intrinsèque de l’image : l’axe du
+  // fuselage reste horizontal en vol comme au crash, sans rotation de nez.
+  const thRad = 11.9;
   const thDeg = thRad;
   // Le halo bleu est réservé au vol actif : il disparaît pendant l’attente
   // et immédiatement après le crash, comme dans la référence fournie.
@@ -431,7 +407,7 @@ export function GameViewport({ phase, countdown, connectedPlayers = 2909, winNot
             top: canvasHeight - 74 * assetScale,
             width: 72 * assetScale,
             zIndex: 30,
-            transform: [{ rotate: "24deg" }],
+            transform: [{ rotate: "11.9deg" }],
           }}
           pointerEvents="none">
           <Image source={PLANE_IMG} style={{ width: 72 * assetScale, height: 72 * assetScale * 0.5 }} resizeMode="contain" />
@@ -469,8 +445,7 @@ export function GameViewport({ phase, countdown, connectedPlayers = 2909, winNot
             width: 60 * assetScale,
             zIndex: 30,
             transform: [
-              // rotation ANTI-horaire θ = aRad − 12.1° autour de la queue :
-              // l'axe du fuselage suit EXACTEMENT la tangente aRad.
+              // Compensation fixe de l'inclinaison native de l'image.
               { rotate: `${thDeg}deg` },
             ],
           }}

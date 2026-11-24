@@ -4,18 +4,16 @@ import path from 'node:path';
 import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '..');
-const icon = fs.readFileSync(path.join(root, 'src/components/branding/sport-loader-icon.tsx'), 'utf8');
 const splash = fs.readFileSync(path.join(root, 'src/components/branding/theme-splash.tsx'), 'utf8');
 const layout = fs.readFileSync(path.join(root, 'src/app/_layout.tsx'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'app.config.ts'), 'utf8');
 
-test('le chargeur redessine les 8 motifs sportifs d’origine en vecteurs blancs', () => {
-  assert.match(icon, /SPORT_LOADER_COUNT = 8/);
-  const indices = [...icon.matchAll(/\{i === (\d+) &&/g)].map((match) => Number(match[1]));
+test('le chargeur affiche les huit assets sportifs dans leur ordre avec une superposition animée', () => {
+  const indices = [...splash.matchAll(/android-splash\/loader-(\d+)\.png/g)].map((match) => Number(match[1]));
   assert.deepEqual(indices, [0, 1, 2, 3, 4, 5, 6, 7]);
-  assert.match(icon, /fill="#FFFFFF"/);
-  assert.match(icon, /<Mask/);
-  assert.match(splash, /<SportLoaderIcon index=\{index\} \/>/);
+  assert.match(splash, /SPORT_LOADER_COUNT = 8/);
+  assert.match(splash, /<Image source=\{LOADER_DOT\}/);
+  assert.match(splash, /<Animated\.Image source=\{LOADER_ICONS\[index\]\}/);
   assert.doesNotMatch(splash, /config\.loaderColor/);
 });
 

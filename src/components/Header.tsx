@@ -10,10 +10,9 @@ import { CouponCodeModal } from './CouponCodeModal';
 interface HeaderProps {
   onBack?: () => void;
   couponCode?: string;
-  historyDetail?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onBack, couponCode, historyDetail = false }) => {
+export const Header: React.FC<HeaderProps> = ({ onBack, couponCode }) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useBetStore((state) => state.theme);
@@ -40,12 +39,14 @@ export const Header: React.FC<HeaderProps> = ({ onBack, couponCode, historyDetai
             <Ionicons name="chevron-back" size={24} color={activeColor} />
           </TouchableOpacity>
 
-            <Text style={[styles.title, { color: bg.textSecondary }]} numberOfLines={1}>Informations sur le pari</Text>
+            <Text style={[styles.title, { color: activeColor }]}>Détails du pari</Text>
 
           <View style={styles.rightActions}>
-            {historyDetail && <TouchableOpacity style={styles.iconButton} activeOpacity={0.7} accessibilityLabel="Notifications">
-              <Ionicons name="notifications-outline" size={20} color={activeColor} />
-            </TouchableOpacity>}
+            {backgroundMode !== 'light' && (
+              <TouchableOpacity style={styles.iconButton}>
+                <Ionicons name="notifications-outline" size={22} color={activeColor} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.iconButton}
               onPress={() => setIsCouponModalVisible(true)}
@@ -71,11 +72,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   container: {
-    height: 46,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 8,
+    paddingHorizontal: SPACING.md,
     backgroundColor: COLORS.white,
   },
   iconButton: {
@@ -85,11 +86,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    position: 'absolute',
-    left: 45,
-    right: 45,
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 18,
+    fontWeight: '800',
     color: COLORS.badgeBlue,
     textAlign: 'center',
     fontFamily: 'System',

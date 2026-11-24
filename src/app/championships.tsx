@@ -24,6 +24,16 @@ type Row = { id: string; title: string; countryCode: string; count: number | str
 type LocalMatch = MacheRow & { sourceId: string; timestamp: number; remoteStatus?: string; liveTime?: string; sportsEvent?: SportsEvent };
 
 const featured: Row[] = [
+  { id: 'premier-league', title: 'Premier League (Angleterre)', countryCode: 'gb', count: 20, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'la-liga', title: 'La Liga (Espagne)', countryCode: 'es', count: 20, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'ligue-1', title: 'Ligue 1 (France)', countryCode: 'fr', count: 18, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'bundesliga', title: 'Bundesliga (Allemagne)', countryCode: 'de', count: 18, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'serie-a', title: 'Serie A (Italie)', countryCode: 'it', count: 20, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'uefa-champions', title: 'UEFA Champions League', countryCode: 'eu', count: 36, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'afcon', title: 'Coupe d’Afrique des Nations', countryCode: 'un', count: 24, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'euro', title: 'Championnat d’Europe des Nations (Euro)', countryCode: 'eu', count: 24, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'asian-cup', title: 'Coupe d’Asie des Nations', countryCode: 'un', count: 24, sportIcon: require('../../assets/images/icon_sport_football.png') },
+  { id: 'world-cup', title: 'Coupe du monde', countryCode: 'un', count: 32, sportIcon: require('../../assets/images/icon_sport_football.png') },
   { id: 'clubs', title: 'ASEAN Cup. Division 1', countryCode: 'un', count: 1, sportIcon: require('../../assets/images/icon_sport_football.png') },
   { id: 'friendly-national', title: 'Matchs amicaux. Équipes nationales', countryCode: 'un', count: 1, sportIcon: require('../../assets/images/icon_sport_football.png') },
   { id: 'africa-u23', title: "Coupe d'Afrique des nations U23", countryCode: 'un', count: 1, sportIcon: require('../../assets/images/icon_sport_football.png') },
@@ -39,6 +49,13 @@ const countries: Row[] = [
   { id: 'france', title: 'France', countryCode: 'fr', count: 121, country: true },
   { id: 'brazil', title: 'Brésil', countryCode: 'br', count: 30, country: true },
   { id: 'portugal', title: 'Portugal', countryCode: 'pt', count: 34, country: true },
+  { id: 'netherlands', title: 'Pays-Bas', countryCode: 'nl', count: 32, country: true },
+  { id: 'belgium', title: 'Belgique', countryCode: 'be', count: 30, country: true },
+  { id: 'turkey', title: 'Turquie', countryCode: 'tr', count: 28, country: true },
+  { id: 'morocco', title: 'Maroc', countryCode: 'ma', count: 16, country: true },
+  { id: 'egypt', title: 'Égypte', countryCode: 'eg', count: 18, country: true },
+  { id: 'japan', title: 'Japon', countryCode: 'jp', count: 20, country: true },
+  { id: 'south-korea', title: 'Corée du Sud', countryCode: 'kr', count: 16, country: true },
 ];
 const leagues = ['Championnats amicaux U21. Équipes nationales', 'Championnats amicaux U20. Équipes nationales', 'Matchs amicaux des clubs', "Coupe d'Afrique des nations. Matchs", 'Esoccer Battle Volta', 'FC 26. eSports Battle. Champions League B'];
 const longLeagueRows: Row[] = Array.from({ length: 36 }, (_, i) => ({ id: `league-${i}`, title: `${leagues[i % leagues.length]} ${i + 1}`, countryCode: countries[i % countries.length].countryCode, count: (i % 9) + 1 }));

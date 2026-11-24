@@ -24,7 +24,7 @@ test('les codes multiplicateurs des rangées franchies gardent la visibilité de
   assert.doesNotMatch(styles, /multPillPast:\s*\{[^}]*\bopacity\s*:/);
 });
 
-test('le bouton de récupération AOF reprend la taille du bandeau de gains et conserve le fond bleu', () => {
+test('le bouton de récupération AOF reprend la taille du bandeau de gains et conserve le bleu vidéo', () => {
   const gainsPill = styles.match(/gainsPill:\s*\{([^}]*)\}/)?.[1];
   const cashButton = styles.match(/cashButton:\s*\{([^}]*)\}/)?.[1];
   assert.ok(gainsPill && cashButton, 'les styles des deux éléments doivent exister');
@@ -32,8 +32,8 @@ test('le bouton de récupération AOF reprend la taille du bandeau de gains et c
     assert.ok(gainsPill.includes(dimension), `GAINS ACTUELS doit inclure ${dimension}`);
     assert.ok(cashButton.includes(dimension), `RÉCUPÉRER LES GAINS doit inclure ${dimension}`);
   }
-  assert.match(cashButton, /backgroundColor:\s*'#3E83C7'/);
-  assert.match(styles, /cashButtonSurface:\s*\{[^}]*backgroundColor:\s*'#3E83C7'/);
+  assert.match(styles, /cashSurface:\s*\{[^}]*backgroundColor:\s*'#3D7FCB'/);
+  assert.match(styles, /cashSurfaceDisabled:\s*\{[^}]*backgroundColor:\s*'#3D7FCB'/);
 });
 
 test('le dock AOF reste masqué au démarrage et apparaît au premier toucher, sans autoriser un retrait à zéro', () => {

@@ -3,7 +3,7 @@ import { StyleSheet, View, Text, ScrollView, TouchableOpacity, StatusBar, Refres
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS } from '@/constants/theme';
+import { getThemeAccentColor } from '@/constants/themeBranding';
 import { CircularFlag } from '@/components/CircularFlag';
 import { TeamLogo } from '@/components/TeamLogo';
 import { useBetStore } from '@/store/useBetStore';
@@ -12,6 +12,8 @@ import { isMortalKombatEvent } from '@/utils/mortalKombat';
 export default function MatchDetailsTab() {
   const insets = useSafeAreaInsets();
   const betSlip = useBetStore((state) => state.currentBetSlip);
+  const theme = useBetStore((state) => state.theme);
+  const activeColor = getThemeAccentColor(theme);
   const setShowMatchDetails = useBetStore((state) => state.setShowMatchDetails);
 
   const [refreshing, setRefreshing] = React.useState(false);
@@ -127,7 +129,7 @@ export default function MatchDetailsTab() {
           contentFit="cover"
         />
       )}
-      
+
       {/* Dark translucent overlay covering the entire screen background */}
       {!isMortalKombat && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12, 35, 51, 0.7)' }]} />}
 
@@ -137,24 +139,24 @@ export default function MatchDetailsTab() {
           <TouchableOpacity onPress={() => setShowMatchDetails(false)} style={styles.backButton}>
             <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
           </TouchableOpacity>
-          
+
           <Text style={styles.headerTitle}>Statistiques</Text>
-          
+
           <TouchableOpacity style={styles.settingsButton} activeOpacity={0.8}>
             <Ionicons name="settings-sharp" size={20} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
 
-      <ScrollView 
-        style={styles.scrollView} 
+      <ScrollView
+        style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#FFFFFF', COLORS.primaryBlue || '#0066CC']}
-            tintColor={'#FFFFFF'}
+            colors={[activeColor]}
+            tintColor={activeColor}
           />
         }
       >
@@ -240,8 +242,8 @@ export default function MatchDetailsTab() {
                 <View key={idx}>
                   <TouchableOpacity style={styles.listItem} activeOpacity={0.7}>
                     <View style={styles.listItemLeft}>
-                      <View style={styles.iconCircle}>
-                        <Ionicons name={item.icon as any} size={18} color="#3B7EC7" />
+                          <View style={[styles.iconCircle, { backgroundColor: theme === 'red_mega' ? '#FFF5F5' : theme === 'light_green' ? '#F2F9E6' : theme === 'green' ? '#E6F2EF' : theme === 'royal_blue' ? '#E8EAFA' : theme === 'gold' ? '#FEF8EC' : '#EBF3FC' }]}>
+                        <Ionicons name={item.icon as any} size={18} color={activeColor} />
                       </View>
                       <Text style={styles.listItemText}>{item.label}</Text>
                     </View>

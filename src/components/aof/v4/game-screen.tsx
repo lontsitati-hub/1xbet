@@ -1,6 +1,7 @@
 /* Apple of Fortune v4 — écran principal (fichier source de l'utilisateur, réinitialisé à 100 %). */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
   ImageBackground,
   Keyboard,
   Platform,
@@ -16,7 +17,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { checkAccess } from '@/services/access';
 import { auth, db } from '@/services/firebase';
@@ -83,6 +84,7 @@ export default function GameScreen() {
   const [lastPayout, setLastPayout] = useState(0);
   const [resultLevel, setResultLevel] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const boardShiftY = useRef(new Animated.Value(0)).current;
   const sweepTimers = useRef<number[]>([]);
   const [betInput, setBetInput] = useState(formatAof(game.currentBet));
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -97,57 +99,6 @@ export default function GameScreen() {
   const lastBetRef = useRef<number>(game.currentBet);
 
   const level = round ? round.currentRow : 0; // rows cleared so far
-
-  // Bot Apple — une commande prépare seulement la case (elle devient sûre).
-  // La révélation attend le toucher manuel de cette case dans le jeu.
-  useEffect(() => {
-    let stopChannel: (() => void) | undefined;
-    const stopAuth = onAuthStateChanged(auth, (user) => {
-      stopChannel?.();
-      stopChannel = undefined;
-      lastBotAppleCommandId.current = null;
-      pendingBotAppleCommand.current = null;
-      if (!user?.uid) return;
-      stopChannel = onSnapshot(doc(db, 'apple_channels', user.uid), (snapshot) => {
-        const data = snapshot.data();
-        const commandId = typeof data?.commandId === 'string' ? data.commandId : '';
-        const updatedAt = typeof data?.updatedAt?.toMillis === 'function' ? data.updatedAt.toMillis() : 0;
-        const row = Number(data?.row);
-        const col = Number(data?.col);
-        const age = Date.now() - updatedAt;
-        if (
-          data?.source === 'botx-web' && data?.game === 'apple' && data?.action === 'reveal' && data?.status === 'pending' &&
-          commandId && commandId !== lastBotAppleCommandId.current &&
-          age >= -60_000 && age <= 10 * 60_000 &&
-          Number.isInteger(row) && row >= 0 && row < ROWS &&
-          Number.isInteger(col) && col >= 0 && col < COLS
-        ) {
-          lastBotAppleCommandId.current = commandId;
-          const activeRound = roundRef.current;
-          if (activeRound && forceSafeCell(activeRound, row, col)) {
-            pendingBotAppleCommand.current = { uid: user.uid, commandId, row, col };
-            // Confirme la sécurisation au bot, sans déclencher le toucher ni la révélation.
-            void updateDoc(doc(db, 'apple_channels', user.uid), {
-              status: 'prepared',
-              updatedAt: serverTimestamp(),
-            }).catch(() => undefined);
-          } else {
-            // Évite que BotX reste bloqué si aucune manche jouable n'est ouverte.
-            void updateDoc(doc(db, 'apple_channels', user.uid), {
-              status: 'unavailable',
-              updatedAt: serverTimestamp(),
-            }).catch(() => undefined);
-          }
-        }
-      }, () => {
-        // Le jeu local reste utilisable si le canal Bot Apple est indisponible.
-      });
-    });
-    return () => {
-      stopAuth();
-      stopChannel?.();
-    };
-  }, []);
 
   // Clamp/parse bet input into a valid bet
   const clampBet = useCallback(
@@ -240,8 +191,15 @@ export default function GameScreen() {
     setInRound(true);
     const uid = auth.currentUser?.uid;
     if (uid) {
-      void updateDoc(doc(db, 'apple_channels', uid), {
+      // Le bot écoute cet événement et prépare la première case.
+      void setDoc(doc(db, 'apple_channels', uid), {
+        game: 'apple',
+        action: 'reveal',
         status: 'round-started',
+        row: 0,
+        col: 0,
+        commandId: `app-round-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        source: 'onexbet-app',
         updatedAt: serverTimestamp(),
       }).catch(() => undefined);
     }
@@ -287,6 +245,14 @@ export default function GameScreen() {
       // préparée en mémoire pour la partie suivante.
       pendingBotAppleCommand.current = null;
       setRound(null);
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        void setDoc(doc(db, 'apple_channels', uid), {
+          game: 'apple', action: 'reveal', status: 'round-ended', row: 0, col: 0,
+          commandId: `app-loss-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          source: 'onexbet-app', updatedAt: serverTimestamp(),
+        }).catch(() => undefined);
+      }
     },
     [game, haptic]
   );
@@ -336,28 +302,55 @@ export default function GameScreen() {
     [finishRound, haptic, game.currentBet]
   );
 
+  // Bot Apple : la commande reçue prépare uniquement la case annoncée.
+  // La révélation et la progression restent déclenchées par le toucher du joueur.
+  useEffect(() => {
+    let stopChannel: (() => void) | undefined;
+    const stopAuth = onAuthStateChanged(auth, (user) => {
+      stopChannel?.();
+      stopChannel = undefined;
+      lastBotAppleCommandId.current = null;
+      pendingBotAppleCommand.current = null;
+      if (!user?.uid) return;
+      stopChannel = onSnapshot(doc(db, 'apple_channels', user.uid), (snapshot) => {
+        const data = snapshot.data();
+        const commandId = typeof data?.commandId === 'string' ? data.commandId : '';
+        const updatedAt = typeof data?.updatedAt?.toMillis === 'function' ? data.updatedAt.toMillis() : 0;
+        const row = Number(data?.row);
+        const col = Number(data?.col);
+        const age = Date.now() - updatedAt;
+        if (data?.source !== 'botx-web' || data?.game !== 'apple' || data?.action !== 'reveal' || data?.status !== 'pending' ||
+            !commandId || commandId === lastBotAppleCommandId.current || age < -60_000 || age > 10 * 60_000 ||
+            !Number.isInteger(row) || row < 0 || row >= ROWS || !Number.isInteger(col) || col < 0 || col >= COLS) return;
+        lastBotAppleCommandId.current = commandId;
+        const activeRound = roundRef.current;
+        if (!activeRound || !forceSafeCell(activeRound, row, col)) {
+          void updateDoc(doc(db, 'apple_channels', user.uid), { status: 'unavailable', updatedAt: serverTimestamp() }).catch(() => undefined);
+          return;
+        }
+        pendingBotAppleCommand.current = { uid: user.uid, commandId, row, col };
+        void updateDoc(doc(db, 'apple_channels', user.uid), {
+          status: 'prepared',
+          updatedAt: serverTimestamp(),
+        }).catch(() => undefined);
+      }, () => undefined);
+    });
+    return () => { stopAuth(); stopChannel?.(); };
+  }, [handleCellPress]);
+
   const cashOut = useCallback(() => {
     const r = roundRef.current;
     if (!r || level === 0 || busyRef.current) return;
     busyRef.current = true;
     const payout = referencePayout(game.currentBet, multiplierAt(level));
     finishRound(true, payout, level, r);
-    // Bot Apple doit repartir de la rangée 0 après chaque encaissement et
-    // attendre le prochain démarrage de manche. Sans ce message, le bot
-    // conserve l'ancienne rangée/ancienne case et peut rester bloqué après
-    // un gain manuel ou une prédiction gagnante.
+    // Signale la fin au bot : il annule sa commande et attend le prochain JOUER.
     const uid = auth.currentUser?.uid;
     if (uid) {
-      void updateDoc(doc(db, 'apple_channels', uid), {
-        game: 'apple',
-        action: 'reset',
-        status: 'reset',
-        row: 0,
-        col: 0,
-        level: 0,
-        payout,
-        reason: 'cashout',
-        updatedAt: serverTimestamp(),
+      void setDoc(doc(db, 'apple_channels', uid), {
+        game: 'apple', action: 'reveal', status: 'round-ended', row: 0, col: 0,
+        commandId: `app-end-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        source: 'onexbet-app', updatedAt: serverTimestamp(),
       }).catch(() => undefined);
     }
   }, [level, game.currentBet, finishRound]);
@@ -375,8 +368,8 @@ export default function GameScreen() {
     await startRound();
   }, [inRound, clampBet, applyBet, startRound]);
 
-  // Keep every level in the board. The bottom-anchored viewport clips only
-  // upper rows; crossed apples remain visible and their empty neighbors can fade.
+  // Match the reference camera: scroll one row after each of the first two
+  // safe picks, then keep the board fixed from the x1.93 step onward.
   const { width: winW, height: winH } = useWindowDimensions();
   const safeHeight = Math.max(0, winH - insets.top - insets.bottom);
   const usableWidth = Math.max(0, (viewportWidth || winW - insets.left - insets.right) - 20);
@@ -389,6 +382,17 @@ export default function GameScreen() {
   const boardHeight = Math.max(240, Math.round(Math.min(594 * scale, safeHeight - 230)));
   const displayedRows = visibleReferenceRows(ROWS);
   const gridHeight = displayedRows.length * cellSize + (displayedRows.length - 1) * gridGap;
+  useEffect(() => {
+    const progressedRows = inRound ? level : roundEnded ? resultLevel : 0;
+    const rowsToShift = Math.min(Math.max(progressedRows, 0), 2);
+    const animation = Animated.timing(boardShiftY, {
+      toValue: rowsToShift * (cellSize + gridGap),
+      duration: 420,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [boardShiftY, cellSize, gridGap, inRound, level, resultLevel, roundEnded]);
   const onGameViewportLayout = useCallback((event: LayoutChangeEvent) => {
     const nextWidth = event.nativeEvent.layout.width;
     setViewportWidth((current) => Math.abs(current - nextWidth) < 0.5 ? current : nextWidth);
@@ -398,13 +402,17 @@ export default function GameScreen() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}><SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ImageBackground
         source={GAME_ASSETS.jungleBg}
-        style={[styles.bg, { height: safeHeight }]}
-        imageStyle={[styles.bgImage, { height: safeHeight }]}
+        // SafeAreaView already constrains the native viewport. A second fixed
+        // height can shrink the ScrollView in release builds and move the bet
+        // controls below the visible area.
+        style={styles.bg}
+        imageStyle={styles.bgImage}
         resizeMode="cover"
       >
         <View pointerEvents="none" style={[styles.backgroundDimmer, roundEnded && styles.backgroundResultDimmer]} />
         <ScrollView
-          contentContainerStyle={[styles.scroll, inRound && { paddingBottom: 124 }]}
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.scroll, { minHeight: safeHeight }, inRound && { paddingBottom: 124 }]}
           keyboardShouldPersistTaps="handled"
           removeClippedSubviews={false}
           onLayout={onGameViewportLayout}
@@ -457,7 +465,7 @@ export default function GameScreen() {
 
           {/* Multiplier labels + grid */}
           <View style={[styles.playArea, { width: referenceBoardWidth, height: boardHeight }]} testID="aof-board">
-            <View style={[styles.boardContent, { height: gridHeight, gap: playAreaGap }]}>
+            <Animated.View style={[styles.boardContent, { height: gridHeight, gap: playAreaGap, transform: [{ translateY: boardShiftY }] }]}>
             <View style={styles.multColumn}>
               {displayedRows.map((row, i) => {
                 // display top-down
@@ -573,7 +581,7 @@ export default function GameScreen() {
                 );
               })}
             </View>
-            </View>
+            </Animated.View>
             {roundEnded && (
               <View style={[styles.resultBannerWrap, { top: boardHeight * (lastWon ? 0.45 : 0.43) }]} pointerEvents="none">
                 {lastWon ? <>
@@ -588,37 +596,41 @@ export default function GameScreen() {
             )}
           </View>
 
-          {/* Bet controls: MIN / X2 / X/2 / MAX + editable field + range text */}
+          {/* Bet controls: MIN / X2 / MAX + editable field + range text (like original) */}
           {!inRound && !roundEnded && (
             <View style={styles.betSection}>
               <View style={styles.betRow}>
                 <Pressable
-                  disabled={game.currentBet <= BET_MIN}
+                  accessibilityRole="button"
+                  accessibilityLabel="Mise minimale"
                   onPress={() => applyBet(BET_MIN)}
-                  style={({ pressed }) => [styles.betChip, game.currentBet <= BET_MIN && styles.betChipDisabled, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
-                  <Text style={[styles.betChipText, game.currentBet <= BET_MIN && styles.betChipDisabledText]}>MIN</Text>
+                  <Text style={styles.betChipText}>MIN</Text>
                 </Pressable>
                 <Pressable
-                  disabled={game.currentBet >= BET_MAX}
+                  accessibilityRole="button"
+                  accessibilityLabel="Doubler la mise"
                   onPress={() => applyBet(Math.min(game.currentBet * 2, BET_MAX))}
-                  style={({ pressed }) => [styles.betChip, game.currentBet >= BET_MAX && styles.betChipDisabled, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
-                  <Text style={[styles.betChipText, game.currentBet >= BET_MAX && styles.betChipDisabledText]}>X2</Text>
+                  <Text style={styles.betChipText}>X2</Text>
                 </Pressable>
                 <Pressable
-                  disabled={game.currentBet <= BET_MIN}
-                  onPress={() => applyBet(Math.max(Math.floor(game.currentBet / 2), BET_MIN))}
-                  style={({ pressed }) => [styles.betChip, game.currentBet <= BET_MIN && styles.betChipDisabled, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Diviser la mise par deux"
+                  onPress={() => applyBet(Math.max(BET_MIN, game.currentBet / 2))}
+                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
-                  <Text style={[styles.betChipText, game.currentBet <= BET_MIN && styles.betChipDisabledText]}>X/2</Text>
+                  <Text style={styles.betChipText}>X/2</Text>
                 </Pressable>
                 <Pressable
-                  disabled={game.currentBet >= BET_MAX}
+                  accessibilityRole="button"
+                  accessibilityLabel="Mise maximale"
                   onPress={() => applyBet(BET_MAX)}
-                  style={({ pressed }) => [styles.betChip, game.currentBet >= BET_MAX && styles.betChipDisabled, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
-                  <Text style={[styles.betChipText, game.currentBet >= BET_MAX && styles.betChipDisabledText]}>MAX</Text>
+                  <Text style={styles.betChipText}>MAX</Text>
                 </Pressable>
               </View>
               <View style={styles.betPanel}>
@@ -626,7 +638,7 @@ export default function GameScreen() {
                   <TextInput
                     style={styles.betInput}
                     value={betInput}
-                    keyboardType="decimal-pad"
+                    keyboardType="number-pad"
                     returnKeyType="done"
                     onChangeText={(t) => {
                       setBetInput(t);
@@ -641,6 +653,8 @@ export default function GameScreen() {
                   </Text>
                 </View>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Jouer"
                   onPress={startRound}
                   disabled={!assetsLoaded || busy}
                   style={({ pressed }) => [styles.playButton, pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 }, (!assetsLoaded || busy) && styles.playButtonDisabled]}
@@ -679,14 +693,20 @@ export default function GameScreen() {
         {roundEnded && (
           <View style={styles.actionArea}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Rejouer la partie"
               onPress={async () => {
                 await startRound();
               }}
               style={({ pressed }) => [styles.replayButton, styles.endActionButton, pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 }]}
             >
-              <Text style={styles.replayButtonText}>REJOUER ? ({formatAof(game.currentBet)})</Text>
+              <View style={[styles.actionButtonSurface, styles.replaySurface]}>
+                <Text style={styles.replayButtonText}>REJOUER ? ({formatAof(game.currentBet)})</Text>
+              </View>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Nouvelle mise"
               onPress={() => {
                 setSweepMap(new Map());
                 setRoundEnded(false);
@@ -699,7 +719,9 @@ export default function GameScreen() {
                 pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
               ]}
             >
-              <Text style={styles.newBetButtonText}>NOUVELLE MISE</Text>
+              <View style={[styles.actionButtonSurface, styles.newBetSurface]}>
+                <Text style={styles.newBetButtonText}>NOUVELLE MISE</Text>
+              </View>
             </Pressable>
           </View>
         )}
@@ -713,6 +735,8 @@ export default function GameScreen() {
               </Text>
             </View>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Récupérer les gains"
               onPress={cashOut}
               disabled={level === 0}
               style={({ pressed }) => [
@@ -721,8 +745,9 @@ export default function GameScreen() {
                 pressed && level > 0 && { transform: [{ scale: 0.97 }], opacity: 0.92 },
               ]}
             >
-              <View pointerEvents="none" style={styles.cashButtonSurface} />
-              <Text style={[styles.cashButtonText, level === 0 && styles.cashButtonDisabledText]}>RÉCUPÉRER LES GAINS</Text>
+              <View style={[styles.actionButtonSurface, styles.cashSurface, level === 0 && styles.cashSurfaceDisabled]}>
+                <Text style={[styles.cashButtonText, level === 0 && styles.cashButtonDisabledText]}>RÉCUPÉRER LES GAINS</Text>
+              </View>
             </Pressable>
           </View>
         )}

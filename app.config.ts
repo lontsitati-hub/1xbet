@@ -42,11 +42,6 @@ const config = {
   slug: env.appSlug,
   logoUrl: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663306997020/YkxUUgXZkKGdRean.png",
   version: "1.0.0",
-  extra: {
-    eas: {
-      projectId: "405b0048-251d-4c4c-8092-5d49c8de8c96",
-    },
-  },
   orientation: "portrait",
   icon: "./assets/images/app-icon-1xbet-cm.png",
   scheme: env.scheme,
@@ -86,6 +81,11 @@ const config = {
     bundler: "metro",
     output: "static",
     favicon: "./assets/images/app-icon-1xbet-favicon.png",
+  },
+  extra: {
+    eas: {
+      projectId: "6b044653-0a0c-4d2f-a7b5-b76a4dba4336",
+    },
   },
   plugins: [
     "expo-asset",

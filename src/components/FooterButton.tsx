@@ -1,96 +1,119 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useBetStore } from '../store/useBetStore';
 import { BetSlip } from '../types/bet';
 import { getBackgroundPalette } from '../constants/theme';
-import { getFifaSimulationState } from '@/utils/localFifaSimulation';
-import { getFifaCashoutState } from '@/utils/fifaCashout';
-import { getMortalKombatCashoutState, getMortalKombatSimulationState, isMortalKombatEvent } from '@/utils/localMortalKombatSimulation';
-import { getPokerCashoutState, getPokerSimulationState, isPokerEvent } from '@/utils/localPokerSimulation';
+import { ReplaceCouponModal } from './ReplaceCouponModal';
+import { getCombinedCashoutState } from '@/utils/combinedCashout';
+import { isMortalKombatEvent } from '@/utils/localMortalKombatSimulation';
+import { isPokerEvent } from '@/utils/localPokerSimulation';
 
 interface FooterButtonProps {
   betSlip?: BetSlip;
-  compact?: boolean;
-  embedded?: boolean;
 }
 
-export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip, compact = false, embedded = false }) => {
+export const FooterButton: React.FC<FooterButtonProps> = ({ betSlip }) => {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
+  const duplicateCoupon = useBetStore((state) => state.duplicateCoupon);
+  const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
   const [clockMs, setClockMs] = useState(Date.now());
-  const theme = useBetStore((state) => state.theme);
 
   const activeSlip = betSlip || currentBetSlip;
   const normalizedStatus = String(activeSlip?.status || '').trim().toLowerCase();
   const isTerminalStatus = ['gagné', 'gagne', 'perdu', 'payé', 'paye'].includes(normalizedStatus);
-  const fifaEvents = activeSlip?.events?.filter((event) => (
-    event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA')
+  const timedEvents = activeSlip?.events?.filter((event) => (
+    event.isLive
+    || String(event.status || '').toLowerCase() === 'en direct'
+    || event.sport === 'FIFA'
+    || event.tournament.trim().toUpperCase().startsWith('FIFA')
+    || isMortalKombatEvent(event)
+    || isPokerEvent(event)
   )) ?? [];
-  const hasFifaEvents = fifaEvents.length > 0;
-  const mortalEvents = activeSlip?.events?.filter(isMortalKombatEvent) ?? [];
-  const hasMortalEvents = mortalEvents.length > 0;
-  const pokerEvents = activeSlip?.events?.filter(isPokerEvent) ?? [];
-  const hasPokerEvents = pokerEvents.length > 0;
   useEffect(() => {
-    if (!hasFifaEvents && !hasMortalEvents && !hasPokerEvents) return undefined;
+    if (timedEvents.length === 0) return undefined;
     const timer = setInterval(() => setClockMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [hasFifaEvents, hasMortalEvents, hasPokerEvents]);
-  const fifaFinished = hasFifaEvents && fifaEvents.every((event) => (
-    getFifaSimulationState(event, clockMs)?.isFinished
-  ));
-  const fifaCashout = activeSlip ? getFifaCashoutState(activeSlip, clockMs) : null;
-  const fifaIsLive = Boolean(fifaCashout?.isLive);
-  const mortalStates = mortalEvents.map((event) => getMortalKombatSimulationState(event, clockMs));
-  const mortalIsLive = mortalStates.some((state) => Boolean(state?.isLive));
-  const pokerStates = pokerEvents.map((event) => getPokerSimulationState(event, clockMs));
-  const pokerIsLive = pokerStates.some((state) => Boolean(state?.isLive));
-  const pokerCashout = activeSlip ? getPokerCashoutState(activeSlip, clockMs) : null;
-  const mortalCashout = activeSlip ? getMortalKombatCashoutState(activeSlip, clockMs) : null;
+  }, [timedEvents.length]);
+  const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
 
-  if (!activeSlip || activeSlip.isDraft || isTerminalStatus || fifaFinished) {
+  if (!activeSlip || activeSlip.isDraft || isTerminalStatus) {
     return null;
   }
 
-  const sellAmount = mortalIsLive && mortalCashout
-    ? mortalCashout.sellAmount
-    : fifaIsLive && fifaCashout
-    ? fifaCashout.sellAmount
-    : pokerIsLive && pokerCashout
-    ? pokerCashout.sellAmount
-    : Math.min(activeSlip.stake * activeSlip.totalOdds, activeSlip.sellAmount ?? 470);
-  const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
-  const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#3F86CC';
+  const handleDuplicatePress = () => {
+    // Si le coupon courant contient déjà des événements, afficher la modal de confirmation
+    if (currentBetSlip && currentBetSlip.events && currentBetSlip.events.length > 0) {
+      setIsReplaceModalOpen(true);
+    } else {
+      duplicateCoupon(activeSlip);
+    }
+  };
 
+  const handleConfirmReplace = () => {
+    setIsReplaceModalOpen(false);
+    duplicateCoupon(activeSlip);
+  };
+
+  const cashout = getCombinedCashoutState(activeSlip, clockMs);
+  const sellAmount = cashout.sellAmount;
+  // Le bouton reste présent pendant toute la partie. Le calcul évolue chaque
+  // seconde sur l'ensemble des jeux du coupon, y compris un combiné.
+  const canShowSell = cashout.canSell;
+  // Dupliquer reste disponible avant le coup d’envoi des matchs FIFA, Poker
+  // et Mortal Kombat, puis disparaît dès que l’un de ces matchs commence.
+  const hasLiveSpecialEvent = cashout.hasSpecialLive;
+  const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+
+  const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#6898D6';
+  const activeBgColor = backgroundMode === 'light'
+    ? (theme === 'red_mega' ? '#FFF5F5' : theme === 'light_green' ? '#F2F9E6' : theme === 'green' ? '#E6F2EF' : theme === 'royal_blue' ? '#E8EAFA' : theme === 'gold' ? '#FEF8EC' : '#EBF3FC')
+    : backgroundMode === 'navy' ? '#3A4F6A' : 'rgba(255, 255, 255, 0.08)';
   const formatCurrency = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-  const button = (
-    <TouchableOpacity
-      style={[styles.sellButton, compact && styles.compactButton, { backgroundColor: activeColor }]}
-      onPress={() => router.push({ pathname: '/edit-sell-amount', params: { couponId: activeSlip.id } })}
-      activeOpacity={0.8}
-    >
-      <Text style={[styles.sellButtonText, compact && styles.compactButtonText]}>Vendre pour {formatCurrency(sellAmount)} ₣</Text>
-    </TouchableOpacity>
-  );
-
-  if (embedded) return sellAmount !== 0 ? button : null;
-
   return (
-      <View style={[styles.container, compact && styles.compactContainer, { backgroundColor: bg.cardBg, borderTopColor: bg.divider, paddingBottom: compact ? 2 : 12 }] }>
-        {sellAmount !== 0 && button}
+    <>
+      <View style={[styles.container, { backgroundColor: bg.cardBg, borderTopColor: bg.divider, paddingBottom: 12 }]}>
+        {canShowSell && (
+          <TouchableOpacity
+            style={[styles.sellButton, { backgroundColor: activeColor }]}
+            onPress={() => router.push({ pathname: '/edit-sell-amount', params: { couponId: activeSlip.id } })}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.sellButtonText}>Vendre pour {formatCurrency(sellAmount)} ₣</Text>
+          </TouchableOpacity>
+        )}
+
+        {!hasLiveSpecialEvent ? (
+          <TouchableOpacity
+            style={[styles.duplicateButton, { backgroundColor: activeBgColor }]}
+            onPress={handleDuplicatePress}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.duplicateButtonText, { color: activeColor }]}>DUPLIQUER LE COUPON DE PARI</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
+
+      <ReplaceCouponModal
+        visible={isReplaceModalOpen}
+        onConfirm={handleConfirmReplace}
+        onCancel={() => setIsReplaceModalOpen(false)}
+      />
+    </>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 8,
     borderTopLeftRadius: 8,
     borderTopRightRadius: 8,
@@ -104,18 +127,29 @@ const styles = StyleSheet.create({
   },
   sellButton: {
     backgroundColor: '#5299DE',
-    height: 46,
-    borderRadius: 9,
+    height: 48,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
   },
   sellButtonText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     fontFamily: 'System',
   },
-  compactContainer: { paddingHorizontal: 12, paddingVertical: 2, gap: 2, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  compactButton: { height: 34, borderRadius: 7 },
-  compactButtonText: { fontSize: 12.5, fontWeight: '600' },
+  duplicateButton: {
+    backgroundColor: '#E6F0FC', // Very light soft blue matching image
+    height: 48,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  duplicateButtonText: {
+    color: '#3882C7', // Defined medium blue text matching image
+    fontSize: 14,
+    fontWeight: '800',
+    fontFamily: 'System',
+    letterSpacing: 0.5,
+  },
 });

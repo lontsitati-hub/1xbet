@@ -1,40 +1,15 @@
 import { formatOdd } from '@/utils/format';
 import { getFifaSimulationState } from '@/utils/localFifaSimulation';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { COLORS, SPACING, getBackgroundPalette } from '../constants/theme';
 import { BetHistoryItem, useBetStore } from '../store/useBetStore';
 import { BetStatus } from '../types/bet';
 import { formatTicketNumberForDisplay } from '../services/couponCode';
 import { isMortalKombatEvent } from '../utils/mortalKombat';
 import { isPokerEvent } from '../utils/localPokerSimulation';
-import { TicketSeparator } from './TicketSeparator';
-const COUPON_ICON_GRAY = '#8294A3';
-
-const HISTORY_SPORT_ICONS: Record<string, number> = {
-  football: require('../../assets/images/popular-video-crops/sports-first-video/football-transparent-4x.png'),
-  hockey: require('../../assets/images/popular-video-crops/sports-first-video/hockey-transparent-4x.png'),
-  tennis: require('../../assets/images/popular-video-crops/sports-first-video/tennis-transparent-4x.png'),
-  basketball: require('../../assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png'),
-  basket: require('../../assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png'),
-  volleyball: require('../../assets/images/popular-video-crops/sports-first-video/volleyball-transparent-4x.png'),
-  badminton: require('../../assets/images/popular-video-crops/sports-first-video/badminton-transparent-4x.png'),
-  'table tennis': require('../../assets/images/popular-video-crops/sports-first-video/table-tennis-transparent-4x.png'),
-};
-
-const getHistorySportIcon = (sport?: string): number => {
-  const key = String(sport || 'football').trim().toLowerCase();
-  return HISTORY_SPORT_ICONS[key] || HISTORY_SPORT_ICONS.football;
-};
-
-const isUefaNationsLeagueTournament = (tournament?: string): boolean => {
-  const normalized = String(tournament || '').toLowerCase();
-  return normalized.includes('ligue des nations')
-    || normalized.includes('uefa nations league')
-    || normalized.includes('uefa nl');
-};
 
 const parseCouponDate = (dateStr: string): Date | null => {
   if (!dateStr) return null;
@@ -165,6 +140,7 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
 
   const [clockMs, setClockMs] = useState(Date.now());
+  const [deleteConfirmationVisible, setDeleteConfirmationVisible] = useState(false);
   const fifaEvents = (item.events ?? []).filter((event) => event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA'));
   useEffect(() => {
     if (!fifaEvents.some((event) => event.scheduledAt)) return undefined;
@@ -196,12 +172,6 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
   const isFifaSimple = couponEventCount === 1 && fifaEvents.length > 0;
   const isMortalKombatSimple = couponEventCount === 1 && Boolean(item.events?.[0] && isMortalKombatEvent(item.events[0]));
   const isPokerSimple = couponEventCount === 1 && Boolean(item.events?.[0] && isPokerEvent(item.events[0]));
-  const simpleSportIcon = getHistorySportIcon(item.events?.[0]?.sport);
-  const hasUefaNlBadge = Boolean((item.events ?? []).some((event) => isUefaNationsLeagueTournament(event.tournament)));
-  const finishedEventCount = (item.events ?? []).filter((event) => {
-    const status = String(event.status || '').toLowerCase();
-    return status === 'gagné' || status === 'gagne' || status === 'perdu' || status === 'payé' || status === 'paye';
-  }).length;
 
   const formatCurrency = (val: number) => {
     if (val % 1 !== 0) {
@@ -210,31 +180,23 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
     return val.toString();
   };
   const handleDelete = () => {
-    Alert.alert(
-      'Supprimer le coupon',
-      `Voulez-vous supprimer le coupon N° ${formatTicketNumberForDisplay(item.id)} ?`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer',
-          style: 'destructive',
-          onPress: () => {
-            useBetStore.getState().deleteBetHistoryItem(item.id);
-          },
-        },
-      ]
-    );
+    setDeleteConfirmationVisible(true);
+  };
+  const confirmDelete = () => {
+    setDeleteConfirmationVisible(false);
+    useBetStore.getState().deleteBetHistoryItem(item.id);
   };
   const setSelectedHistoryId = useBetStore((state) => state.setSelectedHistoryId);
 
   return (
-    <TouchableOpacity
-      style={[styles.card, { backgroundColor: bg.cardBg, borderColor: bg.divider }]}
-      activeOpacity={0.9}
-      onPress={() => {
-        setSelectedHistoryId(item.id);
-      }}
-    >
+    <>
+      <TouchableOpacity
+        style={[styles.card, { backgroundColor: bg.cardBg, borderColor: bg.divider }]}
+        activeOpacity={0.9}
+        onPress={() => {
+          setSelectedHistoryId(item.id);
+        }}
+      >
       {/* Top Header of the History Card */}
       <View style={styles.cardHeader}>
         <View style={styles.headerLeft}>
@@ -250,7 +212,7 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
                 <>
                   <Image
                     source={require('../../assets/images/mortal-kombat/mortal-kombat-sport-icon.png')}
-                    style={[styles.historyFootballIcon, { tintColor: COUPON_ICON_GRAY }]}
+                    style={styles.historyFootballIcon}
                     resizeMode="contain"
                   />
                   <View style={[styles.checkmarkBadge, { backgroundColor: statusBadgeColor }]}>
@@ -269,7 +231,7 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
                   <View style={[styles.circleBg, { backgroundColor: 'transparent', borderColor: 'transparent' }]}>
                     <Image
                       source={require('../../assets/images/poker-controller-icon.png')}
-                      style={[styles.historyFootballIcon, { tintColor: COUPON_ICON_GRAY }]}
+                      style={styles.historyFootballIcon}
                       resizeMode="contain"
                     />
                   </View>
@@ -279,10 +241,10 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
                 </>
               ) : couponEventCount === 1 ? (
                 <>
-                  <View style={[styles.circleBg, { backgroundColor: 'transparent', borderColor: 'transparent' }]}> 
+                  <View style={[styles.circleBg, { backgroundColor: 'transparent', borderColor: 'transparent' }]}>
                     <Image
-                      source={simpleSportIcon}
-                      style={[styles.historyFootballIcon, { tintColor: COUPON_ICON_GRAY }]}
+                      source={require('../../assets/images/icon_sport_football.png')}
+                      style={styles.historyFootballIcon}
                       resizeMode="contain"
                     />
                   </View>
@@ -290,16 +252,10 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
                     <Ionicons name={isLost ? 'close' : 'checkmark'} size={10} color="#FFFFFF" />
                   </View>
                 </>
-              ) : isWonOrPaid || isAccepted || isLost ? (
-                <View style={styles.compositeIcon}>
-                  <Image
-                    source={require('../../assets/images/coupon-reference/combined-custom.png')}
-                    style={[styles.statusImage, { tintColor: COUPON_ICON_GRAY }]}
-                  />
-                  <View style={[styles.checkmarkBadge, { backgroundColor: isWonOrPaid ? COLORS.successGreen : isLost ? COLORS.dangerRed : activeColor }]}>
-                    <Ionicons name={isLost ? 'close' : 'checkmark'} size={10} color="#FFFFFF" />
-                  </View>
-                </View>
+              ) : isWonOrPaid ? (
+                <Image source={require('../../assets/images/icon_combine_won.png')} style={styles.statusImage} />
+              ) : isAccepted ? (
+                <Image source={require('../../assets/images/icon_combine_accepted.png')} style={styles.statusImage} />
               ) : (
                 <>
                   <View style={[styles.circleBg, { backgroundColor: bg.appBg, borderColor: bg.divider }]}>
@@ -328,15 +284,16 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
             <Text style={[styles.dateIdText, { color: bg.textSecondary }]}>{formatCardDate(item.date)}</Text>
             <View style={styles.titleRow}>
               <Text style={[styles.titleText, { color: bg.textPrimary }]}>{couponEventCount === 1 ? 'Simple' : 'Combiné'}</Text>
+              {couponEventCount >= 2 && (
+                <>
+                  <Ionicons name="layers" size={13} color={bg.textSecondary} style={styles.layersIcon} />
+                  <Text style={[styles.eventCountText, { color: bg.textPrimary }]}>{couponEventCount}</Text>
+                </>
+              )}
               {hasLiveEvent && (
-                <View style={[styles.liveBadge, { backgroundColor: '#FF3838' }]}> 
+                <View style={[styles.liveBadge, { backgroundColor: '#FF3838' }]}>
                   <View style={styles.liveDot} />
                   <Text style={styles.liveBadgeText}>EN DIRECT</Text>
-                </View>
-              )}
-              {hasUefaNlBadge && (
-                <View style={styles.uefaNlBadge}>
-                  <Text style={styles.uefaNlBadgeText}>UEFA NL</Text>
                 </View>
               )}
             </View>
@@ -347,23 +304,22 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
           <TouchableOpacity style={styles.actionIconButton}>
             <Ionicons name="notifications-outline" size={24} color={activeColor} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.moreButton} onPress={handleDelete}>
+          <TouchableOpacity
+            style={styles.moreButton}
+            onPress={(event) => {
+              event.stopPropagation();
+              handleDelete();
+            }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Supprimer ce coupon de l’historique"
+          >
             <Ionicons name="ellipsis-horizontal" size={20} color={activeColor} />
           </TouchableOpacity>
         </View>
       </View>
 
-      <TicketSeparator cardColor={bg.cardBg} pageColor={bg.appBg} dividerColor={bg.divider} height={14} />
       <View style={styles.detailsList}>
-          {couponEventCount >= 2 && (
-            <View style={styles.detailRow}>
-              <View style={styles.eventSummaryLabel}>
-                <MaterialCommunityIcons name="layers" size={18} color="#8294A3" style={styles.layersIcon} />
-                <Text style={[styles.label, { color: bg.textPrimary }]}>Événements : {couponEventCount}</Text>
-              </View>
-              <Text style={[styles.value, { color: bg.textPrimary }]}>{finishedEventCount} sur {couponEventCount} terminés</Text>
-            </View>
-          )}
           <View style={styles.detailRow}>
             <Text style={[styles.label, { color: bg.textSecondary }]}>Cotes:</Text>
             <Text style={[styles.value, { color: bg.textPrimary }]}>{formatOdd(item.totalOdds)}</Text>
@@ -381,23 +337,59 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
             <Text style={[styles.statusValue, isAccepted ? { color: activeColor } : isLost ? { color: COLORS.dangerRed } : { color: COLORS.successGreen }]}>{isWonOrPaid ? 'Payé' : effectiveStatus}</Text>
           </View>
       </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+      <Modal
+        visible={deleteConfirmationVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteConfirmationVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setDeleteConfirmationVisible(false)}>
+          <View style={styles.deleteModalBackdrop}>
+            <TouchableWithoutFeedback onPress={(event) => event.stopPropagation()}>
+              <View style={[styles.deleteDialog, { backgroundColor: bg.cardBg, borderColor: bg.divider }]}>
+                <Text style={[styles.deleteTitle, { color: bg.textPrimary }]}>Supprimer le coupon</Text>
+                <Text style={[styles.deleteMessage, { color: bg.textSecondary }]}>
+                  Voulez-vous supprimer le coupon N° {formatTicketNumberForDisplay(item.id)} de l’historique ?
+                </Text>
+                <View style={styles.deleteActions}>
+                  <TouchableOpacity
+                    style={[styles.deleteActionButton, { backgroundColor: bg.inputBg }]}
+                    onPress={() => setDeleteConfirmationVisible(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Annuler la suppression"
+                  >
+                    <Text style={[styles.deleteCancelText, { color: activeColor }]}>Annuler</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.deleteActionButton, { backgroundColor: COLORS.dangerRed }]}
+                    onPress={confirmDelete}
+                    accessibilityRole="button"
+                    accessibilityLabel="Confirmer la suppression du coupon"
+                  >
+                    <Text style={styles.deleteConfirmText}>Supprimer</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: '#ffffff',
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 0,
-    paddingTop: 9,
-    paddingBottom: 0,
-    marginBottom: 10,
-    overflow: 'hidden',
+    borderRadius: 16,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
+    marginBottom: 6,
   },
   pokerHistoryCard: {
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 0,
     paddingTop: 14,
     paddingBottom: 14,
@@ -406,8 +398,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingBottom: 7,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -435,8 +425,8 @@ const styles = StyleSheet.create({
   },
   iconWrapper: {
     position: 'relative',
-    width: 36,
-    height: 36,
+    width: 46,
+    height: 46,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SPACING.xs,
@@ -450,9 +440,9 @@ const styles = StyleSheet.create({
   pokerLogoText: { color: '#176B87', fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
   pokerLogoPokerText: { color: '#176B87', fontSize: 9, fontWeight: '900', letterSpacing: 0.8, marginTop: -1 },
   circleBg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
@@ -460,8 +450,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   historyFootballIcon: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     backgroundColor: 'transparent',
     borderWidth: 0,
     borderRadius: 7,
@@ -525,11 +515,11 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   dateIdText: {
-    fontSize: 9.5,
+    fontSize: 13,
     color: COLORS.textGray,
-    fontWeight: '400',
+    fontWeight: '500',
     fontFamily: 'System',
-    lineHeight: 12,
+    lineHeight: 17,
     marginBottom: 2,
   },
   titleRow: {
@@ -537,32 +527,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleText: {
-    fontSize: 15,
-    fontWeight: '500',
+    fontSize: 16,
+    fontWeight: '800',
     color: COLORS.darkBlue,
     fontFamily: 'System',
   },
   layersIcon: {
-    marginRight: 5,
+    marginHorizontal: 5,
     top: 1,
   },
   eventCountText: {
-    fontSize: 15,
-    fontWeight: '500',
+    fontSize: 16,
+    fontWeight: '800',
     color: COLORS.darkBlue,
     fontFamily: 'System',
-  },
-  eventSummaryLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   liveBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FF3838',
     paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
+    paddingVertical: 1.5,
+    borderRadius: 4,
     marginLeft: 6,
   },
   liveDot: {
@@ -573,21 +559,8 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   liveBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    fontFamily: 'System',
-  },
-  uefaNlBadge: {
-    backgroundColor: '#5B61D6',
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 4,
-    marginLeft: 5,
-  },
-  uefaNlBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '700',
     color: '#FFFFFF',
     fontFamily: 'System',
   },
@@ -601,6 +574,54 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  deleteModalBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.56)',
+    paddingHorizontal: 24,
+  },
+  deleteDialog: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 18,
+  },
+  deleteTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  deleteMessage: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  deleteActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  deleteActionButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deleteCancelText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  deleteConfirmText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   actionIconButton: {
     width: 34,
     height: 34,
@@ -612,11 +633,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.divider,
     marginVertical: 6,
   },
-  detailsList: {
-    paddingHorizontal: 12,
-    paddingTop: 5,
-    paddingBottom: 11,
-  },
+  detailsList: {},
   pokerDetailsList: {
     paddingHorizontal: 34,
     paddingTop: 28,
@@ -676,27 +693,27 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   label: {
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: COLORS.textGray,
-    fontWeight: '400',
+    fontWeight: '600',
     fontFamily: 'System',
   },
   value: {
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: COLORS.darkBlue,
-    fontWeight: '400',
+    fontWeight: '700',
     fontFamily: 'System',
   },
   gainsValue: {
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: COLORS.successGreen,
-    fontWeight: '400',
+    fontWeight: '800',
     fontFamily: 'System',
   },
   statusValue: {
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: COLORS.successGreen,
-    fontWeight: '400',
+    fontWeight: '800',
     fontFamily: 'System',
   },
   fifaIconCircle: {
@@ -716,10 +733,5 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     resizeMode: 'contain',
-  },
-  compositeIcon: {
-    width: 46,
-    height: 46,
-    position: 'relative',
   },
 });

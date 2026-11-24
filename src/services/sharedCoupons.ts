@@ -28,6 +28,14 @@ async function manusErrorMessage(response: Response, fallback: string): Promise<
   return fallback;
 }
 
+async function isMissingApiRoute(response: Response): Promise<boolean> {
+  if (response.status !== 404 || !response.headers.get('content-type')?.toLowerCase().includes('html')) {
+    return false;
+  }
+  const body = await response.text().catch(() => '');
+  return /<(?:!doctype\s+html|html\b)/i.test(body);
+}
+
 function normalizeCode(value: string): string {
   return String(value || '').trim().toUpperCase();
 }
@@ -91,29 +99,30 @@ export async function publishCouponShare(slip: BetSlip): Promise<string> {
   };
 
   if (MANUS_COUPON_API_BASE_URL) {
+    const legacySnapshot = await getDoc(doc(db, COLLECTION, code));
+    if (legacySnapshot.exists() && legacySnapshot.data().ownerUid !== ownerUid) {
+      throw new Error('Ce code est déjà utilisé. Dupliquez de nouveau le coupon pour obtenir un autre code.');
+    }
+    const token = await currentUser.getIdToken();
+    let response: Response;
     try {
-      const legacySnapshot = await getDoc(doc(db, COLLECTION, code));
-      if (legacySnapshot.exists() && legacySnapshot.data().ownerUid !== ownerUid) {
-        throw new Error('Ce code est déjà utilisé. Dupliquez de nouveau le coupon pour obtenir un autre code.');
-      }
-      const token = await currentUser.getIdToken();
-      const response = await fetch(`${MANUS_COUPON_API_BASE_URL}/api/coupon-shares/${encodeURIComponent(code)}`, {
+      response = await fetch(`${MANUS_COUPON_API_BASE_URL}/api/coupon-shares/${encodeURIComponent(code)}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ payload }),
         cache: 'no-store',
       });
-      if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible d’enregistrer ce coupon sur le serveur.'));
-      const result: unknown = await response.json().catch(() => null);
-      if (typeof result !== 'object' || result === null || !('code' in result) || normalizeCode(String(result.code)) !== code) {
-        throw new Error('Le serveur n’a pas confirmé le code du coupon enregistré.');
-      }
-      return code;
     } catch {
-      // Le coupon reste synchronisable via Firebase pendant une indisponibilité
-      // transitoire du serveur Manus. Cette transition reste invisible dans l’UI.
+      // Le repli reste possible si la connexion réseau à l’API est indisponible.
       return publishToFirestore();
     }
+    if (await isMissingApiRoute(response)) return publishToFirestore();
+    if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible d’enregistrer ce coupon sur le serveur.'));
+    const result: unknown = await response.json().catch(() => null);
+    if (typeof result !== 'object' || result === null || !('code' in result) || normalizeCode(String(result.code)) !== code) {
+      throw new Error('Le serveur n’a pas confirmé le code du coupon enregistré.');
+    }
+    return code;
   }
 
   return publishToFirestore();
@@ -178,16 +187,23 @@ export async function loadSharedCoupon(codeInput: string): Promise<BetSlip | nul
 
   if (MANUS_COUPON_API_BASE_URL) {
     const token = await currentUser.getIdToken();
-    const response = await fetch(`${MANUS_COUPON_API_BASE_URL}/api/coupon-shares/${encodeURIComponent(code)}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${MANUS_COUPON_API_BASE_URL}/api/coupon-shares/${encodeURIComponent(code)}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+    } catch {
+      return loadCouponFromFirestore(code);
+    }
     if (response.status === 404) {
+      if (await isMissingApiRoute(response)) return loadCouponFromFirestore(code);
       const missing: unknown = await response.json().catch(() => null);
-      if (typeof missing !== 'object' || missing === null || !('code' in missing) || missing.code !== 'coupon_not_found') {
-        throw new Error('Le service de coupons Manus est introuvable ou mal configuré.');
+      if (typeof missing === 'object' && missing !== null && 'code' in missing && missing.code === 'coupon_not_found') {
+        return loadCouponFromFirestore(code);
       }
+      throw new Error('Le service de coupons Manus est introuvable ou mal configuré.');
     } else {
       if (!response.ok) throw new Error(await manusErrorMessage(response, 'Impossible de charger ce coupon depuis le serveur.'));
       const body: unknown = await response.json().catch(() => null);
@@ -202,6 +218,10 @@ export async function loadSharedCoupon(codeInput: string): Promise<BetSlip | nul
     }
   }
 
+  return loadCouponFromFirestore(code);
+}
+
+async function loadCouponFromFirestore(code: string): Promise<BetSlip | null> {
   const snapshot = await getDoc(doc(db, COLLECTION, code));
   if (!snapshot.exists()) return null;
 

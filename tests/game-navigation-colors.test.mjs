@@ -35,7 +35,16 @@ test('les refus de mise Aviator sont visibles sans remplacer les callbacks', () 
   const aviatorPanel = read('src/components/aviator/BetPanel.tsx');
   assert.match(aviatorPanel, /const handleAction = \(\) => \{\s*setActionError\(null\);/);
   assert.equal((aviatorPanel.match(/if \(err\) setActionError\(err\);/g) ?? []).length, 5);
-  assert.match(aviatorPanel, /\{actionError \? \([\s\S]*?<Text style=\{\[styles\.actionError, compact && styles\.compactActionError\]\} accessibilityLiveRegion="polite">\s*\{actionError\}/);
+  assert.match(aviatorPanel, /\{actionError && \([\s\S]*?<Text style=\{styles\.actionError\} accessibilityRole="alert" accessibilityLiveRegion="polite">\s*\{actionError\}/);
+});
+
+test('les choix de coupon et les badges FIFA reprennent l’accent actif du thème', () => {
+  const builder = read('src/components/admin/CouponBuilderTab.tsx');
+  assert.match(builder, /s\.typeBtn, \{ backgroundColor: activeBgColor \}/);
+  assert.match(builder, /s\.fifaBadge, \{ backgroundColor: activeBgColor \}/);
+  assert.match(builder, /backgroundColor: m\.league === cat\.title \? activeColor : activeBgColor/);
+  assert.match(builder, /s\.fifaBadgeText, \{ color: activeColor \}/);
+  assert.match(builder, /status === 'Accepté' \? \{ backgroundColor: COLORS\.primaryBlue \}/);
 });
 
 test('les CTA Aviator et WWG gardent un fond et un libellé visibles', () => {
@@ -45,15 +54,15 @@ test('les CTA Aviator et WWG gardent un fond et un libellé visibles', () => {
   const aofStyles = read('src/components/aof/v4/reference-styles.ts');
   const aofScreen = read('src/components/aof/v4/game-screen.tsx');
 
-  assert.match(aviatorPanel, /backgroundColor: mainBtn\.bg, borderColor: mainBtn\.bg/);
-  assert.match(aviatorPanel, /<View\s+pointerEvents="none"\s+style=\{\[\s*StyleSheet\.absoluteFill,\s*\{ backgroundColor: mainBtn\.bg, borderColor: mainBtn\.bg, borderRadius: 17 \},\s*\]\}/);
-  assert.match(aviatorPanel, /bg: "#17C653"/);
+  assert.match(aviatorPanel, /<View style=\{\[styles\.mainBtn, \{ backgroundColor: mainBtn\.bg \}, styles\.actionButton\]\}>/);
+  assert.match(aviatorPanel, /bg: "#1F9C09"/);
+  assert.match(aviatorPanel, /bg: "#ffad29"/);
   assert.doesNotMatch(aviatorPanel, /#28A912/);
   assert.match(depositMenu, /actionBtn:\s*\{\s*backgroundColor: "#17C653"/);
   assert.match(wwg, /onPress=\{closeWin\} style=\{\[styles\.continue, \{ backgroundColor: '#5baa37'/);
   assert.match(wwg, /color: '#fff9da', fontSize: 8, fontWeight: '900'/);
   assert.doesNotMatch(wwg, /color: 'transparent'\}>CONTINUER/);
-  assert.match(aofStyles, /cashButtonDisabled:\s*\{\s*backgroundColor: '#3E83C7'\s*\}/);
-  assert.match(aofStyles, /cashButtonSurface:\s*\{\s*\.\.\.StyleSheet\.absoluteFill,\s*backgroundColor: '#3E83C7',\s*borderRadius: 7\s*\}/);
-  assert.match(aofScreen, /onPress=\{cashOut\}[\s\S]*?disabled=\{level === 0\}[\s\S]*?<View pointerEvents="none" style=\{styles\.cashButtonSurface\} \/>/);
+  assert.match(aofStyles, /cashSurface: \{[^}]*backgroundColor: '#3D7FCB', borderColor: '#3D7FCB' \}/);
+  assert.match(aofStyles, /cashSurfaceDisabled: \{[^}]*opacity: 0\.55 \}/);
+  assert.match(aofScreen, /disabled=\{level === 0\}[\s\S]*?<View style=\{\[styles\.actionButtonSurface, styles\.cashSurface, level === 0 && styles\.cashSurfaceDisabled\]\}>/);
 });

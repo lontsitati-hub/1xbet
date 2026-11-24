@@ -11,6 +11,7 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
+import { useFonts, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -19,31 +20,12 @@ import { useBetStore } from '../store/useBetStore';
 import { BetEvent } from '../types/bet';
 import { CircularFlag } from './CircularFlag';
 import { TicketSeparator } from './TicketSeparator';
-import { TeamLogo } from './TeamLogo';
 import { formatOdd } from '@/utils/format';
 import { getFifaSimulationState } from '@/utils/localFifaSimulation';
 import { getMortalKombatSimulationState } from '@/utils/localMortalKombatSimulation';
 import { isMortalKombatEvent } from '@/utils/mortalKombat';
 import { getPokerSimulationState } from '@/utils/localPokerSimulation';
 import { MORTAL_KOMBAT_FIGHTERS } from '@/data/mortalKombatFighters';
-
-const COUPON_ICON_GRAY = '#8294A3';
-
-const EVENT_SPORT_ICONS: Record<string, number> = {
-  football: require('../../assets/images/popular-video-crops/sports-first-video/football-transparent-4x.png'),
-  hockey: require('../../assets/images/popular-video-crops/sports-first-video/hockey-transparent-4x.png'),
-  tennis: require('../../assets/images/popular-video-crops/sports-first-video/tennis-transparent-4x.png'),
-  basketball: require('../../assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png'),
-  basket: require('../../assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png'),
-  volleyball: require('../../assets/images/popular-video-crops/sports-first-video/volleyball-transparent-4x.png'),
-  badminton: require('../../assets/images/popular-video-crops/sports-first-video/badminton-transparent-4x.png'),
-  'table tennis': require('../../assets/images/popular-video-crops/sports-first-video/table-tennis-transparent-4x.png'),
-};
-
-const getEventSportIcon = (sport?: string): number => {
-  const key = String(sport || 'football').trim().toLowerCase();
-  return EVENT_SPORT_ICONS[key] || EVENT_SPORT_ICONS.football;
-};
 
 const getMortalKombatInfoNumber = (event: BetEvent): number => {
   if (Number.isFinite(event.mortalKombatInfoNumber)) {
@@ -190,9 +172,6 @@ const getTournamentBadge = (tournament: string): string => {
   if (clean.includes('champions league') || clean.includes('ligue des champions')) {
     return 'UCL';
   }
-  if (clean.includes('ligue des nations') || clean.includes('nations league')) {
-    return 'UEFA NL';
-  }
   // Récupération des initiales
   const initials = tournament
     .split(' ')
@@ -254,7 +233,11 @@ const getPokerReveal = (betType: string): PokerReveal => {
     'quinte flush': { label: 'Quinte flush', community: ['9♥', '8♥', '7♥', '2♣', 'A♠'], winningHand: ['6♥', '5♥'] },
     'quinte flush royale': { label: 'Quinte flush royale', community: ['A♠', 'K♠', 'Q♠', 'J♠', '2♦'], winningHand: ['10♠', '9♦'] },
   };
-  const key = Object.keys(scenarios).find((name) => normalized.includes(name)) || 'carte haute';
+  // Tester les libellés les plus longs en premier évite qu'une Quinte flush
+  // royale soit interprétée comme une simple Quinte flush.
+  const key = Object.keys(scenarios)
+    .sort((left, right) => right.length - left.length)
+    .find((name) => normalized.includes(name)) || 'carte haute';
   const scenario = scenarios[key];
   const hands = safeHands.map((hand) => [...hand]);
   hands[requestedMain - 1] = [...scenario.winningHand];
@@ -281,6 +264,7 @@ const getPokerReveal = (betType: string): PokerReveal => {
 
 export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDate, couponStatus, isLast, showSeparator = true }) => {
   const router = useRouter();
+  const [fontsLoaded] = useFonts({ Roboto_700Bold });
   const setSelectedEvent = useBetStore((state) => state.setSelectedEvent);
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
@@ -375,7 +359,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
     <View style={[
       styles.outerContainer,
       { backgroundColor: bg.cardBg, borderWidth: 0 },
-      isFifaEvent && { overflow: 'hidden' }
+      isFifaEvent && { marginBottom: 0, borderRadius: 0, overflow: 'visible' }
     ]}>
       {/* ────────────────────────────────────────────────────────────────────────
           🗂️ BOÎTE DE CONTENU DU MATCH (TOUCHABLE)
@@ -397,12 +381,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
                   ? require('../../assets/images/mortal-kombat/mortal-kombat-sport-icon.png')
                   : isPokerEvent
                     ? require('../../assets/images/poker-controller-icon.png')
-                  : getEventSportIcon(event.sport)}
-                style={[
-                  styles.footballIcon,
-                  isPokerEvent && styles.pokerHeaderIcon,
-                  !isMortalKombatEvent(event) && !isPokerEvent && { tintColor: COUPON_ICON_GRAY },
-                ]}
+                  : require('../../assets/images/icon_sport_football.png')}
+                style={[styles.footballIcon, isPokerEvent && styles.pokerHeaderIcon]}
                 resizeMode="contain"
               />
             </View>
@@ -426,12 +406,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
             </View>
             {isPokerEvent && showLiveBadge && <View style={[styles.pokerLiveBadge, { backgroundColor: '#FF3838' }]}><View style={styles.liveDot} /><Text style={styles.liveBadgeText}>En direct</Text></View>}
           </View>
-          <View style={styles.tournamentBadge}><Text style={styles.tournamentBadgeText}>{getTournamentBadge(event.tournament)}</Text></View>
         </View>
 
         {isPokerEvent ? (
           <View style={[styles.pokerRoundSection, isPokerEvent && styles.pokerRoundSectionReference]}>
-            <Text style={[styles.pokerRoundTitle, { color: bg.textPrimary }]}>POKER</Text>
+            <Text style={[styles.pokerRoundTitle, { color: bg.textPrimary }, fontsLoaded && styles.pokerRoundTitleRoboto]}>POKER</Text>
             {canRevealResult && (
               <>
                 {pokerReveal.hands.map((hand, index) => (
@@ -450,20 +429,18 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
           </View>
         ) : (
         /* Section symétrique : équipe, écusson/logo, score, écusson/logo, équipe */
-        <View style={[styles.teamsRow, isFifaEvent && { marginVertical: 2 }]}> 
+        <View style={[styles.teamsRow, isFifaEvent && { marginVertical: 2 }]}>
           {/* Équipe 1 (Gauche) : alignée à droite */}
           <View style={styles.teamLeft}>
-              <Text style={[styles.teamNameTextLeft, { color: bg.textPrimary }]} numberOfLines={2}>
-                {event.team1}
-              </Text>
-              <View style={styles.flagWrapperLeft}>
-                {isMortalKombat && getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)
-                  ? <Image source={getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)} style={styles.mortalFighterLogo} resizeMode="cover" />
-                  : String(event.sport).trim().toLowerCase() === 'football'
-                    ? <TeamLogo uri={event.team1Logo} size={42} accessibilityLabel={`Écusson ${event.team1}`} />
-                  : event.team1Logo?.startsWith('https://')
-                      ? <TeamLogo uri={event.team1Logo} size={42} accessibilityLabel={`Logo ${event.team1}`} />
-                      : <CircularFlag countryCode={event.team1CountryCode} size={42} teamName={event.team1} />}
+            <Text style={[styles.teamNameTextLeft, { color: bg.textPrimary }]} numberOfLines={2}>
+              {event.team1}
+            </Text>
+            <View style={styles.flagWrapperLeft}>
+              {isMortalKombat && getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)
+                ? <Image source={getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)} style={styles.mortalFighterLogo} resizeMode="cover" />
+                : event.team1Logo?.startsWith('http')
+                  ? <Image source={{ uri: event.team1Logo }} style={{ width: 42, height: 42 }} resizeMode="contain" />
+                  : <CircularFlag countryCode={event.team1CountryCode} size={42} teamName={event.team1} />}
             </View>
           </View>
 
@@ -480,14 +457,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
 
           {/* Équipe 2 (Droite) : alignée à gauche */}
           <View style={styles.teamRight}>
-              <View style={styles.flagWrapperRight}>
-                {isMortalKombat && getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)
-                  ? <Image source={getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)} style={styles.mortalFighterLogo} resizeMode="cover" />
-                  : String(event.sport).trim().toLowerCase() === 'football'
-                    ? <TeamLogo uri={event.team2Logo} size={42} accessibilityLabel={`Écusson ${event.team2}`} />
-                    : event.team2Logo?.startsWith('https://')
-                      ? <TeamLogo uri={event.team2Logo} size={42} accessibilityLabel={`Logo ${event.team2}`} />
-                      : <CircularFlag countryCode={event.team2CountryCode} size={42} teamName={event.team2} />}
+            <View style={styles.flagWrapperRight}>
+              {isMortalKombat && getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)
+                ? <Image source={getMortalFighterImage(event.team2Logo || event.team2CountryCode, event.team2)} style={styles.mortalFighterLogo} resizeMode="cover" />
+                : event.team2Logo?.startsWith('http')
+                  ? <Image source={{ uri: event.team2Logo }} style={{ width: 42, height: 42 }} resizeMode="contain" />
+                  : <CircularFlag countryCode={event.team2CountryCode} size={42} teamName={event.team2} />}
             </View>
             <Text style={[styles.teamNameTextRight, { color: bg.textPrimary }]} numberOfLines={2}>
               {event.team2}
@@ -499,7 +474,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         {/* Affichage des scores par période sous le score principal (si disponible) */}
         {shouldShowFinalScore && !isPokerEvent ? (
           <View style={styles.periodScoreContainer}>
-            <Text style={[styles.periodScoreText, { color: bg.textSecondary }]}> 
+            <Text style={[styles.periodScoreText, { color: bg.textSecondary }]}>
               {isMortalKombat
                 ? `${displayedScore!.replace(/\s*[:\-]\s*/g, ':')}${mortalSimulation?.roundScores?.length ? ` (${mortalSimulation.roundScores.map((score) => `${score.team1}:${score.team2}`).join(',')})` : ''}`
                 : `${displayedScore!.replace(/\s*-\s*/g, ':')} (${fifaSimulation ? fifaSimulation.displayPeriod1 : event.scorePeriod1?.replace(/\s*-\s*/g, ':') || '0:0'},${fifaSimulation ? fifaSimulation.displayPeriod2 : event.scorePeriod2?.replace(/\s*-\s*/g, ':') || '0:0'})`}
@@ -508,7 +483,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         ) : null}
 
         {/* Ligne d'informations sur le type de pari (Pronostic) et sa cote associée */}
-        <View style={[styles.betDetailsRow, isFifaEvent && { marginTop: 4, marginBottom: 6 }]}> 
+        <View style={[styles.betDetailsRow, isFifaEvent && { marginTop: 4, marginBottom: 6 }]}>
           <Text style={[styles.betTypeText, { color: bg.textPrimary }]}>{displayedBetType}</Text>
           <Text style={[styles.oddText, { color: bg.textPrimary }]}>{formatOdd(event.odd)}</Text>
         </View>
@@ -516,7 +491,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         {showLiveClock && !isMortalKombat ? (
           <View style={styles.matchClockRow}>
             <Text style={[styles.matchClockLabel, { color: bg.textSecondary }]}>{isPokerEvent ? 'TEMPS ÉCOULÉ' : 'EN DIRECT'}</Text>
-            <Text style={[styles.matchClockValue, { color: bg.textPrimary }]}>              {isPokerEvent ? pokerElapsedLabel : isFifaEvent
+            <Text style={[styles.matchClockValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}>
+              {isPokerEvent ? pokerElapsedLabel : isFifaEvent
                 ? (fifaSimulation?.displayMatchTime || '00:00')
                 : (event.liveTime || '00:00')}
             </Text>
@@ -539,9 +515,9 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
                 <Ionicons name="remove-circle" size={16} color={COLORS.dangerRed} style={{ marginRight: 4 }} />
                 <Text style={[styles.statusValueText, { color: COLORS.dangerRed }]}>Perte</Text>
               </>
-              )}
-            </View>
+            )}
           </View>
+        </View>
         {((isMortalKombat && isLast) || isPokerEvent) && (
           <View style={[styles.additionalInfoSection, isPokerEvent && styles.pokerAdditionalInfoSection]}>
             <Text style={[styles.additionalInfoTitle, { color: activeColor }]}>Informations supplémentaires</Text>
@@ -557,7 +533,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         onRequestClose={() => setIsTimeModalVisible(false)}
       >
         <View style={styles.timeModalBackdrop}>
-          <View style={[styles.timeModalCard, { backgroundColor: bg.cardBg }]}> 
+          <View style={[styles.timeModalCard, { backgroundColor: bg.cardBg }]}>
             <Text style={[styles.timeModalTitle, { color: bg.textPrimary }]}>Configurer le temps écoulé</Text>
             <TextInput
               value={timeDraft}
@@ -588,9 +564,8 @@ const styles = StyleSheet.create({
   outerContainer: {
     backgroundColor: '#FFF',
     marginHorizontal: 0,
-    // Le séparateur perforé porte à lui seul l’espace entre deux cartes.
     marginBottom: 0,
-    borderRadius: 16,
+    borderRadius: 0,
     overflow: 'hidden',
     borderWidth: 0,
     width: '100%',
@@ -600,9 +575,9 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#FFF',
-    paddingHorizontal: 9,
-    paddingTop: 7,
-    paddingBottom: 7,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
   },
   pokerCardHeader: {
     marginBottom: 8,
@@ -610,7 +585,7 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 4,
+    marginBottom: 8,
   },
   pokerIconBox: {
     width: 27,
@@ -660,25 +635,11 @@ const styles = StyleSheet.create({
   genericSportBadge: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F0F3F8', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   tournamentContainer: {
     flex: 1,
-    minWidth: 0,
-  },
-  tournamentBadge: {
-    backgroundColor: '#6387E8',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginLeft: 6,
-    alignSelf: 'flex-start',
-  },
-  tournamentBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: '800',
   },
   tournamentText: {
-    fontSize: 13,
-    color: '#0B3558',
-    fontWeight: '500',
+    fontSize: 13.5,
+    color: '#082A4D',
+    fontWeight: '700',
     fontFamily: 'System',
   },
   dateRow: {
@@ -687,9 +648,9 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   dateText: {
-    fontSize: 11,
+    fontSize: 11.5,
     color: '#63809C',
-    fontWeight: '400',
+    fontWeight: '600',
     fontFamily: 'System',
     marginRight: 6,
   },
@@ -740,7 +701,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 5,
+    marginVertical: 9,
   },
   teamLeft: {
     flex: 1.2,
@@ -757,9 +718,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   teamNameTextLeft: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#0B3558',
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#082A4D',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -768,9 +729,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   teamNameTextRight: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#0B3558',
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#082A4D',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -779,16 +740,16 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   flagWrapperLeft: {
-    width: 34,
-    height: 34,
-    marginLeft: 5,
+    width: 46,
+    height: 46,
+    marginLeft: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
   flagWrapperRight: {
-    width: 34,
-    height: 34,
-    marginRight: 5,
+    width: 46,
+    height: 46,
+    marginRight: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -799,16 +760,14 @@ const styles = StyleSheet.create({
     minWidth: 58,
   },
   vsText: {
-    fontSize: 18,
-    fontWeight: '500',
-    color: '#0B3558',
-    fontFamily: 'System',
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#082A4D',
   },
   scoreText: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0B3558',
-    fontFamily: 'System',
+    color: '#082A4D',
     letterSpacing: 1,
   },
   periodScoreContainer: {
@@ -832,7 +791,7 @@ const styles = StyleSheet.create({
     fontFamily: 'System',
   },
   matchClockValue: {
-    color: '#0B3558',
+    color: '#082A4D',
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: '700',
@@ -858,15 +817,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   betTypeText: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#0B3558',
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#082A4D',
     fontFamily: 'System',
   },
   oddText: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#0B3558',
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#082A4D',
     fontFamily: 'System',
   },
   statusRow: {
@@ -876,8 +835,8 @@ const styles = StyleSheet.create({
   },
   statusLabelText: {
     fontSize: 12,
-    color: '#63809C',
-    fontWeight: '400',
+    color: '#8392A5',
+    fontWeight: '900',
     fontFamily: 'System',
   },
   statusValueContainer: {
@@ -885,8 +844,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statusValueText: {
-    fontSize: 12.5,
-    fontWeight: '500',
+    fontSize: 13,
+    fontWeight: '800',
     fontFamily: 'System',
   },
   additionalInfoSection: {
@@ -899,15 +858,15 @@ const styles = StyleSheet.create({
   },
   additionalInfoTitle: {
     color: '#3B82C7',
-    fontSize: 11.5,
-    fontWeight: '600',
-    lineHeight: 16,
+    fontSize: 13.5,
+    fontWeight: '700',
+    lineHeight: 19,
   },
   additionalInfoValue: {
-    color: '#0B3558',
-    fontSize: 11.5,
+    color: '#082A4D',
+    fontSize: 13.5,
     fontWeight: '500',
-    lineHeight: 16,
+    lineHeight: 20,
     marginTop: 2,
   },
   pokerRevealSection: {
@@ -935,6 +894,10 @@ const styles = StyleSheet.create({
     color: '#093A59',
     textAlign: 'center',
     marginBottom: 12,
+  },
+  pokerRoundTitleRoboto: {
+    fontFamily: 'Roboto_700Bold',
+    letterSpacing: 0,
   },
   pokerHandRow: {
     width: '64%',
@@ -968,7 +931,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: 'center',
   },
-  pokerRevealLabel: { fontSize: 11, fontWeight: '700', marginTop: 5 },
+  pokerRevealLabel: { fontSize: 12.5, fontWeight: '700', marginTop: 5 },
   pokerCardsRow: { flexDirection: 'row', gap: 6, marginTop: 7, marginBottom: 5 },
   pokerCard: { width: 36, height: 49, borderRadius: 5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 2, elevation: 1 },
   pokerCardText: { color: '#172A3B', fontSize: 12, fontWeight: '900' },

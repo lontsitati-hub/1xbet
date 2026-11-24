@@ -253,7 +253,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
           <View style={styles.topBalancePill}>
             <Text style={styles.topBalanceAmount}>{balance.toFixed(0)} F</Text>
             {isAviatorGame && (
-              <Pressable onPress={() => setMenuOpen(true)} style={[styles.topPlus, { backgroundColor: activeColor }]} accessibilityLabel="Ajouter des fonds">
+              <Pressable onPress={() => setMenuOpen(true)} style={[styles.topPlus, { backgroundColor: '#17C653' }]} accessibilityLabel="Ajouter des fonds">
                 <Ionicons name="add" size={24} color="#fff" />
               </Pressable>
             )}
@@ -287,7 +287,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
                 accessibilityRole="button"
                 accessibilityLabel="Ajouter des fonds"
                 style={({ pressed }) => [styles.addFundsBtn, pressed && { opacity: 0.65, transform: [{ scale: 0.94 }] }]}>
-                <Ionicons name="add-circle" size={28} color={activeColor} />
+                <Ionicons name="add-circle" size={28} color="#17C653" />
               </Pressable>
             )}
             <Text style={styles.balanceText}>{balance.toFixed(2)}</Text>
@@ -322,7 +322,6 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
         {/* ===== Panneaux de mise (2 identiques) ===== */}
         <View style={styles.panelsWrap}>
           <BetPanel
-            compact={compactLayout}
             balance={balance}
             bet={bets[0]}
             pending={pendingBets[0]}
@@ -337,7 +336,6 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
           />
           <View style={styles.panelGap} />
           <BetPanel
-            compact={compactLayout}
             balance={balance}
             bet={bets[1]}
             pending={pendingBets[1]}

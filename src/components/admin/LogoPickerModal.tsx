@@ -427,7 +427,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                 style={{ marginRight: 6 }}
               />
               <Text style={[s.categoryChipText, activeCategory === 'all' && s.categoryChipTextActive]}>
-                Catalogue mondial ({LOCAL_CLUB_CATALOG_COUNT})
+                Clubs ({LOCAL_CLUB_CATALOG_COUNT.toLocaleString('fr-FR')})
               </Text>
             </TouchableOpacity>
 

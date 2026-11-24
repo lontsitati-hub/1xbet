@@ -1,9 +1,11 @@
 import { CircularFlag } from '@/components/CircularFlag';
 import { TeamLogo } from '@/components/TeamLogo';
 import { COLORS } from '@/constants/theme';
+import { getThemeAccentColor } from '@/constants/themeBranding';
 import { FIFA_CATALOG_CATEGORIES } from '@/constants/teamLogos';
 import DateTimePickerModal from '@/components/DateTimePickerModal';
 import { BetOption, useAdminStore } from '@/store/useAdminStore';
+import { useBetStore } from '@/store/useBetStore';
 import { formatOdd } from '@/utils/format';
 import { FontAwesome } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -95,6 +97,13 @@ const BET_COLORS: Record<BetOption, string> = {
 
 export default function CouponBuilderTab({ onPublish }: { onPublish: () => void }) {
   const store = useAdminStore();
+  const theme = useBetStore((state) => state.theme);
+  const activeColor = getThemeAccentColor(theme);
+  const activeBgColor = theme === 'red_mega' ? '#FFF5F5'
+    : theme === 'light_green' ? '#F2F9E6'
+      : theme === 'green' ? '#E6F2EF'
+        : theme === 'royal_blue' ? '#E8EAFA'
+          : theme === 'gold' ? '#FEF8EC' : '#EBF3FC';
   const { selectedMatches, stake, couponType, customBetOptions, mortalKombatBetOptions } = store;
   const totalOdds = store.totalOdds();
   const potentialGain = store.potentialGain();
@@ -139,7 +148,7 @@ export default function CouponBuilderTab({ onPublish }: { onPublish: () => void 
       <View style={s.empty}>
         <FontAwesome name="ticket" size={48} color="#D0DDE8" />
         <Text style={s.emptyTitle}>Aucun match sélectionné</Text>
-        <Text style={s.emptySubtitle}>Allez dans "Recherche" ou "Créer Match" et ajoutez des matchs à votre coupon.</Text>
+        <Text style={s.emptySubtitle}>Allez dans &quot;Recherche&quot; ou &quot;Créer Match&quot; et ajoutez des matchs à votre coupon.</Text>
       </View>
     );
   }
@@ -155,7 +164,7 @@ export default function CouponBuilderTab({ onPublish }: { onPublish: () => void 
           </View>
           <View style={s.summaryItem}>
             <Text style={s.summaryLabel}>Cotes totales</Text>
-            <Text style={[s.summaryValue, { color: COLORS.primaryBlue }]}>{formatOdd(totalOdds)}</Text>
+            <Text style={[s.summaryValue, { color: activeColor }]}>{formatOdd(totalOdds)}</Text>
           </View>
           <View style={s.summaryItem}>
             <Text style={s.summaryLabel}>Gain potentiel</Text>
@@ -171,7 +180,7 @@ export default function CouponBuilderTab({ onPublish }: { onPublish: () => void 
             {(['Combiné', 'Simple'] as const).map((t) => (
               <TouchableOpacity
                 key={t}
-                style={[s.typeBtn, couponType === t && s.typeBtnActive]}
+                style={[s.typeBtn, { backgroundColor: activeBgColor }, couponType === t && { backgroundColor: activeColor }]}
                 onPress={() => store.setCouponType(t)}
               >
                 <Text style={[s.typeBtnText, couponType === t && s.typeBtnTextActive]}>{t}</Text>
@@ -231,7 +240,7 @@ export default function CouponBuilderTab({ onPublish }: { onPublish: () => void 
             <Text style={[s.dateInput, { color: store.couponDate ? COLORS.darkBlue : '#9EAEC1' }]} numberOfLines={1}>
               {store.couponDate || 'Choisir dans le calendrier'}
             </Text>
-            <View style={s.nowBtn}><Text style={s.nowBtnText}>Modifier</Text></View>
+            <View style={[s.nowBtn, { backgroundColor: activeBgColor }]}><Text style={[s.nowBtnText, { color: activeColor }]}>Modifier</Text></View>
           </View>
         </TouchableOpacity>
         <DateTimePickerModal
@@ -291,9 +300,9 @@ export default function CouponBuilderTab({ onPublish }: { onPublish: () => void 
                   {(() => {
                     const fifa = FIFA_CATALOG_CATEGORIES.find((cat) => m.league === cat.title);
                     return fifa ? (
-                      <View style={s.fifaBadge}>
-                        <FontAwesome name={fifa.icon as any} size={12} color={COLORS.primaryBlue} />
-                        <Text style={s.fifaBadgeText}>FIFA</Text>
+                      <View style={[s.fifaBadge, { backgroundColor: activeBgColor }]}>
+                        <FontAwesome name={fifa.icon as any} size={12} color={activeColor} />
+                        <Text style={[s.fifaBadgeText, { color: activeColor }]}>FIFA</Text>
                       </View>
                     ) : null;
                   })()}
@@ -319,12 +328,12 @@ export default function CouponBuilderTab({ onPublish }: { onPublish: () => void 
               {FIFA_CATALOG_CATEGORIES.map((cat) => (
                 <TouchableOpacity
                   key={cat.id}
-                  style={[s.fifaOption, m.league === cat.title && s.fifaOptionActive]}
+                  style={[s.fifaOption, { borderColor: m.league === cat.title ? activeColor : '#DFE7F0', backgroundColor: m.league === cat.title ? activeColor : activeBgColor }]}
                   onPress={() => store.updateMatchLeague(m.fixtureId, cat.title)}
                   activeOpacity={0.8}
                 >
-                  <FontAwesome name={cat.icon as any} size={11} color={m.league === cat.title ? '#FFF' : COLORS.primaryBlue} />
-                  <Text numberOfLines={1} style={[s.fifaOptionText, m.league === cat.title && s.fifaOptionTextActive]}>{cat.title}</Text>
+                  <FontAwesome name={cat.icon as any} size={11} color={m.league === cat.title ? '#FFF' : activeColor} />
+                  <Text numberOfLines={1} style={[s.fifaOptionText, { color: activeColor }, m.league === cat.title && s.fifaOptionTextActive]}>{cat.title}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>}
@@ -487,7 +496,6 @@ const s = StyleSheet.create({
   controlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EBF2FC', paddingTop: 10 },
   typeRow: { flexDirection: 'row', gap: 6 },
   typeBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#EBF2FC' },
-  typeBtnActive: { backgroundColor: COLORS.primaryBlue },
   typeBtnText: { fontSize: 12, fontWeight: '600', color: '#758C9E' },
   typeBtnTextActive: { color: '#FFF' },
   stakeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -520,16 +528,15 @@ const s = StyleSheet.create({
   dateInputWrapper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dateInput: { flex: 1, backgroundColor: '#F4F6F9', borderRadius: 6, borderWidth: 1, borderColor: '#DFE7F0', paddingHorizontal: 10, paddingVertical: 6, fontSize: 13.5, fontWeight: '700', color: COLORS.darkBlue },
   nowBtn: { backgroundColor: '#EBF2FC', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 6, justifyContent: 'center', alignItems: 'center' },
-  nowBtnText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryBlue },
+  nowBtnText: { fontSize: 11, fontWeight: '700' },
   matchCard: { backgroundColor: '#FFF', borderRadius: 10, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: '#E8EFF6' },
   matchHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pokerBuilderIcon: { width: 36, height: 36 },
   fifaBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 5, borderRadius: 8, backgroundColor: '#EAF3FF' },
-  fifaBadgeText: { fontSize: 9, fontWeight: '800', color: COLORS.primaryBlue },
+  fifaBadgeText: { fontSize: 9, fontWeight: '800' },
   fifaSelector: { gap: 6, paddingTop: 8, paddingBottom: 2 },
   fifaOption: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 220, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F4F7FB', borderWidth: 1, borderColor: '#DFE7F0' },
-  fifaOptionActive: { backgroundColor: COLORS.primaryBlue, borderColor: COLORS.primaryBlue },
-  fifaOptionText: { maxWidth: 185, fontSize: 9.5, fontWeight: '600', color: COLORS.primaryBlue },
+  fifaOptionText: { maxWidth: 185, fontSize: 9.5, fontWeight: '600' },
   fifaOptionTextActive: { color: '#FFF', fontWeight: '700' },
   matchInfo: { flex: 1, marginHorizontal: 8 },
   matchTitle: { fontSize: 13, fontWeight: '700', color: COLORS.darkBlue },

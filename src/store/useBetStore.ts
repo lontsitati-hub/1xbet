@@ -25,6 +25,14 @@ import { getFifaSimulationState, getWinningEventScores } from '@/utils/localFifa
 import { getMortalKombatResultForSelectedBet, getMortalKombatSimulationState, isMortalKombatEvent, MORTAL_KOMBAT_DEFAULT_DURATION_MS } from '@/utils/localMortalKombatSimulation';
 import { getPokerSimulationState, isPokerEvent } from '@/utils/localPokerSimulation';
 
+const isDraftEventLive = (event: BetEvent): boolean => {
+  const status = String(event.status || '').trim().toLowerCase();
+  const liveTime = String(event.liveTime || '').trim().toLowerCase();
+  return Boolean(event.isLive)
+    || status === 'en direct'
+    || Boolean(liveTime && liveTime !== 'terminé');
+};
+
 /** Historique des parties Apple of Fortune v3 (persistance AsyncStorage). */
 export type AofHistoryEntry = {
   id: string;
@@ -261,6 +269,13 @@ export const useBetStore = create<BetState>((set, get) => ({
     const newId = generateTicketNumber();
     const { generateCouponCode } = require('@/services/couponCode');
     const newCode = generateCouponCode();
+    const copiedEvents = (slip.events || []).map((event: BetEvent) => ({
+      ...event,
+      // Une copie ne devient pas un ticket placé : on garde toutefois le statut
+      // live et les métadonnées (liveTime/liveStartedAt) pour le rendu du match.
+      status: isDraftEventLive(event) ? 'En direct' as BetStatus : 'Accepté' as BetStatus,
+    }));
+    const hasLiveEvent = copiedEvents.some(isDraftEventLive);
     const duplicatedDraftSlip: BetSlip = {
       id: newId,
       type: slip.type || 'Combiné',
@@ -278,8 +293,10 @@ export const useBetStore = create<BetState>((set, get) => ({
       totalOdds: slip.totalOdds,
       stake: 500,
       potentialGain: Number((500 * (slip.totalOdds || 1)).toFixed(2)),
-      status: 'Accepté' as BetStatus,
-      events: (slip.events || []).map((e: any) => ({ ...e, status: 'Accepté' as BetStatus })),
+      status: hasLiveEvent || String(slip.status || '').trim().toLowerCase() === 'en direct'
+        ? 'En direct' as BetStatus
+        : 'Accepté' as BetStatus,
+      events: copiedEvents,
       sellAmount: slip.sellAmount,
       code: newCode,
       isDraft: true // Chargé comme brouillon pour réatterrir sur la page de coupon de pari
@@ -516,7 +533,6 @@ export const useBetStore = create<BetState>((set, get) => ({
 
         if (Array.isArray(events) && events.length > 0) {
           const isFinishedStatus = row.status === 'Payé' || row.status === 'Gagné' || row.status === 'Perdu';
-          const isPokerOnlyCoupon = events.every(isPokerEvent);
           const slip: BetSlip = {
             id: row.id,
             type: row.type || 'Combiné',
@@ -530,14 +546,17 @@ export const useBetStore = create<BetState>((set, get) => ({
             events,
             sellAmount: row.sellAmount,
             code: row.code,
-              // Un coupon recherché par code ouvre directement son interface
-              // rejouable pour Poker, sans repasser par une étape intermédiaire.
-            // Un code Poker recharge une option rejouable : on ne réaffiche
-            // pas la carte du match placé, mais le formulaire Poker compact.
-            isDraft: isPokerOnlyCoupon,
+            // Un coupon recherché par code est une copie à rejouer, pas le ticket
+            // source déjà placé. Créer un nouvel ID/code évite aussi d'effacer
+            // l'original lorsque l'utilisateur vide ensuite son brouillon.
+            isDraft: true,
             isLoadedByCode: true,
           };
-          set({ currentBetSlip: slip, activeTab: 'coupon', selectedHistoryId: null });
+          if (isCode) {
+            get().duplicateCoupon(slip);
+          } else {
+            set({ currentBetSlip: slip, activeTab: 'coupon', selectedHistoryId: null });
+          }
           return;
         }
       }
@@ -562,12 +581,9 @@ export const useBetStore = create<BetState>((set, get) => ({
         sellAmount: sharedSlip.sellAmount,
         code: sharedSlip.code,
       });
-      const isPokerOnlyCoupon = sharedSlip.events.length > 0 && sharedSlip.events.every(isPokerEvent);
-      set({
-        currentBetSlip: { ...sharedSlip, isDraft: isPokerOnlyCoupon, isLoadedByCode: true },
-        activeTab: 'coupon',
-        selectedHistoryId: null,
-      });
+      // Afficher le coupon partagé comme une nouvelle copie brouillon, à l'image
+      // de l'action « Dupliquer », sans remplacer ni marquer placé le coupon source.
+      get().duplicateCoupon(sharedSlip);
     } catch (err) {
       console.error('Erreur lors du chargement du coupon :', err);
       throw err;
@@ -578,6 +594,8 @@ export const useBetStore = create<BetState>((set, get) => ({
       deleteCouponById(id);
       set((state) => ({
         betHistory: state.betHistory.filter((item) => item.id !== id),
+        selectedHistoryId: state.selectedHistoryId === id ? null : state.selectedHistoryId,
+        currentBetSlip: state.currentBetSlip.id === id ? initialBetSlip : state.currentBetSlip,
       }));
     } catch (err) {
       console.error('Error deleting bet history item:', err);

@@ -28,7 +28,8 @@ export const ReplaceCouponModal: React.FC<ReplaceCouponModalProps> = ({
 
   const activeColor =
     theme === 'red_mega'
-      ? '#E60000' : theme === 'light_green'
+      ? '#E60000'
+      : theme === 'light_green'
       ? '#7CB342'
       : theme === 'green'
         ? '#008264'
