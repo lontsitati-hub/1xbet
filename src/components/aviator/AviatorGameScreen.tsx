@@ -236,7 +236,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
   const roundPhase = phase.kind === 'waiting' ? 'waiting' : phase.kind === 'flying' ? 'flying' : 'crashed';
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.container, Platform.OS === 'web' ? styles.webContainer : { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScrollView
         style={styles.screenScroll}
         contentContainerStyle={[styles.screenContent, { paddingBottom: 16 }]}
@@ -423,7 +423,8 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0B12' },
+  container: { flex: 1, minHeight: '100%', backgroundColor: '#0B0B12' },
+  webContainer: { paddingTop: 0, paddingBottom: 0 },
   screenScroll: { flex: 1 },
   screenContent: { flexGrow: 1 },
   compactToolbar: { height: 56 },

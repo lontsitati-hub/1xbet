@@ -399,7 +399,7 @@ export default function GameScreen() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: 'transparent' }}><SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
+    <View style={{ flex: 1, minHeight: '100%', backgroundColor: '#03150E' }}><SafeAreaView edges={Platform.OS === 'web' ? [] : undefined} style={{ flex: 1, minHeight: '100%', backgroundColor: '#03150E' }}>
       <ImageBackground
         source={GAME_ASSETS.jungleBg}
         // SafeAreaView already constrains the native viewport. A second fixed

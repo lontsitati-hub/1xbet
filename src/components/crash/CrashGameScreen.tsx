@@ -182,7 +182,7 @@ export default function CrashGameScreen() {
   }, [leaveToPopular, sendToGame]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screen, Platform.OS === 'web' ? styles.webScreen : { paddingTop: insets.top, paddingBottom: insets.bottom }] }>
       <CrashWebView
         ref={webViewRef}
         html={CRASH_GAME_HTML}
@@ -208,6 +208,7 @@ export default function CrashGameScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#080f23' },
+  webScreen: { paddingTop: 0, paddingBottom: 0, minHeight: '100%' },
   loadingOverlay: {
     position: 'absolute',
     left: 0,
