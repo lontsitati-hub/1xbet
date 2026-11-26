@@ -18,9 +18,18 @@ const tags = {
     '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
   appleCapable: '<meta name="apple-mobile-web-app-capable" content="yes">',
   appleTitle: '<meta name="apple-mobile-web-app-title" content="1xbet.cm">',
+  appleStatusBar: '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
   mobileCapable: '<meta name="mobile-web-app-capable" content="yes">',
+  viewport: '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
   themeColor: '<meta name="theme-color" content="#03346D">',
 };
+const viewportStyle = '<style id="onexbet-viewport-style">'
+  + 'html,body,#root{width:100%;min-width:100%;height:100%;min-height:100%;margin:0;padding:0;background:#101820;}'
+  + 'html{background:#101820;overscroll-behavior:none;}'
+  + 'body{overflow:hidden;background:#101820;}'
+  + '#root{display:flex;flex:1;}'
+  + '@supports (height:100dvh){html,body,#root{min-height:100dvh;}}'
+  + '</style>';
 const iconFontStyles = '<style id="onexbet-icon-fonts">'
   + '@font-face{font-family:"ionicons";src:url("/fonts/ionicons.ttf") format("truetype");font-display:block;}'
   + '@font-face{font-family:"FontAwesome";src:url("/fonts/fontawesome.ttf") format("truetype");font-display:block;}'
@@ -81,14 +90,26 @@ for (const file of htmlFiles) {
   if (!/name=["']apple-mobile-web-app-title["']/i.test(html)) {
     additions.push(tags.appleTitle);
   }
+  if (!/name=["']apple-mobile-web-app-status-bar-style["']/i.test(html)) {
+    additions.push(tags.appleStatusBar);
+  }
   if (!/name=["']mobile-web-app-capable["']/i.test(html)) {
     additions.push(tags.mobileCapable);
+  }
+  const viewportPattern = /<meta\s+name=["']viewport["'][^>]*>/i;
+  if (viewportPattern.test(html)) {
+    html = html.replace(viewportPattern, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
+  } else {
+    additions.push(tags.viewport);
   }
   if (!/name=["']theme-color["']/i.test(html)) {
     additions.push(tags.themeColor);
   }
   if (!html.includes('id="onexbet-icon-fonts"')) {
     additions.push(iconFontStyles);
+  }
+  if (!html.includes('id="onexbet-viewport-style"')) {
+    additions.push(viewportStyle);
   }
   if (additions.length > 0) {
     const headTag = /<head(?:\s[^>]*)?>/i;
