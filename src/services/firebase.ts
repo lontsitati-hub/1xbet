@@ -349,11 +349,14 @@ async function getActiveSessionId(): Promise<string> {
 }
 
 /**
- * Réserve une seule session active pour chaque compte.
- * Une déconnexion explicite libère la session ; un autre navigateur/appareil
- * ne peut pas prendre le relais automatiquement après un délai d'inactivité.
+ * Réserve une seule session active pour chaque compte utilisateur.
+ * Les administrateurs peuvent rester connectés sur plusieurs appareils.
+ * Une déconnexion explicite libère la session utilisateur ; un autre
+ * navigateur/appareil ne peut pas prendre le relais automatiquement après
+ * un délai d’inactivité.
  */
 export async function claimSingleUserDevice(uid: string, role?: string): Promise<void> {
+  if (String(role || '').trim().toLowerCase() === 'admin') return;
   const deviceId = await getInstallationId();
   const sessionId = await getActiveSessionId();
   const now = Date.now();
@@ -391,6 +394,7 @@ export async function claimSingleUserDevice(uid: string, role?: string): Promise
 
 /** Libère uniquement la session courante afin qu’un autre appareil puisse se connecter. */
 export async function releaseSingleUserSession(uid: string, role?: string): Promise<void> {
+  if (String(role || '').trim().toLowerCase() === 'admin') return;
   const deviceId = await getInstallationId();
   const sessionId = await getActiveSessionId();
   const bindingRef = doc(db, 'users', uid, DEVICE_LOCK_COLLECTION, DEVICE_LOCK_DOCUMENT);
