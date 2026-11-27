@@ -44,14 +44,20 @@ export const getCombinedCashoutState = (slip: BetSlip, nowMs = Date.now()): Comb
   const validOdds = Number.isFinite(odds) && odds > 0 ? odds : 0;
   const maximumAmount = Math.max(0, Number((stake * validOdds).toFixed(2)));
   const storedAmount = Number(slip.sellAmount);
-  const defaultBase = stake * 0.75;
-  const baseAmount = Math.min(maximumAmount, Math.max(0, Number.isFinite(storedAmount) && storedAmount > 0 ? storedAmount : defaultBase));
+  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
+  const defaultBase = Math.min(maximumAmount, Math.max(0, stake * 0.75));
+  // Sans personnalisation, l’offre affichée reste toujours strictement
+  // inférieure à la mise. Une valeur saisie par l’utilisateur peut, elle,
+  // évoluer jusqu’au plafond légal du coupon (mise × cote).
+  const automaticMaximum = stake > 0 ? Math.min(maximumAmount, Math.max(0.01, stake - 0.01)) : 0;
+  const offerMaximum = hasCustomAmount ? maximumAmount : automaticMaximum;
+  const baseAmount = Math.min(offerMaximum, Math.max(0, hasCustomAmount ? storedAmount : defaultBase));
   const events = slip.events ?? [];
 
   // Un simple football classique conserve toujours le montant configuré :
   // il ne progresse pas automatiquement pendant le match.
   if (slip.type === 'Simple' && events.length === 1 && !isSpecialEvent(events[0])) {
-    return { isLive: false, hasSpecialLive: false, cashoutClosed: false, canSell: maximumAmount > 0, sellAmount: baseAmount, maximumAmount, confidence: 0 };
+    return { isLive: false, hasSpecialLive: false, cashoutClosed: false, canSell: offerMaximum > 0, sellAmount: baseAmount, maximumAmount, confidence: 0 };
   }
 
   const evaluations = events.map((event) => {
@@ -88,12 +94,12 @@ export const getCombinedCashoutState = (slip: BetSlip, nowMs = Date.now()): Comb
 
   const live = evaluations.some((evaluation) => evaluation.live);
   if (evaluations.length === 0) {
-    return { isLive: false, hasSpecialLive: false, cashoutClosed: false, canSell: maximumAmount > 0, sellAmount: baseAmount, maximumAmount, confidence: 0 };
+    return { isLive: false, hasSpecialLive: false, cashoutClosed: false, canSell: offerMaximum > 0, sellAmount: baseAmount, maximumAmount, confidence: 0 };
   }
 
   const confidence = Math.pow(evaluations.reduce((product, evaluation) => product * clamp01(evaluation.confidence), 1), 1 / evaluations.length);
   const smoothConfidence = confidence * confidence;
-  const progressiveAmount = baseAmount + (maximumAmount - baseAmount) * smoothConfidence * 0.92;
+  const progressiveAmount = baseAmount + (offerMaximum - baseAmount) * smoothConfidence * 0.92;
   const hasSpecialLive = evaluations.some((evaluation) => evaluation.specialLive);
   const cashoutClosed = evaluations.some((evaluation) => evaluation.closing);
 
@@ -101,8 +107,8 @@ export const getCombinedCashoutState = (slip: BetSlip, nowMs = Date.now()): Comb
     isLive: live,
     hasSpecialLive,
     cashoutClosed,
-    canSell: !cashoutClosed && maximumAmount > 0,
-    sellAmount: cashoutClosed ? 0 : Math.min(maximumAmount, Math.max(0, Number(progressiveAmount.toFixed(2)))),
+    canSell: !cashoutClosed && offerMaximum > 0,
+    sellAmount: cashoutClosed ? 0 : Math.min(offerMaximum, Math.max(0, Number(progressiveAmount.toFixed(2)))),
     maximumAmount,
     confidence,
   };

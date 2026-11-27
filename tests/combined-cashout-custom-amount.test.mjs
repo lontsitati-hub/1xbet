@@ -33,6 +33,11 @@ const slip = (overrides = {}) => ({
   ...overrides,
 });
 
+test('le montant automatique proposé reste inférieur à la mise', () => {
+  const state = getCombinedCashoutState(slip({ type: 'Simple', sellAmount: 0 }));
+  assert.ok(state.sellAmount < slip().stake);
+  assert.ok(state.sellAmount >= 1);
+});
 test('un montant personnalisé est conservé avant le début du match', () => {
   const state = getCombinedCashoutState(slip({ type: 'Simple', sellAmount: 1250 }));
   assert.equal(state.sellAmount, 1250);

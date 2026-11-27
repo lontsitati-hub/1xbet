@@ -20,12 +20,25 @@ export default function EditSellAmountScreen() {
     ? (betHistory.find(item => item.id === targetId) || (currentBetSlip.id === targetId ? currentBetSlip : null))
     : currentBetSlip;
 
-  const initialAmount = activeCoupon?.sellAmount ?? 470;
+  const maximumAmount = activeCoupon
+    ? Math.max(0, Number((Number(activeCoupon.stake || 0) * Number(activeCoupon.totalOdds || 0)).toFixed(2)))
+    : 0;
+  const initialAmount = activeCoupon?.sellAmount ?? Math.min(470, maximumAmount || 470);
   const [amountText, setAmountText] = useState(String(initialAmount));
+  const [validationError, setValidationError] = useState('');
 
   const handleSave = () => {
     const val = parseFloat(amountText.replace(',', '.'));
-    if (!isNaN(val) && val >= 0) {
+    if (!Number.isFinite(val) || val < 1) {
+      setValidationError('Saisissez un montant d’au moins 1 ₣.');
+      return;
+    }
+    if (maximumAmount > 0 && val > maximumAmount) {
+      setValidationError(`Le montant ne peut pas dépasser ${maximumAmount} ₣.`);
+      return;
+    }
+    setValidationError('');
+    if (Number.isFinite(val) && val >= 1) {
       if (targetId) {
         updateCouponSellAmount(targetId, val);
       } else {
@@ -67,15 +80,16 @@ export default function EditSellAmountScreen() {
           <TextInput
             style={[styles.input, { backgroundColor: bg.appBg, borderColor: bg.divider, color: bg.textPrimary }]}
             value={amountText}
-            onChangeText={setAmountText}
+            onChangeText={(value) => { setAmountText(value); setValidationError(''); }}
             keyboardType="decimal-pad"
             placeholder="Ex: 470"
             placeholderTextColor={bg.textSecondary}
             autoFocus
           />
           <Text style={[styles.description, { color: bg.textSecondary }]}>
-            Ce montant sera affiché sur le bouton bleu "Vendre pour ... ₣" dans les détails du coupon.
+            Choisissez librement un montant de 1 ₣ jusqu’à {maximumAmount > 0 ? `${maximumAmount} ₣` : 'la limite du coupon'}.
           </Text>
+          {validationError ? <Text style={styles.validationError}>{validationError}</Text> : null}
 
           <TouchableOpacity style={[styles.saveBtn, { backgroundColor: activeColor }]} onPress={handleSave} activeOpacity={0.85}>
             <Text style={styles.saveBtnText}>Valider et Enregistrer</Text>
@@ -158,6 +172,13 @@ const styles = StyleSheet.create({
     height: 48,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  validationError: {
+    color: '#E12D34',
+    fontSize: 12.5,
+    fontWeight: '600',
+    marginTop: -12,
+    marginBottom: 16,
   },
   saveBtnText: {
     color: '#FFF',
