@@ -4,7 +4,7 @@ import { CircularFlag } from '@/components/CircularFlag';
 import { EventCard } from '@/components/EventCard';
 import { TicketSeparator } from '@/components/TicketSeparator';
 import { FooterButton } from '@/components/FooterButton';
-import { COLORS, getBackgroundPalette } from '@/constants/theme';
+import { COLORS, getBackgroundPalette, getCouponTextPalette } from '@/constants/theme';
 import { useBetStore } from '@/store/useBetStore';
 import { BetStatus } from '@/types/bet';
 import { useRouter } from 'expo-router';
@@ -197,6 +197,7 @@ export default function BetDetailsTab() {
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const couponText = getCouponTextPalette(backgroundMode, bg);
 
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#6898D6';
   const activeBgColor = backgroundMode === 'navy' ? '#3A4F6A' : (theme === 'red_mega' ? '#FFF5F5' : theme === 'light_green' ? '#F2F9E6' : theme === 'green' ? '#E6F2EF' : theme === 'royal_blue' ? '#E8EAFA' : theme === 'gold' ? '#FEF8EC' : '#EBF3FC');
@@ -431,11 +432,11 @@ export default function BetDetailsTab() {
         <TouchableOpacity style={[styles.modalOverlay, { backgroundColor: backgroundMode === 'light' ? 'rgba(31, 45, 57, 0.42)' : 'rgba(0, 0, 0, 0.58)' }]} activeOpacity={1} onPress={() => setIsCouponActionsOpen(false)}>
           <View style={[styles.couponActionsSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
             <View style={[styles.couponActionsHandle, { backgroundColor: bg.divider }]} />
-            <Text style={[styles.couponActionsTitle, { color: bg.textPrimary }]}>Choisissez une action</Text>
+            <Text style={[styles.couponActionsTitle, { color: couponText.primary }]}>Choisissez une action</Text>
             {actions.map(([icon, label, action], index) => (
               <TouchableOpacity key={label} accessibilityRole="button" style={[styles.couponActionRow, index === actions.length - 1 && styles.couponActionRowLast, { borderBottomColor: bg.divider }]} onPress={action} activeOpacity={0.7}>
                 <Image source={actionIconSources[icon]} style={styles.couponActionIcon} resizeMode="contain" accessibilityLabel={label} />
-                <Text style={[styles.couponActionText, { color: bg.textPrimary }]}>{label}</Text>
+                <Text style={[styles.couponActionText, { color: couponText.primary }]}>{label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -545,17 +546,17 @@ export default function BetDetailsTab() {
             <View style={[styles.headerSafeArea, { paddingTop: insets.top || 44, backgroundColor: bg.headerBg }]}>
               <View style={[styles.headerContent, { borderBottomWidth: 1, borderBottomColor: bg.divider }]}>
                 <TouchableOpacity onPress={clearSlip} style={styles.backButton}>
-                  <Ionicons name="chevron-back" size={24} color={bg.textPrimary} />
+                  <Ionicons name="chevron-back" size={24} color={couponText.primary} />
                 </TouchableOpacity>
 
-                <Text style={[styles.headerTitle, { color: bg.textPrimary }]}>Détails du pari</Text>
+                <Text style={[styles.headerTitle, { color: couponText.primary }]}>Détails du pari</Text>
 
                 <View style={styles.headerRight}>
                   <TouchableOpacity style={styles.headerIconBtn}>
-                    <Ionicons name="notifications-outline" size={22} color={bg.textPrimary} />
+                    <Ionicons name="notifications-outline" size={22} color={couponText.primary} />
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.headerIconBtn} onPress={openCouponActions} activeOpacity={0.7}>
-                    <Ionicons name="ellipsis-horizontal" size={22} color={bg.textPrimary} />
+                    <Ionicons name="ellipsis-horizontal" size={22} color={couponText.primary} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -626,8 +627,8 @@ export default function BetDetailsTab() {
           <View style={[styles.headerContent, { borderBottomWidth: 1, borderBottomColor: bg.divider }]}>
             <View style={{ width: 44 }} />
             <TouchableOpacity style={styles.headerTitleRow} activeOpacity={0.7}>
-              <Text style={[styles.headerTitle, { color: bg.textPrimary }]}>{(currentBetSlip.events?.length || currentBetSlip.eventCount || 0) === 1 ? 'Simple' : 'Combiné'}</Text>
-              <Ionicons name="chevron-down" size={14} color={bg.textPrimary} style={{ marginLeft: 4 }} />
+              <Text style={[styles.headerTitle, { color: couponText.primary }]}>{(currentBetSlip.events?.length || currentBetSlip.eventCount || 0) === 1 ? 'Simple' : 'Combiné'}</Text>
+              <Ionicons name="chevron-down" size={14} color={couponText.primary} style={{ marginLeft: 4 }} />
             </TouchableOpacity>
 
             <View style={styles.headerRight}>
@@ -641,7 +642,7 @@ export default function BetDetailsTab() {
                 <Image source={require('../../../assets/images/custom-icons/delete.png')} style={{ width: 22, height: 22, tintColor: activeColor }} resizeMode="contain" />
               </TouchableOpacity>
               <TouchableOpacity style={styles.headerIconBtn} onPress={openCouponActions} activeOpacity={0.7}>
-                <Ionicons name="ellipsis-horizontal" size={21} color={bg.textPrimary} />
+                <Ionicons name="ellipsis-horizontal" size={21} color={couponText.primary} />
               </TouchableOpacity>
             </View>
           </View>
@@ -699,10 +700,10 @@ export default function BetDetailsTab() {
                       <>
                         <View style={styles.fifaDraftHeader}>
                           <View style={styles.fifaDraftTournamentBlock}>
-                            <Text style={[styles.fifaDraftTournament, { color: bg.textPrimary }]} numberOfLines={1}>
+                            <Text style={[styles.fifaDraftTournament, { color: couponText.primary }]} numberOfLines={1}>
                               {event.tournament}
                             </Text>
-                            <Text style={[styles.fifaDraftDate, { color: bg.textSecondary }]}>
+                            <Text style={[styles.fifaDraftDate, { color: couponText.secondary }]}>
                               {formatFrenchDate(event.date)}
                             </Text>
                             {showEventLive && (
@@ -719,38 +720,38 @@ export default function BetDetailsTab() {
 
                         <View style={styles.fifaDraftTeamsRow}>
                           <View style={styles.fifaDraftTeamLeft}>
-                            <Text style={[styles.fifaDraftTeamName, { color: bg.textPrimary }]} numberOfLines={2}>{event.team1}</Text>
+                            <Text style={[styles.fifaDraftTeamName, { color: couponText.primary }]} numberOfLines={2}>{event.team1}</Text>
                             <CircularFlag countryCode={event.team1CountryCode} size={38} teamName={event.team1} />
                           </View>
                           <View style={styles.fifaDraftVs}>
                             {draftCanRevealResult && event.score ? (
-                              <Text style={[styles.fifaDraftVsText, { color: bg.textPrimary, fontWeight: '800' }]}>
+                              <Text style={[styles.fifaDraftVsText, { color: couponText.primary, fontWeight: '800' }]}>
                                 {event.score.replace(/\s*-\s*/g, ' : ').trim()}
                               </Text>
                             ) : (
-                              <Text style={[styles.fifaDraftVsText, { color: bg.textPrimary }]}>VS</Text>
+                              <Text style={[styles.fifaDraftVsText, { color: couponText.primary }]}>VS</Text>
                             )}
                           </View>
                           <View style={styles.fifaDraftTeamRight}>
                             <CircularFlag countryCode={event.team2CountryCode} size={38} teamName={event.team2} />
-                            <Text style={[styles.fifaDraftTeamName, { color: bg.textPrimary }]} numberOfLines={2}>{event.team2}</Text>
+                            <Text style={[styles.fifaDraftTeamName, { color: couponText.primary }]} numberOfLines={2}>{event.team2}</Text>
                           </View>
                         </View>
 
                         <View style={styles.fifaDraftBetRow}>
-                          <Text style={[styles.fifaDraftBetText, { color: bg.textPrimary }]} numberOfLines={1}>
+                          <Text style={[styles.fifaDraftBetText, { color: couponText.primary }]} numberOfLines={1}>
                             {displayedDraftBetType}
                           </Text>
-                          <Text style={[styles.fifaDraftOdd, { color: bg.textPrimary }]}>{formatOdd(event.odd)}</Text>
+                          <Text style={[styles.fifaDraftOdd, { color: couponText.primary }]}>{formatOdd(event.odd)}</Text>
                         </View>
                         <View style={styles.fifaDraftStatusRow}>
-                          <Text style={[styles.fifaDraftStatusLabel, { color: bg.textSecondary }]}>Statut :</Text>
+                          <Text style={[styles.fifaDraftStatusLabel, { color: couponText.secondary }]}>Statut :</Text>
                           <Text style={[styles.fifaDraftStatusValue, { color: activeColor }]}>{event.status || 'Accepté'}</Text>
                         </View>
                         {showEventLive && !isMortalEvent && (
                           <View style={styles.loadedLiveTimeRow}>
-                            <Text style={[styles.loadedLiveTimeLabel, { color: bg.textSecondary }]}>EN DIRECT</Text>
-                            <Text style={[styles.loadedLiveTimeValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}>
+                            <Text style={[styles.loadedLiveTimeLabel, { color: couponText.secondary }]}>EN DIRECT</Text>
+                            <Text style={[styles.loadedLiveTimeValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : couponText.primary }]}>
                               temps écoulé : {eventLiveTime}
                             </Text>
                           </View>
@@ -759,7 +760,7 @@ export default function BetDetailsTab() {
                     ) : (
                       <>
                         <View style={[styles.eventCardHeader, { marginBottom: 8 }]}>
-                          <Text style={{ fontSize: 13.5, color: bg.textSecondary, fontWeight: '500' }}>
+                          <Text style={{ fontSize: 13.5, color: couponText.secondary, fontWeight: '500' }}>
                             {formatFrenchDate(event.date)}
                           </Text>
                           {showEventLive && isScheduledGame && (
@@ -779,12 +780,12 @@ export default function BetDetailsTab() {
                               style={styles.pokerDraftIcon}
                               resizeMode="contain"
                             />
-                            <Text style={[styles.pokerDraftTitle, { color: bg.textPrimary }]}>POKER</Text>
+                            <Text style={[styles.pokerDraftTitle, { color: couponText.primary }]}>POKER</Text>
                           </View>
                         ) : (
                           <View style={styles.teamsRow}>
                             <View style={styles.teamContainerLeft}>
-                              <Text style={[styles.teamNameTextLeft, { color: bg.textPrimary }]} numberOfLines={2}>{event.team1}</Text>
+                              <Text style={[styles.teamNameTextLeft, { color: couponText.primary }]} numberOfLines={2}>{event.team1}</Text>
                               <View style={styles.flagContainerLeft}>
                                 {isMortalEvent && getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)
                                   ? <Image source={getMortalFighterImage(event.team1Logo || event.team1CountryCode, event.team1)} style={styles.mortalDraftLogo} resizeMode="cover" />
@@ -795,11 +796,11 @@ export default function BetDetailsTab() {
                             </View>
                             <View style={styles.vsContainer}>
                               {draftCanRevealResult && event.score ? (
-                                <Text style={[styles.vsText, { color: bg.textPrimary, fontWeight: '800' }]}>
+                                <Text style={[styles.vsText, { color: couponText.primary, fontWeight: '800' }]}>
                                   {event.score.replace(/\s*-\s*/g, ' : ').trim()}
                                 </Text>
                               ) : (
-                                <Text style={[styles.vsText, { color: bg.textPrimary }]}>VS</Text>
+                                <Text style={[styles.vsText, { color: couponText.primary }]}>VS</Text>
                               )}
                             </View>
                             <View style={styles.teamContainerRight}>
@@ -810,20 +811,20 @@ export default function BetDetailsTab() {
                                     ? <Image source={{ uri: event.team2Logo }} style={{ width: 38, height: 38 }} resizeMode="contain" />
                                     : <CircularFlag countryCode={event.team2CountryCode} size={36} teamName={event.team2} />}
                               </View>
-                              <Text style={[styles.teamNameTextRight, { color: bg.textPrimary }]} numberOfLines={2}>{event.team2}</Text>
+                              <Text style={[styles.teamNameTextRight, { color: couponText.primary }]} numberOfLines={2}>{event.team2}</Text>
                             </View>
                           </View>
                         )}
                         <View style={[styles.betBanner, { backgroundColor: bg.inputBg }]}>
-                          <Text style={[styles.betBannerText, { color: bg.textSecondary }]} numberOfLines={1}>
+                          <Text style={[styles.betBannerText, { color: couponText.secondary }]} numberOfLines={1}>
                             {displayedDraftBetType}
                           </Text>
-                          <Text style={[styles.betBannerOdd, { color: bg.textPrimary }]}>{formatOdd(event.odd)}</Text>
+                          <Text style={[styles.betBannerOdd, { color: couponText.primary }]}>{formatOdd(event.odd)}</Text>
                         </View>
                         {showEventLive && !isMortalEvent && (
                           <View style={styles.loadedLiveTimeRow}>
-                            <Text style={[styles.loadedLiveTimeLabel, { color: bg.textSecondary }]}>EN DIRECT</Text>
-                            <Text style={[styles.loadedLiveTimeValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}>
+                            <Text style={[styles.loadedLiveTimeLabel, { color: couponText.secondary }]}>EN DIRECT</Text>
+                            <Text style={[styles.loadedLiveTimeValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : couponText.primary }]}>
                               temps écoulé : {eventLiveTime}
                             </Text>
                           </View>
@@ -867,16 +868,16 @@ export default function BetDetailsTab() {
           <View style={styles.compactMainRow}>
             <View style={styles.compactOddsCol}>
               <View style={styles.compactCountRow}>
-                <Ionicons name="ticket" size={16} color={bg.textPrimary} style={{ marginRight: 4 }} />
-                <Text style={[styles.compactCountText, { color: bg.textPrimary }]}>{currentBetSlip.events.length}</Text>
+                <Ionicons name="ticket" size={16} color={couponText.primary} style={{ marginRight: 4 }} />
+                <Text style={[styles.compactCountText, { color: couponText.primary }]}>{currentBetSlip.events.length}</Text>
               </View>
-              <Text style={[styles.compactOddsText, { color: bg.textPrimary }]}>
+              <Text style={[styles.compactOddsText, { color: couponText.primary }]}>
                 Cote : <Text style={{ fontWeight: '800' }}>{formatOdd(totalOddsValue)}</Text>
               </Text>
-              <Text style={[styles.compactSubtext, { color: bg.textSecondary }]}>Si la cote change me demander de confirmer</Text>
+              <Text style={[styles.compactSubtext, { color: couponText.secondary }]}>Si la cote change me demander de confirmer</Text>
             </View>
             <TouchableOpacity style={[styles.compactSettingsBtn, { backgroundColor: bg.appBg, borderColor: bg.divider }]}>
-              <Ionicons name="settings-outline" size={20} color={bg.textPrimary} />
+              <Ionicons name="settings-outline" size={20} color={couponText.primary} />
             </TouchableOpacity>
           </View>
 
@@ -909,10 +910,10 @@ export default function BetDetailsTab() {
                   <Text style={styles.sheetTabActiveText}>Mise</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.sheetTabInactive}>
-                  <Text style={[styles.sheetTabInactiveText, { color: bg.textSecondary }]}>Code promo</Text>
+                  <Text style={[styles.sheetTabInactiveText, { color: couponText.secondary }]}>Code promo</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.sheetTabInactive}>
-                  <Text style={[styles.sheetTabInactiveText, { color: bg.textSecondary }]}>Cote de référence</Text>
+                  <Text style={[styles.sheetTabInactiveText, { color: couponText.secondary }]}>Cote de référence</Text>
                 </TouchableOpacity>
               </View>
 
@@ -922,25 +923,25 @@ export default function BetDetailsTab() {
                   <View style={styles.plusGreenCircle}>
                     <Ionicons name="add" size={14} color="#FFF" />
                   </View>
-                  <Text style={[styles.balanceValueText, { color: bg.textPrimary }]}>{formatCurrency(balance)} ₣</Text>
-                  <Ionicons name="chevron-down" size={14} color={bg.textSecondary} style={{ marginLeft: 4 }} />
+                  <Text style={[styles.balanceValueText, { color: couponText.primary }]}>{formatCurrency(balance)} ₣</Text>
+                  <Ionicons name="chevron-down" size={14} color={couponText.secondary} style={{ marginLeft: 4 }} />
                 </View>
 
                 <View style={styles.advancebetRight}>
-                  <Text style={[styles.advancebetText, { color: bg.textPrimary }]}>Advancebet</Text>
-                  <Ionicons name="refresh" size={14} color={bg.textSecondary} style={{ marginLeft: 4 }} />
+                  <Text style={[styles.advancebetText, { color: couponText.primary }]}>Advancebet</Text>
+                  <Ionicons name="refresh" size={14} color={couponText.secondary} style={{ marginLeft: 4 }} />
                 </View>
               </View>
 
               {/* Stake input with + / - buttons */}
               <View style={[styles.stakeInputsContainer, { backgroundColor: bg.inputBg, borderColor: bg.divider }]}>
                 <TouchableOpacity onPress={() => handleIncrementStake(-100)} style={[styles.stakeAdjustBtn, { backgroundColor: bg.cardBg, borderColor: bg.divider }]}>
-                  <Ionicons name="remove" size={18} color={bg.textPrimary} />
+                  <Ionicons name="remove" size={18} color={couponText.primary} />
                 </TouchableOpacity>
                 <View style={styles.stakeInputWrapper}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
                     <TextInput
-                      style={[styles.stakeTextInput, { width: Math.max(30, betAmountText.length * 9.5), color: bg.textPrimary }]}
+                      style={[styles.stakeTextInput, { width: Math.max(30, betAmountText.length * 9.5), color: couponText.primary }]}
                       value={betAmountText}
                       onChangeText={(text) => {
                         setBetAmountText(text);
@@ -953,18 +954,18 @@ export default function BetDetailsTab() {
                       }}
                       keyboardType="numeric"
                     />
-                    <Text style={[styles.currencySuffix, { color: bg.textPrimary }]}>₣</Text>
+                    <Text style={[styles.currencySuffix, { color: couponText.primary }]}>₣</Text>
                   </View>
-                  <Text style={[styles.limitsText, { color: bg.textMuted, marginBottom: 0, marginTop: 1 }]}>90 ₣ - 2240000 ₣</Text>
+                  <Text style={[styles.limitsText, { color: couponText.muted, marginBottom: 0, marginTop: 1 }]}>90 ₣ - 2240000 ₣</Text>
                 </View>
                 <TouchableOpacity onPress={() => handleIncrementStake(100)} style={[styles.stakeAdjustBtn, { backgroundColor: bg.cardBg, borderColor: bg.divider }]}>
-                  <Ionicons name="add" size={18} color={bg.textPrimary} />
+                  <Ionicons name="add" size={18} color={couponText.primary} />
                 </TouchableOpacity>
               </View>
 
               {/* Potential gains */}
               <View style={styles.gainsContainer}>
-                <Text style={[styles.gainsLabel, { color: bg.textSecondary }]}>Gains potentiels: </Text>
+                <Text style={[styles.gainsLabel, { color: couponText.secondary }]}>Gains potentiels: </Text>
                 <Text style={styles.gainsValue}>{formatCurrency(potentialGainValue)} ₣</Text>
               </View>
 
@@ -997,7 +998,7 @@ export default function BetDetailsTab() {
                   <Text style={styles.quickStakeText}>2500 ₣</Text>
                 </TouchableOpacity>
               </View>
-              <Text style={[styles.quickStakesSub, { color: bg.textMuted }]}>Placez un pari instantanément en cliquant sur un montant</Text>
+              <Text style={[styles.quickStakesSub, { color: couponText.muted }]}>Placez un pari instantanément en cliquant sur un montant</Text>
             </View>
           </Animated.View>
         </Animated.View>
@@ -1024,7 +1025,7 @@ export default function BetDetailsTab() {
                 {/* Header row */}
                 <View style={styles.successHeaderRow}>
                   <View style={styles.successHeaderLeft}>
-                    <Ionicons name="ticket" size={16} color="#082A4D" style={{ marginRight: 6 }} />
+                    <Ionicons name="ticket" size={16} color="#355B76" style={{ marginRight: 6 }} />
                     <Text style={styles.successHeaderLabel}>{(currentBetSlip.events?.length || currentBetSlip.eventCount || 0) === 1 ? 'SIMPLE' : 'COMBINÉ'}</Text>
                   </View>
                   <Text style={styles.successHeaderId}>N° {successBetId}</Text>
@@ -1090,7 +1091,7 @@ export default function BetDetailsTab() {
       <StatusBar barStyle={bg.statusBarStyle} backgroundColor="transparent" translucent={true} />
 
       <View style={[styles.emptyHeader, { backgroundColor: '#FFFFFF', borderBottomColor: bg.divider }]}>
-        <Text style={[styles.emptyHeaderTitle, { color: bg.textPrimary }]}>Coupon</Text>
+        <Text style={[styles.emptyHeaderTitle, { color: couponText.primary }]}>Coupon</Text>
       </View>
 
       <ScrollView
@@ -1106,8 +1107,8 @@ export default function BetDetailsTab() {
         }
       >
         <View style={styles.emptyTextWrapper}>
-          <Text style={[styles.emptyTitle, { color: bg.textPrimary }]}>Votre coupon de pari est vide</Text>
-          <Text style={[styles.emptySubtitle, { color: bg.textSecondary }]}>
+          <Text style={[styles.emptyTitle, { color: couponText.primary }]}>Votre coupon de pari est vide</Text>
+          <Text style={[styles.emptySubtitle, { color: couponText.secondary }]}>
             Ajoutez un événement au coupon de pari ou sélectionnez l'une des options
           </Text>
         </View>
@@ -1122,8 +1123,8 @@ export default function BetDetailsTab() {
               )}
             </View>
             <View style={styles.textContainer}>
-              <Text style={[styles.optionTitle, { color: bg.textPrimary }]}>{opt.title}</Text>
-              <Text style={[styles.optionSubtitle, { color: bg.textSecondary }]}>{opt.subtitle}</Text>
+              <Text style={[styles.optionTitle, { color: couponText.primary }]}>{opt.title}</Text>
+              <Text style={[styles.optionSubtitle, { color: couponText.secondary }]}>{opt.subtitle}</Text>
             </View>
           </TouchableOpacity>
         ))}
@@ -1149,17 +1150,17 @@ export default function BetDetailsTab() {
             <View style={[styles.bottomSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
               <View style={[styles.dragHandle, { backgroundColor: bg.divider }]} />
 
-              <Text style={[styles.modalTitle, { color: bg.textPrimary }]}>Charger le coupon de pari</Text>
+              <Text style={[styles.modalTitle, { color: couponText.primary }]}>Charger le coupon de pari</Text>
 
               <View style={styles.inputSection}>
-                <Text style={[styles.inputLabel, { color: bg.textSecondary }]}>Saisissez le code du coupon de pari</Text>
+                <Text style={[styles.inputLabel, { color: couponText.secondary }]}>Saisissez le code du coupon de pari</Text>
                 <TextInput
-                  style={[styles.underlinedInput, { borderBottomColor: activeColor, color: bg.textPrimary }]}
+                  style={[styles.underlinedInput, { borderBottomColor: activeColor, color: couponText.primary }]}
                   value={couponCodeInput}
                   onChangeText={(value) => { setCouponCodeInput(value); setCouponLoadError(''); }}
                   autoFocus={true}
                   placeholder=""
-                  placeholderTextColor={bg.textSecondary}
+                  placeholderTextColor={couponText.secondary}
                 />
               </View>
               {couponLoadError ? <Text accessibilityRole="alert" style={{ color: COLORS.dangerRed, marginTop: 8, fontSize: 12, fontWeight: '600' }}>{couponLoadError}</Text> : null}
@@ -1218,7 +1219,7 @@ const styles = StyleSheet.create({
   emptyHeaderTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#082A4D',
+    color: '#355B76',
   },
   emptyContainer: {
     flex: 1,
@@ -1236,7 +1237,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     marginBottom: 10,
   },
   emptySubtitle: {
@@ -1272,7 +1273,7 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
   },
   optionSubtitle: {
     fontSize: 15,
@@ -1308,7 +1309,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
   },
   headerRight: {
     flexDirection: 'row',
@@ -1531,7 +1532,7 @@ const styles = StyleSheet.create({
   },
   tournamentText: {
     fontSize: 13.5,
-    color: '#082A4D',
+    color: '#355B76',
     fontWeight: '700',
     fontFamily: 'System',
   },
@@ -1542,7 +1543,7 @@ const styles = StyleSheet.create({
   },
   eventDateText: {
     fontSize: 11.5,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
     fontFamily: 'System',
     marginRight: 6,
@@ -1603,7 +1604,7 @@ const styles = StyleSheet.create({
   teamNameTextLeft: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -1614,7 +1615,7 @@ const styles = StyleSheet.create({
   teamNameTextRight: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -1644,7 +1645,7 @@ const styles = StyleSheet.create({
   vsText: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
   },
   matchDetailDivider: {
     height: 1,
@@ -1664,13 +1665,13 @@ const styles = StyleSheet.create({
   betBannerText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#5C748C',
+    color: '#879EAD',
     flex: 1,
   },
   betBannerOdd: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
   },
 
   // Modal 1 Bottom Sheet (Image 1 style)
@@ -1703,7 +1704,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -1712,7 +1713,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 12,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
     marginBottom: 8,
   },
@@ -1721,7 +1722,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#2F7FCF',
     paddingVertical: 6,
     fontSize: 16,
-    color: '#082A4D',
+    color: '#355B76',
     fontWeight: '600',
   },
   downloadBtn: {
@@ -1802,16 +1803,16 @@ const styles = StyleSheet.create({
   compactCountText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
   },
   compactOddsText: {
     fontSize: 13,
-    color: '#082A4D',
+    color: '#355B76',
     marginBottom: 1,
   },
   compactSubtext: {
     fontSize: 11,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
   },
   compactSettingsBtn: {
@@ -1876,7 +1877,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheetTabInactiveText: {
-    color: '#63809C',
+    color: '#7892A4',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1902,7 +1903,7 @@ const styles = StyleSheet.create({
   balanceValueText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
   },
   advancebetRight: {
     flexDirection: 'row',
@@ -1910,7 +1911,7 @@ const styles = StyleSheet.create({
   },
   advancebetText: {
     fontSize: 12.5,
-    color: '#082A4D',
+    color: '#355B76',
     fontWeight: '700',
   },
   stakeInputsContainer: {
@@ -1944,7 +1945,7 @@ const styles = StyleSheet.create({
   stakeTextInput: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     textAlign: 'center',
     paddingVertical: 4,
     paddingHorizontal: 0,
@@ -1952,12 +1953,12 @@ const styles = StyleSheet.create({
   currencySuffix: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     marginLeft: 4,
   },
   limitsText: {
     fontSize: 11,
-    color: '#63809C',
+    color: '#7892A4',
     textAlign: 'center',
     fontWeight: '600',
     marginBottom: 10,
@@ -1970,7 +1971,7 @@ const styles = StyleSheet.create({
   },
   gainsLabel: {
     fontSize: 12,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
   },
   gainsValue: {
@@ -2000,7 +2001,7 @@ const styles = StyleSheet.create({
   },
   quickStakesSub: {
     fontSize: 11,
-    color: '#63809C',
+    color: '#7892A4',
     textAlign: 'center',
     fontWeight: '600',
   },
@@ -2027,7 +2028,7 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     textAlign: 'center',
     marginBottom: 18,
   },
@@ -2054,12 +2055,12 @@ const styles = StyleSheet.create({
   successHeaderLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#63809C',
+    color: '#7892A4',
   },
   successHeaderId: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
   },
   successDetailDataRow: {
     flexDirection: 'row',
@@ -2072,13 +2073,13 @@ const styles = StyleSheet.create({
   },
   successRowLabel: {
     fontSize: 12.5,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
   },
   successRowValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
   },
   successActionsRow: {
     flexDirection: 'row',

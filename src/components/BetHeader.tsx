@@ -8,7 +8,7 @@
 import React from 'react';
 import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, getBackgroundPalette } from '../constants/theme';
+import { COLORS, getBackgroundPalette, getCouponTextPalette } from '../constants/theme';
 import { BetSlip } from '../types/bet';
 import { useBetStore } from '../store/useBetStore';
 import { formatTicketNumberForDisplay } from '../services/couponCode';
@@ -85,6 +85,7 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const couponText = getCouponTextPalette(backgroundMode, bg);
   const activeColor =
     theme === 'red_mega'
       ? '#E60000'
@@ -143,7 +144,7 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
         <View style={styles.headerInfo}>
         {/* Ligne 1 : date et badge de direct, exactement comme sur la maquette */}
         <View style={styles.dateRow}>
-          <Text style={[styles.dateText, { color: bg.textSecondary }]}>{formatCardDate(betSlip.date)}</Text>
+          <Text style={[styles.dateText, { color: couponText.secondary }]}>{formatCardDate(betSlip.date)}</Text>
           {hasLiveEvent && (
             <View style={[styles.liveBadge, { backgroundColor: '#FF3838' }]}>
               <View style={styles.liveDot} />
@@ -154,10 +155,10 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
 
         {/* Type et numéro sur une seule ligne, comme la référence */}
         <View style={styles.titleBlock}>
-          <Text style={[styles.titleText, { color: bg.textPrimary }]}>
+          <Text style={[styles.titleText, { color: couponText.primary }]}>
             {couponEventCount === 1 ? 'Simple' : 'Combiné'}
           </Text>
-          <Text style={[styles.idText, { color: bg.textPrimary }]}>№ {formatTicketNumberForDisplay(betSlip.id)}</Text>
+          <Text style={[styles.idText, { color: couponText.primary }]}>№ {formatTicketNumberForDisplay(betSlip.id)}</Text>
         </View>
         </View>
       </View>
@@ -173,19 +174,19 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
       >
         <View style={styles.timeModalBackdrop}>
           <View style={[styles.timeModalCard, { backgroundColor: bg.cardBg }]}>
-            <Text style={[styles.timeModalTitle, { color: bg.textPrimary }]}>Configurer le temps écoulé</Text>
+            <Text style={[styles.timeModalTitle, { color: couponText.primary }]}>Configurer le temps écoulé</Text>
             <TextInput
               value={timeDraft}
               onChangeText={setTimeDraft}
               keyboardType="numbers-and-punctuation"
               placeholder="00:00"
-              placeholderTextColor={bg.textSecondary}
-              style={[styles.timeInput, { color: bg.textPrimary, borderColor: bg.divider }]}
+              placeholderTextColor={couponText.secondary}
+              style={[styles.timeInput, { color: couponText.primary, borderColor: bg.divider }]}
               maxLength={6}
             />
             <View style={styles.timeModalActions}>
               <TouchableOpacity onPress={() => setIsTimeModalVisible(false)} style={styles.timeCancelButton}>
-                <Text style={{ color: bg.textSecondary, fontWeight: '700' }}>Annuler</Text>
+                <Text style={{ color: couponText.secondary, fontWeight: '700' }}>Annuler</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={saveTime} style={[styles.timeSaveButton, { backgroundColor: activeColor }]}>
                 <Text style={styles.timeSaveText}>Enregistrer</Text>
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 12,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
     fontFamily: 'System',
     marginRight: 6,
@@ -325,13 +326,13 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
     lineHeight: 22,
   },
   idText: {
     fontSize: 16,
-    color: '#082A4D',
+    color: '#355B76',
     fontWeight: '500',
     fontFamily: 'System',
     lineHeight: 18,

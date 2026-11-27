@@ -7,7 +7,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, getBackgroundPalette } from '../constants/theme';
+import { COLORS, getBackgroundPalette, getCouponTextPalette } from '../constants/theme';
 import { BetSlip } from '../types/bet';
 import { useBetStore } from '../store/useBetStore';
 import { formatOdd } from '@/utils/format';
@@ -21,6 +21,7 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const couponText = getCouponTextPalette(backgroundMode, bg);
   const activeColor =
     theme === 'red_mega'
       ? '#E60000'
@@ -67,7 +68,7 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
                 />
               </View>
               <Text
-                style={[styles.eventCountText, { color: bg.textPrimary }]}
+                style={[styles.eventCountText, { color: couponText.primary }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.78}
@@ -76,7 +77,7 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
               </Text>
             </View>
             <Text
-              style={[styles.finishedText, { color: bg.textPrimary }]}
+              style={[styles.finishedText, { color: couponText.primary }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.78}
@@ -89,21 +90,21 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
         {/* Liste des détails (Cote, Mise, Statut) */}
         <View style={styles.detailsList}>
           <View style={styles.detailRow}>
-              <Text style={[styles.label, { color: bg.textSecondary }]}>Cotes :</Text>
-            <Text style={[styles.value, { color: bg.textPrimary }]}>
+              <Text style={[styles.label, { color: couponText.secondary }]}>Cotes :</Text>
+            <Text style={[styles.value, { color: couponText.primary }]}>
               {formatOdd(betSlip.totalOdds)}
             </Text>
           </View>
 
           <View style={styles.detailRow}>
-            <Text style={[styles.label, { color: bg.textSecondary }]}>Mise :</Text>
-              <Text style={[styles.value, { color: bg.textPrimary }]}>{formatCurrency(betSlip.stake)} ₣</Text>
+            <Text style={[styles.label, { color: couponText.secondary }]}>Mise :</Text>
+              <Text style={[styles.value, { color: couponText.primary }]}>{formatCurrency(betSlip.stake)} ₣</Text>
           </View>
 
           {!isLost && (
             <View style={styles.detailRow}>
-              <Text style={[styles.label, { color: bg.textSecondary }]}>{isWonOrPaid ? 'Gains : ' : 'Gains potentiels :'}</Text>
-              <Text style={[styles.value, { color: bg.textPrimary }, isWonOrPaid ? { color: COLORS.successGreen } : null]}>
+              <Text style={[styles.label, { color: couponText.secondary }]}>{isWonOrPaid ? 'Gains : ' : 'Gains potentiels :'}</Text>
+              <Text style={[styles.value, { color: couponText.primary }, isWonOrPaid ? { color: COLORS.successGreen } : null]}>
                 {formatCurrency(betSlip.potentialGain)} ₣
               </Text>
             </View>
@@ -111,7 +112,7 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
 
           {/* Ligne Statut */}
           <View style={[styles.detailRow, { marginBottom: 0 }]}>
-            <Text style={[styles.label, { color: bg.textSecondary }]}>Statut :</Text>
+            <Text style={[styles.label, { color: couponText.secondary }]}>Statut :</Text>
             <View style={styles.statusContainer}>
               {isLost ? (
                 <Text style={[styles.statusText, { color: COLORS.dangerRed }]}>Perdu</Text>
@@ -170,14 +171,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontSize: 15,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
   },
   finishedText: {
     flexShrink: 0,
     fontSize: 15,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
     marginLeft: 4,
   },
@@ -192,13 +193,13 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15.5,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
     fontFamily: 'System',
   },
   value: {
     fontSize: 15.5,
-    color: '#082A4D',
+    color: '#355B76',
     fontWeight: '800',
     fontFamily: 'System',
   },

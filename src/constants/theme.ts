@@ -24,6 +24,25 @@ export interface BackgroundPalette {
   statusBarStyle: 'dark-content' | 'light-content';
 }
 
+export interface CouponTextPalette {
+  primary: string;
+  secondary: string;
+  muted: string;
+}
+
+export const COUPON_TEXT_LIGHT: CouponTextPalette = {
+  // Teintes bleu-gris inspirées de la maquette de référence du coupon.
+  primary: '#355B76',
+  secondary: '#7892A4',
+  muted: '#9EACB7',
+};
+
+export const getCouponTextPalette = (mode: BackgroundMode, bg: BackgroundPalette): CouponTextPalette => (
+  mode === 'light'
+    ? COUPON_TEXT_LIGHT
+    : { primary: bg.textPrimary, secondary: bg.textSecondary, muted: bg.textMuted }
+);
+
 export const BACKGROUND_PALETTES: Record<BackgroundMode, BackgroundPalette> = {
   light: {
     appBg: '#E7EAEE',
@@ -171,7 +190,6 @@ export const SPACING = {
 };
 
 // ─── Propriétés originales pour la compatibilité du dossier example ─────────
-
 export const Colors = {
   light: {
     text: '#000000',

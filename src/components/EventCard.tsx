@@ -15,7 +15,7 @@ import { useFonts, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { COLORS, getBackgroundPalette } from '../constants/theme';
+import { COLORS, getBackgroundPalette, getCouponTextPalette } from '../constants/theme';
 import { useBetStore } from '../store/useBetStore';
 import { BetEvent } from '../types/bet';
 import { CircularFlag } from './CircularFlag';
@@ -202,9 +202,9 @@ const PokerCardsLine: React.FC<{ cards: string[]; style?: any }> = ({ cards, sty
   <View style={[style, { flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }]}>
     {cards.map((card, index) => (
       <View key={`${card}-${index}`} style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
-        <Text style={{ color: '#63809C', fontSize: 16, fontWeight: '700' }}>{card.replace(/[♥♦♣♠]/u, '')}</Text>
+        <Text style={{ color: '#7892A4', fontSize: 16, fontWeight: '700' }}>{card.replace(/[♥♦♣♠]/u, '')}</Text>
         {card.match(/[♥♦♣♠]/u)?.[0] && <Image source={POKER_SUIT_ICONS[card.match(/[♥♦♣♠]/u)![0]]} style={{ width: POKER_SUIT_ICON_SIZE, height: POKER_SUIT_ICON_SIZE, marginLeft: 1 }} resizeMode="contain" />}
-        {index < cards.length - 1 && <Text style={{ color: '#63809C', fontSize: 16, fontWeight: '700' }}>, </Text>}
+        {index < cards.length - 1 && <Text style={{ color: '#7892A4', fontSize: 16, fontWeight: '700' }}>, </Text>}
       </View>
     ))}
   </View>
@@ -270,6 +270,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const couponText = getCouponTextPalette(backgroundMode, bg);
 
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#6898D6';
 
@@ -392,11 +393,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
             </View>
           )}
           <View style={styles.tournamentContainer}>
-            <Text style={[styles.tournamentText, { color: bg.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.tournamentText, { color: couponText.primary }]} numberOfLines={1}>
               {isFifaEvent ? event.tournament : isPokerEvent ? 'TvBet. POKER' : `${event.sport} . ${event.tournament}`}
             </Text>
             <View style={styles.dateRow}>
-              <Text style={[styles.dateText, { color: bg.textSecondary }]}>{formatCardDate(event.date)}</Text>
+              <Text style={[styles.dateText, { color: couponText.secondary }]}>{formatCardDate(event.date)}</Text>
               {showLiveBadge && !isPokerEvent && (
                 <View style={[styles.liveBadge, { backgroundColor: '#FF3838' }]}>
                   <View style={styles.liveDot} />
@@ -410,20 +411,20 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
 
         {isPokerEvent ? (
           <View style={[styles.pokerRoundSection, isPokerEvent && styles.pokerRoundSectionReference]}>
-            <Text style={[styles.pokerRoundTitle, { color: bg.textPrimary }, fontsLoaded && styles.pokerRoundTitleRoboto]}>POKER</Text>
+            <Text style={[styles.pokerRoundTitle, { color: couponText.primary }, fontsLoaded && styles.pokerRoundTitleRoboto]}>POKER</Text>
             {canRevealResult && (
               <>
                 {pokerReveal.hands.map((hand, index) => (
                   <View key={`poker-hand-${index + 1}`} style={styles.pokerHandRow}>
-                    <Text style={[styles.pokerHandLabel, { color: bg.textSecondary }]} numberOfLines={1}>Main {index + 1}:</Text>
-                    <PokerCardsLine cards={hand} style={[styles.pokerHandCards, { color: bg.textSecondary }]} />
+                    <Text style={[styles.pokerHandLabel, { color: couponText.secondary }]} numberOfLines={1}>Main {index + 1}:</Text>
+                    <PokerCardsLine cards={hand} style={[styles.pokerHandCards, { color: couponText.secondary }]} />
                   </View>
                 ))}
                 <View style={styles.pokerTableRow}>
-                  <Text style={[styles.pokerHandLabel, { color: bg.textSecondary }]} numberOfLines={1}>Table :</Text>
-                  <PokerCardsLine cards={pokerReveal.community} style={[styles.pokerHandCards, { color: bg.textSecondary }]} />
+                  <Text style={[styles.pokerHandLabel, { color: couponText.secondary }]} numberOfLines={1}>Table :</Text>
+                  <PokerCardsLine cards={pokerReveal.community} style={[styles.pokerHandCards, { color: couponText.secondary }]} />
                 </View>
-                <Text style={[styles.pokerWinnerText, { color: bg.textSecondary }]}>Gagnant : {pokerReveal.winner} ({pokerReveal.label})</Text>
+                <Text style={[styles.pokerWinnerText, { color: couponText.secondary }]}>Gagnant : {pokerReveal.winner} ({pokerReveal.label})</Text>
               </>
             )}
           </View>
@@ -432,7 +433,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         <View style={[styles.teamsRow, isFifaEvent && { marginVertical: 2 }]}>
           {/* Équipe 1 (Gauche) : alignée à droite */}
           <View style={styles.teamLeft}>
-            <Text style={[styles.teamNameTextLeft, { color: bg.textPrimary }]} numberOfLines={2}>
+            <Text style={[styles.teamNameTextLeft, { color: couponText.primary }]} numberOfLines={2}>
               {event.team1}
             </Text>
             <View style={styles.flagWrapperLeft}>
@@ -447,11 +448,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
           {/* Affichage du Score ou "VS" */}
           <View style={styles.vsContainer}>
             {shouldShowFinalScore ? (
-              <Text style={[styles.scoreText, { color: bg.textPrimary }]}>
+              <Text style={[styles.scoreText, { color: couponText.primary }]}>
                 {displayedScore!.replace(/\s*-\s*/g, ' : ').trim()}
               </Text>
             ) : (
-              <Text style={[styles.vsText, { color: bg.textPrimary }]}>VS</Text>
+              <Text style={[styles.vsText, { color: couponText.primary }]}>VS</Text>
             )}
           </View>
 
@@ -464,7 +465,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
                   ? <Image source={{ uri: event.team2Logo }} style={{ width: 42, height: 42 }} resizeMode="contain" />
                   : <CircularFlag countryCode={event.team2CountryCode} size={42} teamName={event.team2} />}
             </View>
-            <Text style={[styles.teamNameTextRight, { color: bg.textPrimary }]} numberOfLines={2}>
+            <Text style={[styles.teamNameTextRight, { color: couponText.primary }]} numberOfLines={2}>
               {event.team2}
             </Text>
           </View>
@@ -474,7 +475,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         {/* Affichage des scores par période sous le score principal (si disponible) */}
         {shouldShowFinalScore && !isPokerEvent ? (
           <View style={styles.periodScoreContainer}>
-            <Text style={[styles.periodScoreText, { color: bg.textSecondary }]}>
+            <Text style={[styles.periodScoreText, { color: couponText.secondary }]}>
               {isMortalKombat
                 ? `${displayedScore!.replace(/\s*[:\-]\s*/g, ':')}${mortalSimulation?.roundScores?.length ? ` (${mortalSimulation.roundScores.map((score) => `${score.team1}:${score.team2}`).join(',')})` : ''}`
                 : `${displayedScore!.replace(/\s*-\s*/g, ':')} (${fifaSimulation ? fifaSimulation.displayPeriod1 : event.scorePeriod1?.replace(/\s*-\s*/g, ':') || '0:0'},${fifaSimulation ? fifaSimulation.displayPeriod2 : event.scorePeriod2?.replace(/\s*-\s*/g, ':') || '0:0'})`}
@@ -484,14 +485,14 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
 
         {/* Ligne d'informations sur le type de pari (Pronostic) et sa cote associée */}
         <View style={[styles.betDetailsRow, isFifaEvent && { marginTop: 4, marginBottom: 6 }]}>
-          <Text style={[styles.betTypeText, { color: bg.textPrimary }]}>{displayedBetType}</Text>
-          <Text style={[styles.oddText, { color: bg.textPrimary }]}>{formatOdd(event.odd)}</Text>
+          <Text style={[styles.betTypeText, { color: couponText.primary }]}>{displayedBetType}</Text>
+          <Text style={[styles.oddText, { color: couponText.primary }]}>{formatOdd(event.odd)}</Text>
         </View>
 
         {showLiveClock && !isMortalKombat ? (
           <View style={styles.matchClockRow}>
-            <Text style={[styles.matchClockLabel, { color: bg.textSecondary }]}>{isPokerEvent ? 'TEMPS ÉCOULÉ' : 'EN DIRECT'}</Text>
-            <Text style={[styles.matchClockValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : '#000000' }]}>
+            <Text style={[styles.matchClockLabel, { color: couponText.secondary }]}>{isPokerEvent ? 'TEMPS ÉCOULÉ' : 'EN DIRECT'}</Text>
+            <Text style={[styles.matchClockValue, { color: bg.statusBarStyle === 'light-content' ? '#FFFFFF' : couponText.primary }]}>
               {isPokerEvent ? pokerElapsedLabel : isFifaEvent
                 ? (fifaSimulation?.displayMatchTime || '00:00')
                 : (event.liveTime || '00:00')}
@@ -501,7 +502,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
 
         {/* Ligne affichant le statut du pari (Gain / Perte / Accepté) */}
         <View style={styles.statusRow}>
-          <Text style={[styles.statusLabelText, { color: bg.textSecondary }]}>Statut :</Text>
+          <Text style={[styles.statusLabelText, { color: couponText.secondary }]}>Statut :</Text>
           <View style={styles.statusValueContainer}>
             {effectiveIsAccepted || displayClassicLiveAsAccepted || mortalIsLive ? (
               <Text style={[styles.statusValueText, { color: activeColor }]}>Accepté</Text>
@@ -521,7 +522,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         {((isMortalKombat && isLast) || isPokerEvent) && (
           <View style={[styles.additionalInfoSection, isPokerEvent && styles.pokerAdditionalInfoSection]}>
             <Text style={[styles.additionalInfoTitle, { color: activeColor }]}>Informations supplémentaires</Text>
-            <Text style={[styles.additionalInfoValue, { color: bg.textPrimary }]}>{isPokerEvent ? pokerSessionId : String(getMortalKombatInfoNumber(event))}</Text>
+            <Text style={[styles.additionalInfoValue, { color: couponText.primary }]}>{isPokerEvent ? pokerSessionId : String(getMortalKombatInfoNumber(event))}</Text>
           </View>
         )}
       </TouchableOpacity>
@@ -534,19 +535,19 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
       >
         <View style={styles.timeModalBackdrop}>
           <View style={[styles.timeModalCard, { backgroundColor: bg.cardBg }]}>
-            <Text style={[styles.timeModalTitle, { color: bg.textPrimary }]}>Configurer le temps écoulé</Text>
+            <Text style={[styles.timeModalTitle, { color: couponText.primary }]}>Configurer le temps écoulé</Text>
             <TextInput
               value={timeDraft}
               onChangeText={setTimeDraft}
               keyboardType="numbers-and-punctuation"
               placeholder="00:00"
-              placeholderTextColor={bg.textSecondary}
-              style={[styles.timeInput, { color: bg.textPrimary, borderColor: bg.divider }]}
+              placeholderTextColor={couponText.secondary}
+              style={[styles.timeInput, { color: couponText.primary, borderColor: bg.divider }]}
               maxLength={6}
             />
             <View style={styles.timeModalActions}>
               <TouchableOpacity onPress={() => setIsTimeModalVisible(false)} style={styles.timeCancelButton}>
-                <Text style={{ color: bg.textSecondary, fontWeight: '700' }}>Annuler</Text>
+                <Text style={{ color: couponText.secondary, fontWeight: '700' }}>Annuler</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={saveTime} style={[styles.timeSaveButton, { backgroundColor: activeColor }]}>
                 <Text style={styles.timeSaveText}>Enregistrer</Text>
@@ -638,7 +639,7 @@ const styles = StyleSheet.create({
   },
   tournamentText: {
     fontSize: 13.5,
-    color: '#082A4D',
+    color: '#355B76',
     fontWeight: '700',
     fontFamily: 'System',
   },
@@ -649,7 +650,7 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 11.5,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '600',
     fontFamily: 'System',
     marginRight: 6,
@@ -720,7 +721,7 @@ const styles = StyleSheet.create({
   teamNameTextLeft: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -731,7 +732,7 @@ const styles = StyleSheet.create({
   teamNameTextRight: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -762,12 +763,12 @@ const styles = StyleSheet.create({
   vsText: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
   },
   scoreText: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     letterSpacing: 1,
   },
   periodScoreContainer: {
@@ -784,14 +785,14 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   matchClockLabel: {
-    color: '#63809C',
+    color: '#7892A4',
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: '500',
     fontFamily: 'System',
   },
   matchClockValue: {
-    color: '#082A4D',
+    color: '#355B76',
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: '700',
@@ -799,7 +800,7 @@ const styles = StyleSheet.create({
   },
   periodScoreText: {
     fontSize: 11.5,
-    color: '#63809C',
+    color: '#7892A4',
     fontWeight: '700',
     fontFamily: 'System',
   },
@@ -819,13 +820,13 @@ const styles = StyleSheet.create({
   betTypeText: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
   },
   oddText: {
     fontSize: 14.5,
     fontWeight: '800',
-    color: '#082A4D',
+    color: '#355B76',
     fontFamily: 'System',
   },
   statusRow: {
@@ -863,7 +864,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   additionalInfoValue: {
-    color: '#082A4D',
+    color: '#355B76',
     fontSize: 13.5,
     fontWeight: '500',
     lineHeight: 20,
