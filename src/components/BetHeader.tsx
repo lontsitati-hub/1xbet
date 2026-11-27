@@ -325,14 +325,14 @@ const styles = StyleSheet.create({
   },
   titleText: {
     fontSize: 17,
-    fontWeight: '800',
-    color: '#355B76',
+    fontWeight: '700',
+    color: '#173B52',
     fontFamily: 'System',
     lineHeight: 22,
   },
   idText: {
     fontSize: 16,
-    color: '#355B76',
+    color: '#173B52',
     fontWeight: '500',
     fontFamily: 'System',
     lineHeight: 18,

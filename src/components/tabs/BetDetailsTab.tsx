@@ -1308,8 +1308,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
-    color: '#355B76',
+    fontWeight: '600',
+    color: '#5B7B89',
   },
   headerRight: {
     flexDirection: 'row',
@@ -1380,7 +1380,7 @@ const styles = StyleSheet.create({
   },
   fifaDraftTournament: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '500',
     lineHeight: 18,
   },
   fifaDraftDate: {
@@ -1418,7 +1418,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 16,
   },
   fifaDraftVs: {
@@ -1428,7 +1428,7 @@ const styles = StyleSheet.create({
   },
   fifaDraftVsText: {
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   fifaDraftDivider: {
     height: 1,
@@ -1446,11 +1446,11 @@ const styles = StyleSheet.create({
   fifaDraftBetText: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   fifaDraftOdd: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '700',
     marginLeft: 10,
   },
   fifaDraftStatusRow: {
@@ -1461,11 +1461,11 @@ const styles = StyleSheet.create({
   },
   fifaDraftStatusLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   fifaDraftStatusValue: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   loadedLiveBadge: {
     flexDirection: 'row',
@@ -1532,8 +1532,8 @@ const styles = StyleSheet.create({
   },
   tournamentText: {
     fontSize: 13.5,
-    color: '#355B76',
-    fontWeight: '700',
+    color: '#6B8795',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   dateRow: {
@@ -1603,8 +1603,8 @@ const styles = StyleSheet.create({
   },
   teamNameTextLeft: {
     fontSize: 12.5,
-    fontWeight: '700',
-    color: '#355B76',
+    fontWeight: '600',
+    color: '#173B52',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -1614,8 +1614,8 @@ const styles = StyleSheet.create({
   },
   teamNameTextRight: {
     fontSize: 12.5,
-    fontWeight: '700',
-    color: '#355B76',
+    fontWeight: '600',
+    color: '#173B52',
     fontFamily: 'System',
     flex: 1,
     flexShrink: 1,
@@ -1644,8 +1644,8 @@ const styles = StyleSheet.create({
   },
   vsText: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#355B76',
+    fontWeight: '700',
+    color: '#173B52',
   },
   matchDetailDivider: {
     height: 1,
@@ -1664,14 +1664,14 @@ const styles = StyleSheet.create({
   },
   betBannerText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#879EAD',
+    fontWeight: '500',
+    color: '#6B8795',
     flex: 1,
   },
   betBannerOdd: {
     fontSize: 15,
-    fontWeight: '800',
-    color: '#355B76',
+    fontWeight: '700',
+    color: '#173B52',
   },
 
   // Modal 1 Bottom Sheet (Image 1 style)

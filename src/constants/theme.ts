@@ -31,10 +31,11 @@ export interface CouponTextPalette {
 }
 
 export const COUPON_TEXT_LIGHT: CouponTextPalette = {
-  // Teintes bleu-gris inspirées de la maquette de référence du coupon.
-  primary: '#355B76',
-  secondary: '#7892A4',
-  muted: '#9EACB7',
+  // Palette relevée sur la maquette mobile de référence :
+  // bleu nuit pour les informations importantes, bleu-gris pour les libellés.
+  primary: '#173B52',
+  secondary: '#6B8795',
+  muted: '#A2B0B8',
 };
 
 export const getCouponTextPalette = (mode: BackgroundMode, bg: BackgroundPalette): CouponTextPalette => (

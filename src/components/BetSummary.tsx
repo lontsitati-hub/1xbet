@@ -170,15 +170,15 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     fontSize: 15,
-    fontWeight: '700',
-    color: '#355B76',
+    fontWeight: '600',
+    color: '#173B52',
     fontFamily: 'System',
   },
   finishedText: {
     flexShrink: 0,
     fontSize: 15,
-    fontWeight: '700',
-    color: '#355B76',
+    fontWeight: '600',
+    color: '#173B52',
     fontFamily: 'System',
     marginLeft: 4,
   },
@@ -193,14 +193,14 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15.5,
-    color: '#7892A4',
-    fontWeight: '600',
+    color: '#6B8795',
+    fontWeight: '500',
     fontFamily: 'System',
   },
   value: {
     fontSize: 15.5,
-    color: '#355B76',
-    fontWeight: '800',
+    color: '#173B52',
+    fontWeight: '700',
     fontFamily: 'System',
   },
   statusContainer: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: 'System',
   },
   eventsIcon: {
