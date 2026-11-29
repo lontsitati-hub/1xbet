@@ -537,13 +537,15 @@ export const useBetStore = create<BetState>((set, get) => ({
         }
 
         if (Array.isArray(events) && events.length > 0) {
-          const isFinishedStatus = row.status === 'Payé' || row.status === 'Gagné' || row.status === 'Perdu';
+          const finishedCount = events.filter((event) =>
+            ['Gagné', 'Payé', 'Perdu', 'Remboursé'].includes(event.status)
+          ).length;
           const slip: BetSlip = {
             id: row.id,
             type: row.type || 'Combiné',
             date: row.date || '',
             eventCount: events.length,
-            finishedCount: isFinishedStatus ? events.length : 0,
+            finishedCount,
             totalOdds: Number(row.totalOdds || 1),
             stake: Number(row.stake || 0),
             potentialGain: Number(row.potentialGain || 0),
@@ -1063,14 +1065,17 @@ export const useBetStore = create<BetState>((set, get) => ({
         const newEventsJson = JSON.stringify(updatedEvents);
         updateCouponEventsJson(couponId, newEventsJson);
 
-        // 3. Calculer le nombre de matchs terminés (statut Gagné)
-        const finishedCount = updatedEvents.filter((ev) => ev.status === 'Gagné').length;
+        // 3. Calculer le nombre de matchs terminés, y compris Payé.
+        const finishedCount = updatedEvents.filter((ev) =>
+          ['Gagné', 'Payé', 'Perdu', 'Remboursé'].includes(ev.status)
+        ).length;
 
         // Le statut du match est indépendant : l’administration décide séparément
         // du statut global du coupon.
         return {
           ...item,
           events: updatedEvents,
+          finishedCount,
         };
       });
 

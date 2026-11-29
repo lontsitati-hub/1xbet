@@ -230,7 +230,9 @@ export default function CouponsManagementTab({ onSuccess, onError }: Props) {
     const cfg = COUPON_STATUS_CFG[item.status] ?? COUPON_STATUS_CFG['En attente'];
     const isExpanded = expandedId === item.id;
     const events = item.events ?? [];
-    const finishedCount = events.filter((ev) => ev.status === 'Gagné').length;
+    const finishedCount = events.filter((ev) =>
+      ['Gagné', 'Payé', 'Perdu', 'Remboursé'].includes(ev.status)
+    ).length;
     const totalCount = events.length;
 
     return (
