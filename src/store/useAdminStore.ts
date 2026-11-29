@@ -313,7 +313,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         team2Logo: m.awayLogo || undefined,
         betType: betTypeFormatted,
         odd: usedOdd,
-        status: couponStatus === 'Accepté' ? 'Accepté' : ('Gagné' as BetStatus),
+        // Conserver le statut choisi dans le gestionnaire, notamment « Payé ».
+        status: couponStatus,
         score: m.score,
         scorePeriod1: normalizedPeriods.period1,
         scorePeriod2: normalizedPeriods.period2,
@@ -336,7 +337,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
             team2CountryCode: m.awayLogo || 'au',
             betType: betTypeFormatted,
             odd: usedOdd,
-            status: couponStatus === 'Accepté' ? 'Accepté' : ('Gagné' as BetStatus),
+            status: couponStatus,
             score: m.score,
           }, fifaDurationMs),
         } : {}),
