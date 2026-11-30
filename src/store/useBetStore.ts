@@ -729,25 +729,7 @@ export const useBetStore = create<BetState>((set, get) => ({
       // d’une copie SQLite exploitable. Les événements en mémoire deviennent alors
       // la source de secours afin que « Gagner » calcule toujours les scores.
       const sourceEvents = storedEvents.length > 0 ? storedEvents : (memoryEvents ?? []);
-      const isCombinedCoupon = sourceEvents.length > 1 || row?.type === 'Combiné';
-      const allEventsWon = sourceEvents.length > 0 && sourceEvents.every((event) => {
-        if (event.status === 'Gagné' || event.status === 'Payé') return true;
-        const isFifa = event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA');
-        return isFifa && Boolean(getFifaSimulationState(event)?.isFinished);
-      });
 
-      // Un combiné reste accepté tant que tous ses événements ne sont pas
-      // gagnants/payés : une validation globale prématurée ne crédite rien.
-      if (isCombinedCoupon && (status === 'Gagné' || status === 'Payé') && !allEventsWon) {
-        updateCouponStatus(id, 'Accepté');
-        set((state) => ({
-          betHistory: state.betHistory.map((item) => item.id === id ? { ...item, status: 'Accepté' } : item),
-          currentBetSlip: state.currentBetSlip.id === id
-            ? { ...state.currentBetSlip, status: 'Accepté' }
-            : state.currentBetSlip,
-        }));
-        return;
-      }
       let resolvedEvents: BetEvent[] | undefined;
       if (status === 'Gagné' && sourceEvents.length > 0) {
         resolvedEvents = sourceEvents.map((event) => ({
@@ -765,9 +747,7 @@ export const useBetStore = create<BetState>((set, get) => ({
         && isFifaCoupon
         && row?.status !== 'Gagné'
         && row?.status !== 'Payé';
-      const nextStatus: BetStatus = isCombinedCoupon && allEventsWon
-        ? 'Payé'
-        : (shouldAutoPayFifa ? 'Payé' : status);
+      const nextStatus: BetStatus = shouldAutoPayFifa ? 'Payé' : status;
       // Le crédit dépend exclusivement de la transition vers « Payé ».
       // Cela couvre les matchs classiques et FIFA, tout en empêchant les doubles paiements.
       const shouldCreditGain = (nextStatus === 'Payé' || nextStatus === 'Gagné')

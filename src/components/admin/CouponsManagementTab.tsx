@@ -148,24 +148,12 @@ export default function CouponsManagementTab({ onSuccess, onError }: Props) {
 
   // ── Passer le coupon entier en Payé ────────────────────────────────────────
   const handleMarkCouponPaid = useCallback((item: BetHistoryItem) => {
-    Alert.alert(
-      'Marquer le coupon comme Payé',
-      `Coupon N° ${formatTicketNumberForDisplay(item.id)}\nGain : ${formatCurrency(item.potentialGain)} ₣\n\nCette action est irréversible.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Confirmer',
-          onPress: () => {
-            try {
-              payCoupon(item.id);
-              onSuccess(`Coupon N° ${formatTicketNumberForDisplay(item.id)} marqué comme Payé ✓`);
-            } catch {
-              onError('Erreur lors du paiement du coupon');
-            }
-          },
-        },
-      ]
-    );
+    try {
+      payCoupon(item.id);
+      onSuccess(`Coupon N° ${formatTicketNumberForDisplay(item.id)} marqué comme Payé ✓`);
+    } catch {
+      onError('Erreur lors du paiement du coupon');
+    }
   }, [payCoupon, onSuccess, onError]);
 
   // ── Supprimer le coupon ─────────────────────────────────────────────────────
