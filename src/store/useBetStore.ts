@@ -451,11 +451,10 @@ export const useBetStore = create<BetState>((set, get) => ({
     const id = generateTicketNumber();
     const code = slip.code || require('@/services/couponCode').generateCouponCode();
     const newBalance = Number((state.balance - stake).toFixed(2));
-    const maximumSellAmount = Number((stake * totalOdds).toFixed(2));
     const requestedSellAmount = Number(slip.sellAmount);
     const sellAmount = Number.isFinite(requestedSellAmount) && requestedSellAmount > 0
-      ? Math.min(maximumSellAmount, requestedSellAmount)
-      : Math.min(maximumSellAmount, 470);
+      ? requestedSellAmount
+      : 470;
     const coupon: BetHistoryItem = {
       id,
       type: slip.type || 'Combiné',

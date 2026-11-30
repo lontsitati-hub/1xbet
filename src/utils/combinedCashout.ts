@@ -46,12 +46,12 @@ export const getCombinedCashoutState = (slip: BetSlip, nowMs = Date.now()): Comb
   const storedAmount = Number(slip.sellAmount);
   const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
   const defaultBase = Math.min(maximumAmount, Math.max(0, stake * 0.75));
-  // Sans personnalisation, l’offre affichée reste toujours strictement
-  // inférieure à la mise. Une valeur saisie par l’utilisateur peut, elle,
-  // évoluer jusqu’au plafond légal du coupon (mise × cote).
+  // Sans personnalisation, l’offre est calculée automatiquement à partir de
+  // la mise. Dès qu’un montant est saisi, il devient indépendant du coupon :
+  // il peut être inférieur à la mise et n’est plus plafonné par elle.
   const automaticMaximum = stake > 0 ? Math.min(maximumAmount, Math.max(0.01, stake - 0.01)) : 0;
-  const offerMaximum = hasCustomAmount ? maximumAmount : automaticMaximum;
-  const baseAmount = Math.min(offerMaximum, Math.max(0, hasCustomAmount ? storedAmount : defaultBase));
+  const offerMaximum = hasCustomAmount ? Math.max(maximumAmount, storedAmount) : automaticMaximum;
+  const baseAmount = hasCustomAmount ? storedAmount : Math.min(offerMaximum, defaultBase);
   const events = slip.events ?? [];
 
   // Un simple football classique conserve toujours le montant configuré :

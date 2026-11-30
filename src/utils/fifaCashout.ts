@@ -107,14 +107,15 @@ export const getFifaCashoutState = (betSlip: BetSlip, nowMs: number = Date.now()
   const stake = Math.max(0, Number(betSlip.stake) || 0);
   const fallbackBase = stake * 0.75;
   const storedSellAmount = Number(betSlip.sellAmount);
-  const configuredBase = Number.isFinite(storedSellAmount) && storedSellAmount > 0 && storedSellAmount < stake
-    ? storedSellAmount
-    : fallbackBase;
-  // Le rachat ne doit jamais dépasser le retour potentiel du coupon : mise × cote.
+  const hasCustomAmount = Number.isFinite(storedSellAmount) && storedSellAmount > 0;
+  const configuredBase = hasCustomAmount ? storedSellAmount : fallbackBase;
+  // Sans montant personnalisé, le calcul automatique reste lié à la mise.
+  // Avec un montant personnalisé, celui-ci reste libre, même sous la mise.
   const totalOdds = Number(betSlip.totalOdds);
   const validTotalOdds = Number.isFinite(totalOdds) && totalOdds > 0 ? totalOdds : 0;
-  const maximumSellAmount = Math.max(0, Number((stake * validTotalOdds).toFixed(2)));
-  const baseSellAmount = Math.min(maximumSellAmount, Math.max(0, configuredBase));
+  const automaticMaximum = Math.max(0, Number((stake * validTotalOdds).toFixed(2)));
+  const maximumSellAmount = hasCustomAmount ? Math.max(automaticMaximum, configuredBase) : automaticMaximum;
+  const baseSellAmount = Math.max(0, configuredBase);
   const progressiveAmount = Number(
     baseSellAmount + (maximumSellAmount - baseSellAmount) * clamp01(optionProgress) * 0.92
   ).toFixed(2);

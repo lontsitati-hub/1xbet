@@ -20,10 +20,7 @@ export default function EditSellAmountScreen() {
     ? (betHistory.find(item => item.id === targetId) || (currentBetSlip.id === targetId ? currentBetSlip : null))
     : currentBetSlip;
 
-  const maximumAmount = activeCoupon
-    ? Math.max(0, Number((Number(activeCoupon.stake || 0) * Number(activeCoupon.totalOdds || 0)).toFixed(2)))
-    : 0;
-  const initialAmount = activeCoupon?.sellAmount ?? Math.min(470, maximumAmount || 470);
+  const initialAmount = activeCoupon?.sellAmount ?? 470;
   const [amountText, setAmountText] = useState(String(initialAmount));
   const [validationError, setValidationError] = useState('');
 
@@ -31,10 +28,6 @@ export default function EditSellAmountScreen() {
     const val = parseFloat(amountText.replace(',', '.'));
     if (!Number.isFinite(val) || val < 1) {
       setValidationError('Saisissez un montant d’au moins 1 ₣.');
-      return;
-    }
-    if (maximumAmount > 0 && val > maximumAmount) {
-      setValidationError(`Le montant ne peut pas dépasser ${maximumAmount} ₣.`);
       return;
     }
     setValidationError('');
@@ -87,7 +80,7 @@ export default function EditSellAmountScreen() {
             autoFocus
           />
           <Text style={[styles.description, { color: bg.textSecondary }]}>
-            Choisissez librement un montant de 1 ₣ jusqu’à {maximumAmount > 0 ? `${maximumAmount} ₣` : 'la limite du coupon'}.
+            Choisissez librement le montant de vente, indépendamment de la mise et de la cote.
           </Text>
           {validationError ? <Text style={styles.validationError}>{validationError}</Text> : null}
 
