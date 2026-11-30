@@ -304,7 +304,9 @@ export default function CouponsManagementTab({ onSuccess, onError }: Props) {
                   <TouchableOpacity
                     key={option.value}
                     style={[s.chip, item.status === option.value && s.globalChipActive]}
-                    onPress={() => updateCouponGlobalStatus(item.id, option.value)}
+                    onPress={() => option.value === 'Payé'
+                      ? handleMarkCouponPaid(item)
+                      : updateCouponGlobalStatus(item.id, option.value)}
                     activeOpacity={0.8}
                   >
                     <Text style={[s.chipText, item.status === option.value && s.globalChipTextActive]}>{option.label}</Text>
