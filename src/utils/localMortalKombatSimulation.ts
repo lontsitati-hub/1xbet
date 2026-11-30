@@ -173,16 +173,20 @@ export const isMortalKombatBetWon = (event: BetEvent, winner: 1 | 2, flawlessVic
   return false;
 };
 
-export const getMortalKombatCashoutState = (slip: { stake: number; totalOdds: number; events?: BetEvent[] }, nowMs = Date.now()): MortalKombatCashoutState => {
+export const getMortalKombatCashoutState = (slip: { stake: number; totalOdds: number; sellAmount?: number; events?: BetEvent[] }, nowMs = Date.now()): MortalKombatCashoutState => {
   const events = (slip.events ?? []).filter(isMortalKombat);
   const maximumAmount = Math.max(0, Number((slip.stake * slip.totalOdds).toFixed(2)));
-  if (events.length === 0) return { isLive: false, sellAmount: Math.min(maximumAmount, Math.max(0, slip.stake)), maximumAmount };
+  const storedAmount = Number(slip.sellAmount);
+  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
+  const baseAmount = hasCustomAmount ? storedAmount : Math.min(maximumAmount, Math.max(0, slip.stake));
+  const offerMaximum = hasCustomAmount ? Math.max(maximumAmount, storedAmount) : maximumAmount;
+  if (events.length === 0) return { isLive: false, sellAmount: baseAmount, maximumAmount };
   const states = events.map((event) => getMortalKombatSimulationState(event, nowMs));
   const liveStates = states.filter((state): state is MortalKombatSimulationState => Boolean(state?.isLive));
-  if (liveStates.length === 0) return { isLive: false, sellAmount: Math.min(maximumAmount, Math.max(0, slip.stake)), maximumAmount };
+  if (liveStates.length === 0) return { isLive: false, sellAmount: baseAmount, maximumAmount };
   const progress = liveStates.reduce((sum, state) => sum + state.elapsedMs / state.plan.durationMs, 0) / liveStates.length;
-  const progressiveAmount = slip.stake * (1 + (slip.totalOdds - 1) * (0.35 + progress * 0.65));
-  return { isLive: true, sellAmount: Math.min(maximumAmount, Math.max(0, Number(progressiveAmount.toFixed(2)))), maximumAmount };
+  const progressiveAmount = baseAmount + (offerMaximum - baseAmount) * (0.35 + progress * 0.65);
+  return { isLive: true, sellAmount: Math.min(offerMaximum, Math.max(0, Number(progressiveAmount.toFixed(2)))), maximumAmount };
 };
 
 export const isMortalKombatEvent = (event: BetEvent) => isMortalKombat(event);

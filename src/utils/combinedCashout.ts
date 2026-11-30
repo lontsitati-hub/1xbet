@@ -99,6 +99,17 @@ export const getCombinedCashoutState = (slip: BetSlip, nowMs = Date.now()): Comb
 
   const confidence = Math.pow(evaluations.reduce((product, evaluation) => product * clamp01(evaluation.confidence), 1), 1 / evaluations.length);
   const smoothConfidence = confidence * confidence;
+  if (!live) {
+    return {
+      isLive: false,
+      hasSpecialLive: false,
+      cashoutClosed: false,
+      canSell: offerMaximum > 0,
+      sellAmount: baseAmount,
+      maximumAmount,
+      confidence,
+    };
+  }
   const progressiveAmount = baseAmount + (offerMaximum - baseAmount) * smoothConfidence * 0.92;
   const hasSpecialLive = evaluations.some((evaluation) => evaluation.specialLive);
   const cashoutClosed = evaluations.some((evaluation) => evaluation.closing);

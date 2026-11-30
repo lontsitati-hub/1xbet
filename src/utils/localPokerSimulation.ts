@@ -82,20 +82,24 @@ export const getPokerSimulationState = (event: BetEvent, nowMs = Date.now()): Po
  * volontairement inférieur au gain théorique jusqu'au règlement final.
  */
 export const getPokerCashoutState = (
-  slip: { stake: number; totalOdds: number; events?: BetEvent[] },
+  slip: { stake: number; totalOdds: number; sellAmount?: number; events?: BetEvent[] },
   nowMs = Date.now(),
 ): PokerCashoutState => {
   const events = (slip.events ?? []).filter(isPokerEvent);
   const maximumAmount = Math.max(0, Number((slip.stake * slip.totalOdds).toFixed(2)));
   const strictMaximum = maximumAmount > 0 ? Math.max(0, Number((maximumAmount - 0.01).toFixed(2))) : 0;
+  const storedAmount = Number(slip.sellAmount);
+  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
+  const baseAmount = hasCustomAmount ? storedAmount : Math.min(strictMaximum, Math.max(0, slip.stake));
+  const offerMaximum = hasCustomAmount ? Math.max(strictMaximum, storedAmount) : strictMaximum;
   if (events.length === 0) {
-    return { isLive: false, isWinning: false, sellAmount: Math.min(strictMaximum, Math.max(0, slip.stake)), maximumAmount };
+    return { isLive: false, isWinning: false, sellAmount: baseAmount, maximumAmount };
   }
 
   const states = events.map((event) => getPokerSimulationState(event, nowMs));
   const liveStates = states.filter((state): state is PokerSimulationState => Boolean(state?.isLive));
   if (liveStates.length === 0) {
-    return { isLive: false, isWinning: false, sellAmount: Math.min(strictMaximum, Math.max(0, slip.stake)), maximumAmount };
+    return { isLive: false, isWinning: false, sellAmount: baseAmount, maximumAmount };
   }
 
   const progress = liveStates.reduce((sum, state) => sum + state.elapsedMs / state.plan.durationMs, 0) / liveStates.length;
@@ -103,7 +107,7 @@ export const getPokerCashoutState = (
   const confidence = isWinning
     ? 0.35 + progress * 0.64
     : Math.max(0.05, 0.35 - progress * 0.30);
-  const progressiveAmount = slip.stake * (1 + (slip.totalOdds - 1) * confidence);
-  const sellAmount = Math.min(strictMaximum, Math.max(0, Number(progressiveAmount.toFixed(2))));
+  const progressiveAmount = baseAmount + (offerMaximum - baseAmount) * confidence;
+  const sellAmount = Math.min(offerMaximum, Math.max(0, Number(progressiveAmount.toFixed(2))));
   return { isLive: true, isWinning, sellAmount, maximumAmount };
 };
