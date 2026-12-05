@@ -22,6 +22,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { checkAccess } from '@/services/access';
 import { auth, db } from '@/services/firebase';
 import { useBetStore } from '@/store/useBetStore';
+import { getThemeAccentColor } from '@/constants/themeBranding';
 import { useRoundSession } from './round-session';
 import { BarrelCell } from './barrel-cell';
 
@@ -52,11 +53,38 @@ const formatAof = formatReferenceAmount;
 const BET_MIN = 200;
 const BET_MAX = 706275.9;
 
+const toRgba = (hex: string, alpha: number) => {
+  const normalized = hex.replace('#', '');
+  if (![3, 6].includes(normalized.length)) return hex;
+  const full = normalized.length === 3
+    ? normalized.split('').map((part) => `${part}${part}`).join('')
+    : normalized;
+  const red = Number.parseInt(full.slice(0, 2), 16);
+  const green = Number.parseInt(full.slice(2, 4), 16);
+  const blue = Number.parseInt(full.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+};
+
+const getWebThemeStyles = (theme: string) => {
+  const accent = getThemeAccentColor(theme);
+  return {
+    betChip: { backgroundColor: accent },
+    betPanel: { backgroundColor: toRgba(accent, 0.28) },
+    betRange: { color: 'rgba(255, 255, 255, 0.78)' },
+    playButton: { backgroundColor: accent },
+    replaySurface: { backgroundColor: accent, borderColor: accent },
+    cashSurface: { backgroundColor: accent, borderColor: accent },
+    cashSurfaceDisabled: { backgroundColor: accent, borderColor: accent },
+  };
+};
+
 export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const { loaded: assetsLoaded } = usePreloadGameAssets();
   const game = useGame();
   const { setInRound } = useRoundSession();
+  const selectedTheme = useBetStore((state) => state.theme);
+  const webThemeStyles = Platform.OS === 'web' ? getWebThemeStyles(selectedTheme) : null;
 
   // Garde de route : redirige vers l'accueil si la session est invalide ou
   // Fast Games non activé (sécurité par jeu, contrôlée par l'admin).
@@ -604,7 +632,7 @@ export default function GameScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Mise minimale"
                   onPress={() => applyBet(BET_MIN)}
-                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, webThemeStyles?.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
                   <Text style={styles.betChipText}>MIN</Text>
                 </Pressable>
@@ -612,7 +640,7 @@ export default function GameScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Doubler la mise"
                   onPress={() => applyBet(Math.min(game.currentBet * 2, BET_MAX))}
-                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, webThemeStyles?.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
                   <Text style={styles.betChipText}>X2</Text>
                 </Pressable>
@@ -620,7 +648,7 @@ export default function GameScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Diviser la mise par deux"
                   onPress={() => applyBet(Math.max(BET_MIN, game.currentBet / 2))}
-                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, webThemeStyles?.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
                   <Text style={styles.betChipText}>X/2</Text>
                 </Pressable>
@@ -628,12 +656,12 @@ export default function GameScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Mise maximale"
                   onPress={() => applyBet(BET_MAX)}
-                  style={({ pressed }) => [styles.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.betChip, webThemeStyles?.betChip, pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 }]}
                 >
                   <Text style={styles.betChipText}>MAX</Text>
                 </Pressable>
               </View>
-              <View style={styles.betPanel}>
+              <View style={[styles.betPanel, webThemeStyles?.betPanel]}>
                 <View style={styles.betFieldWrap}>
                   <TextInput
                     style={styles.betInput}
@@ -648,7 +676,7 @@ export default function GameScreen() {
                     onSubmitEditing={() => setBetInput(formatAof(clampBet(betInput)))}
                     blurOnSubmit
                   />
-                  <Text style={styles.betRange}>
+                  <Text style={[styles.betRange, webThemeStyles?.betRange]}>
                     De {formatAof(BET_MIN)} - à {formatAof(BET_MAX)}
                   </Text>
                 </View>
@@ -657,7 +685,7 @@ export default function GameScreen() {
                   accessibilityLabel="Jouer"
                   onPress={startRound}
                   disabled={!assetsLoaded || busy}
-                  style={({ pressed }) => [styles.playButton, pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 }, (!assetsLoaded || busy) && styles.playButtonDisabled]}
+                  style={({ pressed }) => [styles.playButton, webThemeStyles?.playButton, pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 }, (!assetsLoaded || busy) && styles.playButtonDisabled]}
                 >
                   <Text style={styles.playButtonText}>{!assetsLoaded ? "Chargement..." : "JOUER"}</Text>
                 </Pressable>
@@ -700,7 +728,7 @@ export default function GameScreen() {
               }}
               style={({ pressed }) => [styles.replayButton, styles.endActionButton, pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 }]}
             >
-              <View style={[styles.actionButtonSurface, styles.replaySurface]}>
+              <View style={[styles.actionButtonSurface, styles.replaySurface, webThemeStyles?.replaySurface]}>
                 <Text style={styles.replayButtonText}>REJOUER ? ({formatAof(game.currentBet)})</Text>
               </View>
             </Pressable>
@@ -745,7 +773,7 @@ export default function GameScreen() {
                 pressed && level > 0 && { transform: [{ scale: 0.97 }], opacity: 0.92 },
               ]}
             >
-              <View style={[styles.actionButtonSurface, styles.cashSurface, level === 0 && styles.cashSurfaceDisabled]}>
+              <View style={[styles.actionButtonSurface, styles.cashSurface, webThemeStyles?.cashSurface, level === 0 && styles.cashSurfaceDisabled, level === 0 && webThemeStyles?.cashSurfaceDisabled]}>
                 <Text style={[styles.cashButtonText, level === 0 && styles.cashButtonDisabledText]}>RÉCUPÉRER LES GAINS</Text>
               </View>
             </Pressable>
