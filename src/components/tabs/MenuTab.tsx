@@ -213,7 +213,17 @@ export default function MenuTab() {
         {/* Balance and Deposit Row */}
         <View style={styles.balanceRow}>
           <TouchableOpacity style={[styles.balanceDropdown, { backgroundColor: activeBgColor }]} activeOpacity={0.8}>
-            <Image source={require('@/assets/images/menu-balance-access.png')} style={styles.balanceAsset} resizeMode="cover" accessibilityLabel="Accès du solde" />
+            {Platform.OS === 'web' ? (
+              <MaterialCommunityIcons
+                name="wallet-outline"
+                size={30}
+                color={activeColor}
+                style={styles.balanceAsset}
+                accessibilityLabel="Accès du solde"
+              />
+            ) : (
+              <Image source={require('@/assets/images/menu-balance-access.png')} style={styles.balanceAsset} resizeMode="cover" accessibilityLabel="Accès du solde" />
+            )}
             <Text style={[styles.balanceValue, { color: bg.textPrimary }]}>{formatCurrency(balance)} ₣</Text>
             <FontAwesome name="chevron-down" size={14} color={activeColor} />
           </TouchableOpacity>
