@@ -415,7 +415,8 @@ export default function GameScreen() {
     const rowsToShift = Math.min(Math.max(progressedRows, 0), 2);
     const animation = Animated.timing(boardShiftY, {
       toValue: rowsToShift * (cellSize + gridGap),
-      duration: 420,
+      // Durée observée dans AppleFortuneGameView côté APK natif.
+      duration: 600,
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start();

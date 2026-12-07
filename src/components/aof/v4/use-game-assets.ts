@@ -6,11 +6,13 @@ import { Asset } from 'expo-asset';
  * Le préchargement garantit que la première révélation n'a aucun pop-in.
  */
 export const GAME_ASSETS = {
-  // Tuiles du jeu (disque de bois sculpté, pomme rouge, trognon, disque vierge)
-  plankWood: require('@/assets/aof-v2/plank-wood.png'),
-  plankBlank: require('@/assets/aof-v2/plank-blank.png'),
-  plankWin: require('@/assets/aof-v2/plank-win.png'),
-  plankLose: require('@/assets/aof-v2/plank-lose.png'),
+  // Tuiles natives récupérées statiquement de l’APK autorisé (180 × 180).
+  plankWood: require('@/assets/aof-apk-reference/apple-blank.webp'),
+  plankBlank: require('@/assets/aof-apk-reference/apple-blank.webp'),
+  plankWin: require('@/assets/aof-apk-reference/apple-win.webp'),
+  plankLose: require('@/assets/aof-apk-reference/apple-core.webp'),
+  // Marqueur orange natif réservé à l’état de cellule active du modèle APK.
+  activeMarker: require('@/assets/aof-apk-reference/apple-active.webp'),
   jungleBg: require('@/assets/aof-v2/jungle-reference.png'),
 } as const satisfies Record<string, number>;
 

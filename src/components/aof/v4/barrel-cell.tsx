@@ -53,7 +53,7 @@ export function BarrelCell({ state, playable, onPress, size, disabled, rowFade =
       ]}
     >
       <View style={[styles.imageWrap, { width: size, height: size }]}>
-        {/* Always keep the wood disc behind so revealed tiles never show a white void. */}
+        {/* Toujours conserver la planche APK derrière pour éviter tout vide blanc. */}
         <Image
           source={woodUri}
           style={[styles.image, styles.imageWood, styles.layerBase, chevronsVisible && { opacity: 1 }]}

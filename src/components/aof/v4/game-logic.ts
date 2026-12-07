@@ -14,8 +14,11 @@ export const MULTIPLIERS = [
   1.23, 1.54, 1.93, 2.41, 4.02, 6.71, 11.18, 27.97, 69.93, 349.68,
 ] as const;
 
-export const ROWS = MULTIPLIERS.length; // 10 étapes jouables
-export const COLS = 5; // 5 cells per row
+// L’APK confirme six cellules par rangée. Le nombre d’étapes reste piloté par
+// la liste de multiplicateurs Web tant que le modèle distant complet n’est pas
+// récupérable statiquement.
+export const ROWS = MULTIPLIERS.length;
+export const COLS = 6;
 
 /** Difficulty ramps up as the player climbs: more rotten cores per row at higher multipliers.
  *  1 core on rows ×1.23–×2.41 (levels 1–3),
