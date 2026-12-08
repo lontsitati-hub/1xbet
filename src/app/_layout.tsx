@@ -207,6 +207,7 @@ export default function RootLayout() {
   const theme = useBetStore((state) => state.theme);
   const localAofPreview = process.env.EXPO_PUBLIC_AOF_PREVIEW === '1';
   const pathname = usePathname();
+  const structurePreviewRoute = Platform.OS === 'web' && pathname === '/apk-structure';
   const visualQaRoute = __DEV__ && localAofPreview && (
     pathname === '/splash-preview' ||
     (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname === '/splash-preview')
@@ -439,12 +440,12 @@ export default function RootLayout() {
     return <ThemeSplash theme={previewTheme} animate={params.get('still') !== '1'} />;
   }
 
-  if (loading && !visualQaRoute) {
+  if (loading && !visualQaRoute && !structurePreviewRoute) {
     if (!splashThemeReady) return <View style={layoutStyles.neutralStartupSplash} />;
     return <SplashScreen onComplete={finishSplashAnimation} />;
   }
 
-  if (!isUnlocked && !localAofPreview) {
+  if (!isUnlocked && !localAofPreview && !structurePreviewRoute) {
     return <AuthScreen onLoginSuccess={handleLoginSuccess} accessError={accessError} />;
   }
 
