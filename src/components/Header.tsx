@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, SPACING, getBackgroundPalette } from '../constants/theme';
+import { COLORS, SPACING, getBackgroundPalette, getCouponTextPalette } from '../constants/theme';
 import { useBetStore } from '../store/useBetStore';
 import { CouponCodeModal } from './CouponCodeModal';
 
@@ -19,6 +19,7 @@ export const Header: React.FC<HeaderProps> = ({ onBack, couponCode }) => {
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const couponText = getCouponTextPalette(backgroundMode, bg);
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
 
   const [isCouponModalVisible, setIsCouponModalVisible] = useState(false);
@@ -39,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({ onBack, couponCode }) => {
             <Ionicons name="chevron-back" size={24} color={activeColor} />
           </TouchableOpacity>
 
-            <Text style={[styles.title, { color: activeColor }]}>Détails du pari</Text>
+            <Text style={[styles.title, { color: couponText.secondary }]}>Informations sur le pari</Text>
 
           <View style={styles.rightActions}>
             {backgroundMode !== 'light' && (

@@ -549,7 +549,7 @@ export default function BetDetailsTab() {
                   <Ionicons name="chevron-back" size={24} color={couponText.primary} />
                 </TouchableOpacity>
 
-                <Text style={[styles.headerTitle, { color: couponText.primary }]}>Détails du pari</Text>
+                <Text style={[styles.headerTitle, { color: couponText.secondary }]}>Informations sur le pari</Text>
 
                 <View style={styles.headerRight}>
                   <TouchableOpacity style={styles.headerIconBtn}>

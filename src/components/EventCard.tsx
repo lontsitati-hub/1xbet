@@ -377,15 +377,21 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
         <View style={[styles.cardHeader, isFifaEvent && { marginBottom: 2 }, isPokerEvent && styles.pokerCardHeader]}>
           {!isFifaEvent ? (
             <View style={[styles.classicSportIcon, isPokerEvent && styles.pokerIconBox]}>
-              <Image
-                source={isMortalKombatEvent(event)
-                  ? require('../../assets/images/mortal-kombat/mortal-kombat-sport-icon.png')
-                  : isPokerEvent
-                    ? require('../../assets/images/poker-controller-icon.png')
-                  : require('../../assets/images/icon_sport_football.png')}
-                style={[styles.footballIcon, isPokerEvent && styles.pokerHeaderIcon]}
-                resizeMode="contain"
-              />
+              {isMortalKombatEvent(event) ? (
+                <Image
+                  source={require('../../assets/images/mortal-kombat/mortal-kombat-sport-icon.png')}
+                  style={styles.footballIcon}
+                  resizeMode="contain"
+                />
+              ) : isPokerEvent ? (
+                <Image
+                  source={require('../../assets/images/poker-controller-icon.png')}
+                  style={[styles.footballIcon, styles.pokerHeaderIcon]}
+                  resizeMode="contain"
+                />
+              ) : (
+                <Ionicons name="football-outline" size={22} color={couponText.secondary} />
+              )}
             </View>
           ) : (
             <View style={styles.fifaLabel}>
@@ -393,7 +399,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
             </View>
           )}
           <View style={styles.tournamentContainer}>
-            <Text style={[styles.tournamentText, { color: couponText.primary }]} numberOfLines={1}>
+            <Text style={[styles.tournamentText, { color: couponText.secondary }]} numberOfLines={1}>
               {isFifaEvent ? event.tournament : isPokerEvent ? 'TvBet. POKER' : `${event.sport} . ${event.tournament}`}
             </Text>
             <View style={styles.dateRow}>
