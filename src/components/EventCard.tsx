@@ -390,7 +390,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
                   resizeMode="contain"
                 />
               ) : (
-                <Ionicons name="football-outline" size={22} color={couponText.secondary} />
+                <Image
+                  source={require('../../assets/images/icon_sport_football.png')}
+                  style={styles.footballIcon}
+                  resizeMode="contain"
+                />
               )}
             </View>
           ) : (
