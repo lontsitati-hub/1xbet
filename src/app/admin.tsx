@@ -3,7 +3,9 @@ import CouponsManagementTab from '@/components/admin/CouponsManagementTab';
 import CreateMatchTab from '@/components/admin/CreateMatchTab';
 import SqliteViewerTab from '@/components/admin/SqliteViewerTab';
 import UsersManagementTab from '@/components/admin/UsersManagementTab';
+import LanguageSelector from '@/components/LanguageSelector';
 import { COLORS, getBackgroundPalette } from '@/constants/theme';
+import { useAppLanguage } from '@/services/appLanguage';
 import { useAdminStore } from '@/store/useAdminStore';
 import { useBetStore } from '@/store/useBetStore';
 import { FontAwesome, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -38,6 +40,7 @@ export default function AdminScreen() {
   const adminStore = useAdminStore();
   const betStore = useBetStore();
   const sessionRole = useBetStore((state) => state.sessionRole);
+  const { t, language, setLanguage } = useAppLanguage();
 
   const [activeTab, setActiveTab] = useState<Tab>((initialTab as Tab) || 'create');
   const backgroundMode = useBetStore((state) => state.backgroundMode);
@@ -73,7 +76,7 @@ export default function AdminScreen() {
   // ── Publish coupon ─────────────────────────────────────────────────────────
   const handlePublish = useCallback(() => {
     if (!adminStore.selectedMatches.length) {
-      showToast('Ajoutez au moins 1 match au coupon', COLORS.dangerRed);
+      showToast(t('addMatchToCoupon'), COLORS.dangerRed);
       return;
     }
     const slip = adminStore.buildBetSlip();
@@ -93,19 +96,19 @@ export default function AdminScreen() {
     adminStore.clearMatches();
     adminStore.setCouponDate('');
     router.replace('/bet-details');
-  }, [adminStore, betStore, showToast, router]);
+  }, [adminStore, betStore, showToast, router, t]);
 
   // ── Tab configuration ──────────────────────────────────────────────────────
   const TABS: TabConfig[] = [
     {
       key: 'create',
-      label: 'Créer match',
+      label: t('createMatch'),
       icon: 'plus-circle',
       iconLib: 'fa',
     },
     {
       key: 'coupon',
-      label: 'Coupon',
+      label: t('coupon'),
       icon: 'ticket',
       iconLib: 'fa',
       badge: () =>
@@ -115,13 +118,13 @@ export default function AdminScreen() {
     },
     {
       key: 'coupons',
-      label: 'Gérer coupons',
+      label: t('manageCoupons'),
       icon: 'list-alt',
       iconLib: 'fa',
     },
     {
       key: 'users',
-      label: 'Utilisateurs',
+      label: t('users'),
       icon: 'account-group',
       iconLib: 'mci',
       adminOnly: true,
@@ -177,9 +180,9 @@ export default function AdminScreen() {
             <View style={s.lockedIconBg}>
               <FontAwesome name="lock" size={32} color="#94A3B8" />
             </View>
-            <Text style={s.lockedTitle}>Accès restreint</Text>
+            <Text style={s.lockedTitle}>{t('restrictedAccess')}</Text>
             <Text style={s.lockedSub}>
-              La gestion des utilisateurs est réservée à l'administrateur.
+              {t('usersAdminOnly')}
             </Text>
           </View>
         );
@@ -218,10 +221,21 @@ export default function AdminScreen() {
           <View style={s.headerCenter}>
             <View style={s.headerBadge}>
               <MaterialCommunityIcons name="shield-crown" size={14} color="#FFD700" style={{ marginRight: 5 }} />
-              <Text style={s.headerBadgeText}>Administration</Text>
+              <Text style={s.headerBadgeText}>{t('administration')}</Text>
             </View>
-            <Text style={s.headerTitle}>Panel Admin</Text>
+            <Text style={s.headerTitle}>{t('adminPanel')}</Text>
           </View>
+
+          <TouchableOpacity
+            onPress={() => setLanguage(language === 'fr' ? 'en' : 'fr')}
+            style={s.languageButton}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={t('language')}
+          >
+            <Ionicons name="language-outline" size={16} color="#FFF" />
+            <Text style={s.languageButtonText}>{language.toUpperCase()}</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => router.push('/admin-theme')}
@@ -264,8 +278,20 @@ export default function AdminScreen() {
               </TouchableOpacity>
             );
           })}
+          <TouchableOpacity
+            style={s.tabLanguageBtn}
+            onPress={() => setLanguage(language === 'fr' ? 'en' : 'fr')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={t('language')}
+          >
+            <Ionicons name="language-outline" size={15} color="#FFD700" />
+            <Text style={s.tabLanguageText}>{language.toUpperCase()}</Text>
+          </TouchableOpacity>
         </ScrollView>
       </View>
+
+      <LanguageSelector />
 
       {/* ── Content ───────────────────────────────────────────────────────── */}
       <View style={s.content}>{renderContent()}</View>
@@ -334,6 +360,23 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  languageButton: {
+    minWidth: 44,
+    height: 40,
+    marginRight: 8,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  languageButtonText: {
+    color: '#FFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
   headerCenter: {
     flex: 1,
     alignItems: 'center',
@@ -383,6 +426,26 @@ const s = StyleSheet.create({
     minWidth: 90,
   },
   tabBtnActive: {},
+  tabLanguageBtn: {
+    minWidth: 68,
+    minHeight: 38,
+    marginHorizontal: 6,
+    marginBottom: 4,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,215,0,0.45)',
+    backgroundColor: 'rgba(255,215,0,0.10)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  tabLanguageText: {
+    color: '#FFD700',
+    fontSize: 11,
+    fontWeight: '800',
+  },
   tabBtnInner: {
     flexDirection: 'row',
     alignItems: 'center',

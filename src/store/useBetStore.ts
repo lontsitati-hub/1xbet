@@ -87,6 +87,8 @@ export interface BetHistoryItem {
 
 export type PlaceBetResult = { success: true; coupon: BetHistoryItem } | { success: false; error: string };
 
+export type AppLanguage = 'fr' | 'en';
+
 export type UserListItem = {
   id: string | number;
   username: string;
@@ -143,6 +145,8 @@ interface BetState {
   setBackgroundMode: (mode: BackgroundMode) => void;
   backgroundOpacity: number;
   setBackgroundOpacity: (opacity: number) => void;
+  language: AppLanguage;
+  setLanguage: (language: AppLanguage) => void;
   sessionUser: string | null;
   sessionRole: string | null;
   isUnlocked: boolean;
@@ -212,6 +216,11 @@ export const useBetStore = create<BetState>((set, get) => ({
     void AsyncStorage.setItem('onexbet:background-opacity:v1', String(normalized));
     set({ backgroundOpacity: normalized });
   },
+  language: 'fr',
+  setLanguage: (language) => {
+    void AsyncStorage.setItem('onexbet:language:v1', language);
+    set({ language });
+  },
   loadFromDb: () => {
     try {
       initDatabase();
@@ -249,6 +258,9 @@ export const useBetStore = create<BetState>((set, get) => ({
         if (raw === 'light' || raw === 'dark' || raw === 'navy' || raw === 'midnight') {
           set({ backgroundMode: raw });
         }
+      });
+      void AsyncStorage.getItem('onexbet:language:v1').then((raw) => {
+        if (raw === 'fr' || raw === 'en') set({ language: raw });
       });
       set({
         balance: dbInfo.balance,

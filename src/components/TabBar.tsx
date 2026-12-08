@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBetStore } from '../store/useBetStore';
 import { getBackgroundPalette } from '../constants/theme';
 import { getNavigationInactiveColor } from '../utils/navigationColors';
+import { useAppLanguage } from '@/services/appLanguage';
 
 const ACTIVE_COLOR = '#2E79C9';
 
@@ -77,6 +78,7 @@ export const TabBar: React.FC = () => {
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const { t } = useAppLanguage();
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : ACTIVE_COLOR;
   const inactiveColor = getNavigationInactiveColor(backgroundMode);
   const couponActive = highlightedTab === 'coupon';
@@ -108,8 +110,8 @@ export const TabBar: React.FC = () => {
   const bottomInset = insets.bottom || 34;
 
   return <View style={[styles.tabContainer, { height: 60 + bottomInset, paddingBottom: bottomInset, backgroundColor: bg.tabBarBg, borderTopColor: bg.divider }]}>
-    <AnimatedFooterTab label="Populaire" icon={require('../../assets/images/video-reference-icons/bottom-populaire-transparent.png')} active={highlightedTab === 'populaire'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('populaire')} />
-    <AnimatedFooterTab label="Favoris" icon={require('../../assets/images/video-reference-icons/bottom-favoris-transparent.png')} active={highlightedTab === 'favoris'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('favoris')} />
+    <AnimatedFooterTab label={t('popular')} icon={require('../../assets/images/video-reference-icons/bottom-populaire-transparent.png')} active={highlightedTab === 'populaire'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('populaire')} />
+    <AnimatedFooterTab label={t('favorites')} icon={require('../../assets/images/video-reference-icons/bottom-favoris-transparent.png')} active={highlightedTab === 'favoris'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('favoris')} />
     <Pressable style={styles.couponTabItem} onPressIn={onCouponPressIn} onPressOut={onCouponPressOut} onPress={() => navigateTab('coupon')} accessibilityRole="tab" accessibilityState={{ selected: couponActive }}>
       <View style={{ alignItems: 'center' }}>
         <Animated.View style={{ transform: [{ scale: couponPressScale }] }}>
@@ -124,11 +126,11 @@ export const TabBar: React.FC = () => {
             </View>
           </Animated.View>
         </Animated.View>
-        <Text style={[styles.tabLabel, { color: couponActive ? activeColor : inactiveColor, fontWeight: couponActive ? '800' : '600' }]}>Coupon</Text>
+        <Text style={[styles.tabLabel, { color: couponActive ? activeColor : inactiveColor, fontWeight: couponActive ? '800' : '600' }]}>{t('coupon')}</Text>
       </View>
     </Pressable>
-    <AnimatedFooterTab label="Historique" icon={require('../../assets/images/video-reference-icons/bottom-historique-transparent.png')} active={highlightedTab === 'historique'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('historique')} />
-    <AnimatedFooterTab label="Menu" icon={require('../../assets/images/video-reference-icons/bottom-menu-transparent.png')} active={highlightedTab === 'menu'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('menu')} />
+    <AnimatedFooterTab label={t('history')} icon={require('../../assets/images/video-reference-icons/bottom-historique-transparent.png')} active={highlightedTab === 'historique'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('historique')} />
+    <AnimatedFooterTab label={t('menu')} icon={require('../../assets/images/video-reference-icons/bottom-menu-transparent.png')} active={highlightedTab === 'menu'} activeColor={activeColor} inactiveColor={inactiveColor} onPress={() => navigateTab('menu')} />
   </View>;
 };
 

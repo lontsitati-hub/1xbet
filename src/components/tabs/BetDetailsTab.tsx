@@ -16,6 +16,7 @@ import { getFifaSimulationState } from '@/utils/localFifaSimulation';
 import { isPokerEvent } from '@/utils/localPokerSimulation';
 import { isMortalKombatEvent } from '@/utils/mortalKombat';
 import { isValidCouponCode } from '@/services/couponCode';
+import { useAppLanguage } from '@/services/appLanguage';
 import { MORTAL_KOMBAT_FIGHTERS } from '@/data/mortalKombatFighters';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
@@ -188,6 +189,7 @@ const getTournamentBadge = (tournament: string): string => {
 
 export default function BetDetailsTab() {
   const router = useRouter();
+  const { t, language } = useAppLanguage();
   const insets = useSafeAreaInsets();
   const balance = useBetStore((state) => state.balance);
   const currentBetSlip = useBetStore((state) => state.currentBetSlip);
@@ -432,7 +434,7 @@ export default function BetDetailsTab() {
         <TouchableOpacity style={[styles.modalOverlay, { backgroundColor: backgroundMode === 'light' ? 'rgba(31, 45, 57, 0.42)' : 'rgba(0, 0, 0, 0.58)' }]} activeOpacity={1} onPress={() => setIsCouponActionsOpen(false)}>
           <View style={[styles.couponActionsSheet, { backgroundColor: bg.cardBg }]} onStartShouldSetResponder={() => true}>
             <View style={[styles.couponActionsHandle, { backgroundColor: bg.divider }]} />
-            <Text style={[styles.couponActionsTitle, { color: couponText.primary }]}>Choisissez une action</Text>
+            <Text style={[styles.couponActionsTitle, { color: couponText.primary }]}>{language === 'fr' ? 'Choisissez une action' : 'Choose an action'}</Text>
             {actions.map(([icon, label, action], index) => (
               <TouchableOpacity key={label} accessibilityRole="button" style={[styles.couponActionRow, index === actions.length - 1 && styles.couponActionRowLast, { borderBottomColor: bg.divider }]} onPress={action} activeOpacity={0.7}>
                 <Image source={actionIconSources[icon]} style={styles.couponActionIcon} resizeMode="contain" accessibilityLabel={label} />
@@ -549,7 +551,7 @@ export default function BetDetailsTab() {
                   <Ionicons name="chevron-back" size={24} color={couponText.primary} />
                 </TouchableOpacity>
 
-                <Text style={[styles.headerTitle, { color: couponText.secondary }]}>Informations sur le pari</Text>
+                <Text style={[styles.headerTitle, { color: couponText.secondary }]}>{t('betInformation')}</Text>
 
                 <View style={styles.headerRight}>
                   <TouchableOpacity style={styles.headerIconBtn}>
@@ -907,7 +909,7 @@ export default function BetDetailsTab() {
               {/* Tabs */}
               <View style={[styles.sheetTabsRow, { backgroundColor: bg.sectionBg }]}>
                 <TouchableOpacity style={[styles.sheetTabActive, { backgroundColor: activeColor }]}>
-                  <Text style={styles.sheetTabActiveText}>Mise</Text>
+                  <Text style={styles.sheetTabActiveText}>{t('stake')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.sheetTabInactive}>
                   <Text style={[styles.sheetTabInactiveText, { color: couponText.secondary }]}>Code promo</Text>
@@ -965,7 +967,7 @@ export default function BetDetailsTab() {
 
               {/* Potential gains */}
               <View style={styles.gainsContainer}>
-                <Text style={[styles.gainsLabel, { color: couponText.secondary }]}>Gains potentiels: </Text>
+                  <Text style={[styles.gainsLabel, { color: couponText.secondary }]}>{t('potentialGain')}: </Text>
                 <Text style={styles.gainsValue}>{formatCurrency(potentialGainValue)} ₣</Text>
               </View>
 

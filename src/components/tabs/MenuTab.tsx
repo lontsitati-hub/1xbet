@@ -1,6 +1,7 @@
 import { COLORS, SPACING, getBackgroundPalette } from '@/constants/theme';
 import { logoutFirebase } from '@/services/firebase';
 import { resetFastGamesFirebase } from '@/services/fastGamesAccessFirebase';
+import { useAppLanguage } from '@/services/appLanguage';
 import { useBetStore } from '@/store/useBetStore';
 import { getThemeAccentColor } from '@/constants/themeBranding';
 import { FontAwesome, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -22,6 +23,7 @@ export default function MenuTab() {
   const balance = useBetStore((state) => state.balance);
   const setActiveTab = useBetStore((state) => state.setActiveTab);
   const router = useRouter();
+  const { t, language } = useAppLanguage();
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
@@ -31,6 +33,13 @@ export default function MenuTab() {
   const onAssistancePressOut = React.useCallback(() => Animated.spring(assistanceIconScale, { toValue: 1, useNativeDriver: true, speed: 22, bounciness: 7 }).start(), [assistanceIconScale]);
 
   const activeColor = getThemeAccentColor(theme);
+  const menuLabels: Record<string, string> = {
+    populaire: t('popular'),
+    sports: 'Sports',
+    esport: language === 'fr' ? 'E-sport' : 'Esports',
+    casino: 'Casino',
+    games: '1xGames',
+  };
   const activeBgColor =
     theme === 'red_mega'
       ? '#FFF5F5' : theme === 'light_green'
@@ -178,7 +187,7 @@ export default function MenuTab() {
                 {displayUserName || 'Utilisateur'}
               </Text>
               <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/settings')} accessibilityRole="button">
-                <Text style={[styles.profileLink, { color: activeColor }]}>Profil personnel</Text>
+                <Text style={[styles.profileLink, { color: activeColor }]}>{t('profile')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -233,7 +242,7 @@ export default function MenuTab() {
             onPress={handleDepositOrAdmin}
           >
             <Text style={styles.depositText}>
-              {sessionRole === 'admin' ? 'Administration' : 'Déposer'}
+              {sessionRole === 'admin' ? t('administration') : t('deposit')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -255,7 +264,7 @@ export default function MenuTab() {
                 accessibilityState={{ selected: isActive }}
               >
                 <Image source={item.icon} style={[styles.menuTabIcon, { tintColor: itemColor }]} resizeMode="contain" />
-                <Text style={[styles.menuTabText, isActive && styles.activeMenuTabText, { color: itemColor }]}>{item.label}</Text>
+                <Text style={[styles.menuTabText, isActive && styles.activeMenuTabText, { color: itemColor }]}>{menuLabels[item.id] || item.label}</Text>
                 {isActive && <View style={[styles.activeMenuIndicator, { backgroundColor: activeColor }]} />}
               </TouchableOpacity>
             );
@@ -299,8 +308,8 @@ export default function MenuTab() {
             <MaterialCommunityIcons name="timer-outline" size={20} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>EN DIRECT</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Pariez sur les événements en direct</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{language === 'fr' ? 'EN DIRECT' : 'LIVE'}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('liveEvents')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -310,8 +319,8 @@ export default function MenuTab() {
             <Ionicons name="calendar-outline" size={20} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Avant-match</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Pariez sur les événements à venir</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('preMatch')}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{language === 'fr' ? 'Pariez sur les événements à venir' : 'Bet on upcoming events'}</Text>
           </View>
         </TouchableOpacity>
 
@@ -321,8 +330,8 @@ export default function MenuTab() {
             <Ionicons name="game-controller-outline" size={20} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>E-sport</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Les meilleurs événements d&apos;e-sport</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{language === 'fr' ? 'E-sport' : 'Esports'}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('bestEsports')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -332,8 +341,8 @@ export default function MenuTab() {
             <MaterialCommunityIcons name="fruit-cherries" size={20} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Machines à sous</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Les meilleures machines à sous</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('slots')}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('bestSlots')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -343,8 +352,8 @@ export default function MenuTab() {
             <MaterialCommunityIcons name="cards-spade" size={20} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Casino En Direct</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Ressentez l&apos;impression d&apos;être au casino</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('liveCasino')}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{language === 'fr' ? "Ressentez l'impression d'être au casino" : 'Feel like you are in a casino'}</Text>
           </View>
         </TouchableOpacity>
 
@@ -355,8 +364,8 @@ export default function MenuTab() {
               <FontAwesome name="shopping-cart" size={18} color="#3BB7C4" />
             </View>
             <View style={styles.cardContent}>
-              <Text style={styles.promoTitle}>Codes promo</Text>
-              <Text style={styles.promoSubtitle}>Points promo : 0 PTS</Text>
+              <Text style={styles.promoTitle}>{t('promoCodes')}</Text>
+              <Text style={styles.promoSubtitle}>{t('promoPoints')}</Text>
             </View>
           </View>
           <Ionicons name="basket-outline" size={44} color="rgba(255,255,255,0.25)" style={styles.promoIllus} />
@@ -372,8 +381,8 @@ export default function MenuTab() {
             <MaterialCommunityIcons name="view-dashboard-outline" size={18} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Mon Panel</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Matches, coupons, retraits et plus</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('myPanel')}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('panelSubtitle')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -388,8 +397,8 @@ export default function MenuTab() {
               <Ionicons name="calendar-outline" size={20} color={activeColor} />
             </View>
             <View style={styles.cardContent}>
-              <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Mon abonnement</Text>
-              <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Consulter votre durée et votre échéance</Text>
+              <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('subscription')}</Text>
+              <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('subscriptionSubtitle')}</Text>
             </View>
           </TouchableOpacity>
         )}
@@ -405,8 +414,8 @@ export default function MenuTab() {
               <FontAwesome name="users" size={18} color={activeColor} />
             </View>
             <View style={styles.cardContent}>
-              <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Gestion des Utilisateurs</Text>
-              <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Activer, suspendre et supprimer des comptes</Text>
+              <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('userManagement')}</Text>
+              <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('userManagementSubtitle')}</Text>
             </View>
           </TouchableOpacity>
         )}
@@ -417,8 +426,8 @@ export default function MenuTab() {
             <Ionicons name="headset-outline" size={20} color={activeColor} />
           </Animated.View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Assistance</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Contactez-nous, nous vous aiderons</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('support')}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{t('supportSubtitle')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -428,8 +437,8 @@ export default function MenuTab() {
             <Ionicons name="shield-checkmark-outline" size={20} color={activeColor} />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>Authentificateur</Text>
-            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>Protégez votre compte</Text>
+            <Text style={[styles.cardTitle, { color: bg.textPrimary }]}>{t('authenticator')}</Text>
+            <Text style={[styles.cardSubtitle, { color: bg.textSecondary }]}>{language === 'fr' ? 'Protégez votre compte' : 'Protect your account'}</Text>
           </View>
         </TouchableOpacity>
 
@@ -443,8 +452,8 @@ export default function MenuTab() {
             <Ionicons name="log-out-outline" size={20} color="#DC2626" />
           </View>
           <View style={styles.cardContent}>
-            <Text style={[styles.cardTitle, { color: '#DC2626' }]}>Se déconnecter</Text>
-            <Text style={styles.cardSubtitle}>Quitter la session actuelle</Text>
+            <Text style={[styles.cardTitle, { color: '#DC2626' }]}>{t('logout')}</Text>
+            <Text style={styles.cardSubtitle}>{t('logoutSubtitle')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -460,8 +469,8 @@ export default function MenuTab() {
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
           <View style={{ backgroundColor: bg.cardBg, borderRadius: 16, padding: 24, width: '100%', borderWidth: 1, borderColor: bg.divider }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: bg.textPrimary, marginBottom: 6 }}>Recharger le compte</Text>
-            <Text style={{ fontSize: 14, color: bg.textSecondary, marginBottom: 16 }}>Entrez le montant à recharger (₣) :</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: bg.textPrimary, marginBottom: 6 }}>{t('rechargeAccount')}</Text>
+            <Text style={{ fontSize: 14, color: bg.textSecondary, marginBottom: 16 }}>{t('enterRechargeAmount')}</Text>
             <TextInput
               value={depositAmount}
               onChangeText={setDepositAmount}
@@ -486,13 +495,13 @@ export default function MenuTab() {
                 onPress={() => setDepositModalVisible(false)}
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: bg.divider, alignItems: 'center' }}
               >
-                <Text style={{ color: bg.textSecondary, fontWeight: '600' }}>Annuler</Text>
+                <Text style={{ color: bg.textSecondary, fontWeight: '600' }}>{t('cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleConfirmDeposit}
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: activeColor, alignItems: 'center' }}
               >
-                <Text style={{ color: '#FFF', fontWeight: '700' }}>Recharger</Text>
+                <Text style={{ color: '#FFF', fontWeight: '700' }}>{t('recharge')}</Text>
               </TouchableOpacity>
             </View>
           </View>

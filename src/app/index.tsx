@@ -16,6 +16,7 @@ import MenuTab from '@/components/tabs/MenuTab';
 import PopularTab from '@/components/tabs/PopularTab';
 import FavorisTab from '@/components/tabs/FavorisTab';
 import HistoryDetailsTab from '@/components/tabs/HistoryDetailsTab';
+import { useAppLanguage } from '@/services/appLanguage';
 
 class TabContentErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -100,6 +101,7 @@ export default function BetHistory() {
   const theme = useBetStore((state) => state.theme);
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
+  const { t, language } = useAppLanguage();
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
 
@@ -185,7 +187,7 @@ export default function BetHistory() {
               {/* Header Row */}
               <View style={styles.headerRow}>
                 <TouchableOpacity style={styles.headerTitleContainer} activeOpacity={0.7}>
-                  <Text style={[styles.headerTitle, { color: bg.textPrimary }]}>Historique des paris</Text>
+                  <Text style={[styles.headerTitle, { color: bg.textPrimary }]}>{language === 'fr' ? 'Historique des paris' : 'Bet history'}</Text>
                   <Ionicons name="chevron-down" size={14} color={bg.textSecondary} style={styles.chevronDown} />
                 </TouchableOpacity>
 
@@ -202,7 +204,7 @@ export default function BetHistory() {
               {/* Balance Row */}
               <View style={styles.balanceSection}>
                 <View>
-                  <Text style={[styles.balanceLabel, { color: bg.textSecondary }]}>Compte principal</Text>
+                  <Text style={[styles.balanceLabel, { color: bg.textSecondary }]}>{language === 'fr' ? 'Compte principal' : 'Main account'}</Text>
                   <TouchableOpacity style={styles.balanceValueRow} activeOpacity={0.7}>
                     <Text style={[styles.balanceText, { color: bg.textPrimary }]}>{formatInteger(balance)} ₣</Text>
                     <Ionicons name="chevron-down" size={18} color={bg.textSecondary} style={styles.balanceChevron} />
@@ -210,7 +212,7 @@ export default function BetHistory() {
                 </View>
                 <TouchableOpacity style={[styles.depositButton, { backgroundColor: '#48B879' }]} activeOpacity={0.8}>
                   <Ionicons name="add" size={25} color="#FFFFFF" style={styles.depositPlus} />
-                  <Text style={styles.depositText}>Effectuer un dépôt</Text>
+                  <Text style={styles.depositText}>{language === 'fr' ? 'Effectuer un dépôt' : 'Make a deposit'}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -222,7 +224,7 @@ export default function BetHistory() {
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.actionPillButton, { backgroundColor: bg.pillBg }]} activeOpacity={0.8}>
                   <Ionicons name="pricetag" size={20} color={activeColor} style={styles.buttonIcon} />
-                  <Text style={[styles.actionPillText, { color: activeColor }]} numberOfLines={1}>Vente</Text>
+                  <Text style={[styles.actionPillText, { color: activeColor }]} numberOfLines={1}>{t('sell')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -245,9 +247,9 @@ export default function BetHistory() {
               {betHistory.length > 0 && (
                 <TouchableOpacity style={[styles.statsBanner, { backgroundColor: bg.cardBg }]} activeOpacity={0.8}>
                   <View>
-                    <Text style={[styles.statsLabel, { color: bg.textSecondary }]}>Statistiques pour la période</Text>
+                    <Text style={[styles.statsLabel, { color: bg.textSecondary }]}>{language === 'fr' ? 'Statistiques pour la période' : 'Period statistics'}</Text>
                     <Text style={[styles.statsValue, { color: bg.textPrimary }]}>
-                      Paris : {betHistory.length} · {formatInteger(betHistory.reduce((sum, b) => sum + b.stake, 0))} ₣
+                      {language === 'fr' ? 'Paris' : 'Bets'} : {betHistory.length} · {formatInteger(betHistory.reduce((sum, b) => sum + b.stake, 0))} ₣
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={bg.textSecondary} />
@@ -259,7 +261,7 @@ export default function BetHistory() {
                 <View style={styles.emptyStateWrapper}>
                   <EmptyBetHistoryMascot />
                   <TouchableOpacity style={[styles.placeBetBtn, { backgroundColor: activeColor }]} activeOpacity={0.85} onPress={() => useBetStore.getState().setActiveTab('populaire')}>
-                    <Text style={styles.placeBetBtnText}>Placer un pari</Text>
+                    <Text style={styles.placeBetBtnText}>{language === 'fr' ? 'Placer un pari' : 'Place a bet'}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
