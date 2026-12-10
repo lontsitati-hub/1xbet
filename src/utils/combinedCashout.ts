@@ -44,7 +44,7 @@ export const getCombinedCashoutState = (slip: BetSlip, nowMs = Date.now()): Comb
   const validOdds = Number.isFinite(odds) && odds > 0 ? odds : 0;
   const maximumAmount = Math.max(0, Number((stake * validOdds).toFixed(2)));
   const storedAmount = Number(slip.sellAmount);
-  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
+  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount >= 0;
   const defaultBase = Math.min(maximumAmount, Math.max(0, stake * 0.75));
   // Sans personnalisation, l’offre est calculée automatiquement à partir de
   // la mise. Dès qu’un montant est saisi, il devient indépendant du coupon :

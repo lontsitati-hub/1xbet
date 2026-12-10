@@ -89,7 +89,7 @@ export const getPokerCashoutState = (
   const maximumAmount = Math.max(0, Number((slip.stake * slip.totalOdds).toFixed(2)));
   const strictMaximum = maximumAmount > 0 ? Math.max(0, Number((maximumAmount - 0.01).toFixed(2))) : 0;
   const storedAmount = Number(slip.sellAmount);
-  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
+  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount >= 0;
   const baseAmount = hasCustomAmount ? storedAmount : Math.min(strictMaximum, Math.max(0, slip.stake));
   const offerMaximum = hasCustomAmount ? Math.max(strictMaximum, storedAmount) : strictMaximum;
   if (events.length === 0) {

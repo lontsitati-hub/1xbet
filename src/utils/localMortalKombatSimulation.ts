@@ -177,7 +177,7 @@ export const getMortalKombatCashoutState = (slip: { stake: number; totalOdds: nu
   const events = (slip.events ?? []).filter(isMortalKombat);
   const maximumAmount = Math.max(0, Number((slip.stake * slip.totalOdds).toFixed(2)));
   const storedAmount = Number(slip.sellAmount);
-  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount > 0;
+  const hasCustomAmount = Number.isFinite(storedAmount) && storedAmount >= 0;
   const baseAmount = hasCustomAmount ? storedAmount : Math.min(maximumAmount, Math.max(0, slip.stake));
   const offerMaximum = hasCustomAmount ? Math.max(maximumAmount, storedAmount) : maximumAmount;
   if (events.length === 0) return { isLive: false, sellAmount: baseAmount, maximumAmount };

@@ -26,12 +26,12 @@ export default function EditSellAmountScreen() {
 
   const handleSave = () => {
     const val = parseFloat(amountText.replace(',', '.'));
-    if (!Number.isFinite(val) || val < 1) {
-      setValidationError('Saisissez un montant d’au moins 1 ₣.');
+    if (!Number.isFinite(val) || val < 0) {
+      setValidationError('Saisissez un montant supérieur ou égal à 0 ₣.');
       return;
     }
     setValidationError('');
-    if (Number.isFinite(val) && val >= 1) {
+    if (Number.isFinite(val) && val >= 0) {
       if (targetId) {
         updateCouponSellAmount(targetId, val);
       } else {

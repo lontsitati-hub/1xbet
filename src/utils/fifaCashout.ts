@@ -107,7 +107,7 @@ export const getFifaCashoutState = (betSlip: BetSlip, nowMs: number = Date.now()
   const stake = Math.max(0, Number(betSlip.stake) || 0);
   const fallbackBase = stake * 0.75;
   const storedSellAmount = Number(betSlip.sellAmount);
-  const hasCustomAmount = Number.isFinite(storedSellAmount) && storedSellAmount > 0;
+  const hasCustomAmount = Number.isFinite(storedSellAmount) && storedSellAmount >= 0;
   const configuredBase = hasCustomAmount ? storedSellAmount : fallbackBase;
   // Sans montant personnalisé, le calcul automatique reste lié à la mise.
   // Avec un montant personnalisé, celui-ci reste libre, même sous la mise.
