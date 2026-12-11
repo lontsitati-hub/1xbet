@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Image, Platform, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -25,9 +25,21 @@ const walletProcessor = new CrashWalletProcessor({
   getBalance: () => useBetStore.getState().balance,
   updateBalance: (amount) => useBetStore.getState().updateBalance(amount),
 });
-const CRASH_LOADING_START_FRAME = require('@/assets/game/xgame-loading/frame-00.png');
-const CRASH_LOADING_COMPLETE_FRAME = require('@/assets/game/xgame-loading/frame-10.png');
-const CRASH_LOADING_COMPLETE_HOLD_MS = 110;
+const CRASH_LOADING_FRAMES = [
+  require('@/assets/game/xgame-loading/frame-00.png'),
+  require('@/assets/game/xgame-loading/frame-01.png'),
+  require('@/assets/game/xgame-loading/frame-02.png'),
+  require('@/assets/game/xgame-loading/frame-03.png'),
+  require('@/assets/game/xgame-loading/frame-04.png'),
+  require('@/assets/game/xgame-loading/frame-05.png'),
+  require('@/assets/game/xgame-loading/frame-06.png'),
+  require('@/assets/game/xgame-loading/frame-07.png'),
+  require('@/assets/game/xgame-loading/frame-08.png'),
+  require('@/assets/game/xgame-loading/frame-09.png'),
+  require('@/assets/game/xgame-loading/frame-10.png'),
+];
+const CRASH_LOADING_COMPLETE_HOLD_MS = 650;
+const CRASH_LOADING_FRAME_MS = 165;
 
 function showWalletSaveError(error: unknown) {
   const message = error instanceof Error ? error.message : 'Impossible d’enregistrer le solde.';
@@ -44,6 +56,7 @@ export default function CrashGameScreen() {
   const [webLoaded, setWebLoaded] = useState(false);
   const [loadingOverlayVisible, setLoadingOverlayVisible] = useState(true);
   const [webLoadComplete, setWebLoadComplete] = useState(false);
+  const [loadingFrame, setLoadingFrame] = useState(0);
   const webViewRef = useRef<CrashWebViewHandle>(null);
   const leavingToLobby = useRef(false);
   const webLoadedRef = useRef(false);
@@ -151,6 +164,14 @@ export default function CrashGameScreen() {
   }, []);
 
   useEffect(() => {
+    if (!loadingOverlayVisible) return undefined;
+    const timer = setInterval(() => {
+      setLoadingFrame((frame) => Math.min(CRASH_LOADING_FRAMES.length - 1, frame + 1));
+    }, CRASH_LOADING_FRAME_MS);
+    return () => clearInterval(timer);
+  }, [loadingOverlayVisible]);
+
+  useEffect(() => {
     if (!webLoaded) return;
     sendToGame({ type: 'wallet_update', snapshot: { amount: balance, currency: 'XAF' } });
   }, [balance, sendToGame, webLoaded]);
@@ -195,11 +216,17 @@ export default function CrashGameScreen() {
           accessibilityLabel="Chargement du jeu Crash"
         >
           <Image
-            source={webLoadComplete ? CRASH_LOADING_COMPLETE_FRAME : CRASH_LOADING_START_FRAME}
+            source={CRASH_LOADING_FRAMES[webLoadComplete ? CRASH_LOADING_FRAMES.length - 1 : loadingFrame]}
             style={StyleSheet.absoluteFill}
             resizeMode="stretch"
             accessibilityLabel={webLoadComplete ? 'Chargement terminé' : 'Jeu en préparation'}
           />
+          {loadingFrame >= CRASH_LOADING_FRAMES.length - 1 && !webLoadComplete ? (
+            <View style={styles.connectionLabel} accessibilityLabel="Connexion en cours">
+              <Text style={styles.connectionIcon}>◔</Text>
+              <Text style={styles.connectionText}>Connexion...</Text>
+            </View>
+          ) : null}
         </View>
       )}
     </View>
@@ -220,4 +247,16 @@ const styles = StyleSheet.create({
     pointerEvents: 'none',
     backgroundColor: '#1D4367',
   },
+  connectionLabel: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: '31%',
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  connectionIcon: { color: '#D5E8F8', fontSize: 18, lineHeight: 20 },
+  connectionText: { color: '#D5E8F8', fontSize: 13, fontWeight: '600' },
 });
