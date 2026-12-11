@@ -1,21 +1,8 @@
 import React from 'react';
-import { Ionicons } from "@expo/vector-icons";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { GAME_ASSETS } from '@/components/aof/v4/use-game-assets';
 import type { CellState } from './game-logic';
-
-function ChevronMark({ size }: { size: number }) {
-  return (
-    <View pointerEvents="none" style={styles.chevronMark} accessibilityElementsHidden>
-      <Ionicons
-        name="chevron-down"
-        size={Math.max(18, Math.min(28, size * 0.48))}
-        color="#FFE3A6"
-      />
-    </View>
-  );
-}
 
 type BarrelCellProps = {
   state: CellState | null; // null = hidden (wood plank)
@@ -72,7 +59,6 @@ export function BarrelCell({ state, playable, onPress, size, disabled, rowFade =
           style={[styles.image, styles.imageWood, styles.layerBase, chevronsVisible && { opacity: 1 }]}
           resizeMode="cover"
         />
-        {chevronsVisible && !isRevealed && <ChevronMark size={size} />}
         {isRevealed && (
           <Image
             source={tileUri}
