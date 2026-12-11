@@ -1,8 +1,18 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { GAME_ASSETS } from '@/components/aof/v4/use-game-assets';
 import type { CellState } from './game-logic';
+
+function ChevronStack() {
+  return (
+    <View pointerEvents="none" style={styles.chevronStack} accessibilityElementsHidden>
+      {[0, 1, 2].map((item) => (
+        <Text key={item} style={styles.chevron}>⌄</Text>
+      ))}
+    </View>
+  );
+}
 
 type BarrelCellProps = {
   state: CellState | null; // null = hidden (wood plank)
@@ -59,6 +69,7 @@ export function BarrelCell({ state, playable, onPress, size, disabled, rowFade =
           style={[styles.image, styles.imageWood, styles.layerBase, chevronsVisible && { opacity: 1 }]}
           resizeMode="cover"
         />
+        {chevronsVisible && !isRevealed && <ChevronStack />}
         {isRevealed && (
           <Image
             source={tileUri}
@@ -103,4 +114,22 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   layerTile: {},
+  chevronStack: {
+    position: "absolute",
+    zIndex: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    width: "48%",
+    height: "48%",
+    gap: 0,
+  },
+  chevron: {
+    color: "rgba(255, 227, 166, 0.95)",
+    fontSize: 13,
+    lineHeight: 9,
+    fontWeight: "900",
+    textShadowColor: "rgba(48, 20, 8, 0.88)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  },
 });
