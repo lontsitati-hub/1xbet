@@ -1,6 +1,7 @@
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { MOBILE_TOUCH_TARGET } from "../../constants/mobileLayout";
 
 type PanelMode = "bet" | "auto";
 type RoundPhase = "waiting" | "flying" | "crashed";
@@ -327,21 +328,23 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 20,
     minWidth: 88,
+    minHeight: MOBILE_TOUCH_TARGET,
     alignItems: "center",
+    justifyContent: "center",
   },
   modePillActive: { backgroundColor: "#2B2E35" },
   modeText: { color: "#8A8C98", fontSize: 13, fontWeight: "600", lineHeight: 17 },
-  actionRow: { flexDirection: "row", gap: 10, alignItems: "stretch", height: 88, minHeight: 88 },
+  actionRow: { flexDirection: "row", gap: 10, alignItems: "stretch", height: 112, minHeight: 112 },
   amountCol: { flex: 0.78, minWidth: 0, gap: 5 },
   mainButtonColumn: { flex: 1.22, minWidth: 0, alignSelf: "stretch" },
-  actionWrap: { width: "100%", height: 88 },
+  actionWrap: { width: "100%", height: 112, minHeight: 112 },
   actionButton: { borderWidth: 1, borderColor: "rgba(255,255,255,0.42)", borderRadius: 9, shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   actionError: { marginTop: 8, borderRadius: 8, borderWidth: 1, borderColor: "#85404A", backgroundColor: "#3B2025", paddingHorizontal: 10, paddingVertical: 7, color: "#FFD0D5", fontSize: 12, fontWeight: "600", lineHeight: 17 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#121419", borderRadius: 22, paddingVertical: 4, paddingHorizontal: 6 },
   circleBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: MOBILE_TOUCH_TARGET,
+    height: MOBILE_TOUCH_TARGET,
+    borderRadius: 22,
     backgroundColor: "#2B2E35",
     alignItems: "center",
     justifyContent: "center",
@@ -361,13 +364,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#17191D",
     borderRadius: 6,
-    paddingVertical: 2,
+    paddingVertical: 3,
+    minHeight: 26,
     alignItems: "center",
+    justifyContent: "center",
   },
   quickText: { color: "#C9CBD4", fontSize: 12, fontWeight: "500", lineHeight: 16 },
   mainBtn: {
     width: "100%",
-    height: 88,
+    height: 112,
+    minHeight: 112,
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",

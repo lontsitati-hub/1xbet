@@ -601,7 +601,9 @@ export default function GameScreen() {
                           vanish={false}
                           // Idle shows the mushroom row at the bottom only;
                           // unreached rows use the plain wooden cover.
-                          chevronsVisible={roundEnded || isActiveRow || (!inRound && row === 0)}
+                          // La flèche reste visible sur toutes les cases non révélées,
+                          // comme sur la référence de jeu.
+                          chevronsVisible
                           onPress={() => handleCellPress(row, c)}
                         />
                       );

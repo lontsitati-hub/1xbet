@@ -3,7 +3,6 @@ import { Image as CachedImage } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Image,
   Pressable,
@@ -31,6 +30,7 @@ import { resolve1X2Odds } from '@/utils/oddsGenerator';
 import { isValidImageUrl } from '@/utils/logoResolver';
 import { getNavigationInactiveColor, getNavigationItemColor } from '@/utils/navigationColors';
 import { ThemeBrandLogo } from '@/components/ThemeBrandLogo';
+import { resolveGameLaunchRoute } from '@/services/gameLaunchRoutes';
 
 const BLUE = '#2E79C9';
 const MUTED = '#70879A';
@@ -88,10 +88,10 @@ const sportsTopEventVisuals: Tile[] = [
 ];
 
 const games: Tile[] = [
-  { id: 'chick', title: 'ChickPoint', image: require('@/assets/images/popular-video-crops/video-extra/chick-point-video.png') },
-  { id: 'boom-promo', title: 'Boom Promo', image: require('@/assets/images/popular-video-crops/video-extra/boom-promo.png') },
-  { id: 'buckets', title: 'Paniers et gains', image: require('@/assets/images/popular-video-crops/video-extra/paniers-video.png') },
-  { id: 'pickem', title: "1XPICK'EM POL\nSingapore Major", image: require('@/assets/images/popular-video-crops/video-extra/pickem-singapore.png') },
+  { id: 'chick', title: 'ChickPoint', image: require('@/assets/images/popular-reference/chick-point-new.png') },
+  { id: 'conor', title: 'CONOR\nMCGREGOR W...', image: require('@/assets/images/popular-reference/conor-mcgregor-new.png') },
+  { id: 'buckets', title: 'Paniers et gains', image: require('@/assets/images/popular-reference/paniers-et-gains-new.png') },
+  { id: 'monster-bonus', title: 'Monster Bonus\nHunt', image: require('@/assets/images/popular-reference/monster-bonus-hunt.png') },
 ];
 
 // Bande « Zone de jeu » telle qu’elle apparaît sur l’accueil de la vidéo.
@@ -102,6 +102,14 @@ const zoneDeJeuTiles: Tile[] = [
   { id: 'zone-crash-point', title: 'Crash Point', image: require('@/assets/images/fast-games/reference/crash-point.png') },
   { id: 'zone-crystal', title: 'Crystal', image: require('@/assets/images/fast-games/reference/crystal.png') },
 ];
+
+// Les tuiles de « Zone de jeu » portent un identifiant d’affichage : on le ramène
+// vers l’identifiant du jeu lançable correspondant.
+const ZONE_TILE_GAME_IDS: Record<string, string> = {
+  'zone-crash': 'crash',
+  'zone-apple': 'apple-of-fortune',
+  'zone-crash-point': 'crash-point',
+};
 
 // TOP-EVENTS de l’accueil, dans l’ordre de la vidéo de référence.
 const popularTopEventVisuals: Tile[] = [
@@ -477,13 +485,15 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
   );
 }
 
-function TournamentRow({ item, onPress }: { item: typeof tournaments[number]; onPress: () => void }) {
+function TournamentRow({ item, onPress, onToggleFavorite, favorite }: { item: typeof tournaments[number]; onPress: () => void; onToggleFavorite: () => void; favorite: boolean }) {
   const bg = usePopularPalette();
   return <TouchableOpacity style={[styles.tournamentRow, { backgroundColor: bg.cardBg }]} onPress={onPress} activeOpacity={0.8}>
     <Image source={item.image} style={styles.tournamentIcon} />
     <Text style={[styles.tournamentTitle, { color: bg.textPrimary }]} numberOfLines={1}>{item.title}</Text>
     <Text style={[styles.count, { color: bg.textSecondary, backgroundColor: bg.sectionBg }]}>{item.count}</Text>
-    <Ionicons name="star-outline" size={21} color={bg.textSecondary} />
+    <TouchableOpacity onPress={onToggleFavorite} hitSlop={8} accessibilityRole="button">
+      <Ionicons name={favorite ? 'star' : 'star-outline'} size={21} color={favorite ? '#F5A623' : bg.textSecondary} />
+    </TouchableOpacity>
   </TouchableOpacity>;
 }
 
@@ -881,7 +891,23 @@ export default function PopularTab() {
       }) : undefined}
     />;
   };
-  const onTile = (tile: Tile) => Alert.alert(tile.title.replace('\n', ' '), 'Élément sélectionné.');
+  // Chaque accès de Populaire ouvre sa destination réelle, comme dans la vidéo :
+  // un jeu lançable ouvre son écran de chargement, un TOP-EVENT ouvre les
+  // championnats, les tuiles casino ouvrent le casino.
+  const onTile = (tile: Tile) => {
+    if (gameLaunchInProgress.current) return;
+    const gameId = ZONE_TILE_GAME_IDS[tile.id] ?? tile.id;
+    if (resolveGameLaunchRoute(gameId)) {
+      gameLaunchInProgress.current = true;
+      router.push({ pathname: '/xgame-loading', params: { gameId, gameTitle: tile.title.replace('\n', ' ') } } as any);
+      return;
+    }
+    if (tile.id.endsWith('-top-event')) {
+      router.push({ pathname: '/championships' } as any);
+      return;
+    }
+    router.push({ pathname: '/casino' } as any);
+  };
   const onXGameTile = (tile: Tile) => {
     if (gameLaunchInProgress.current) return;
     gameLaunchInProgress.current = true;
@@ -905,9 +931,13 @@ export default function PopularTab() {
       <ScrollView style={[styles.container, { backgroundColor: bg.appBg }]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} removeClippedSubviews={Platform.OS === 'android'}>
         <View style={[styles.header, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
           <View style={styles.balanceRow}>
-            <View style={styles.balancePill}>
-              <Ionicons name="add" size={17} color="#FFFFFF" style={styles.balancePlusIcon} />
-              <Text style={styles.balance}>{formatBalance(balance)} ₣</Text>
+            <View style={[styles.balancePill, { backgroundColor: bg.cardBg }]}>
+              <View style={styles.plus}>
+                <Ionicons name="add" size={13} color="#FFFFFF" />
+              </View>
+              <Text style={[styles.balance, { color: bg.textPrimary }]}>
+                {formatBalance(balance)} <Text style={{ color: bg.textSecondary }}>₣</Text>
+              </Text>
             </View>
             <ThemeBrandLogo theme={theme} backgroundMode={backgroundMode} />
             <Ionicons name="search-outline" size={25} color={navigationInactiveColor} style={styles.search} />
@@ -958,7 +988,7 @@ export default function PopularTab() {
                 {externalUpcomingMatches.slice(0, prematchVisibleLimit).map(renderMatchCard)}
               </>}
           <SectionHeader title="Tournois EN DIRECT" tag="Sport" onAll={() => setActiveTopTab('sports')} />
-          {tournaments.map((item) => <TournamentRow key={`live-${item.id}`} item={item} onPress={() => toggleFavorite(item.id)} />)}
+          {tournaments.map((item) => <TournamentRow key={`live-${item.id}`} item={item} onPress={() => router.push({ pathname: '/championships' } as any)} onToggleFavorite={() => toggleFavorite(item.id)} favorite={favorites.includes(item.id)} />)}
           <SectionHeader title="Recommandé" tag="Casino" color="#C85F91" onAll={() => setActiveTopTab('casino')} />
           <HorizontalTiles data={casinoRecommended} size={140} height={86} fit="contain" onPress={onTile} />
           <SectionHeader title="Casino populaire" tag="Casino" color="#C85F91" onAll={() => setActiveTopTab('casino')} />
@@ -1025,9 +1055,9 @@ export default function PopularTab() {
           <HorizontalTiles data={[esportsVisualTournaments[1]]} size={300} height={105} fit="contain" onPress={onTile} />
           {esportsMatches.filter((item) => !item.live).map(renderMatchCard)}
           <SectionHeader title="Tournois - EN DIRECT" tag="E-sport" color="#7B55B5" />
-          {tournaments.map((item) => <TournamentRow key={`esport-live-${item.id}`} item={item} onPress={() => toggleFavorite(item.id)} />)}
+          {tournaments.map((item) => <TournamentRow key={`esport-live-${item.id}`} item={item} onPress={() => router.push({ pathname: '/championships' } as any)} onToggleFavorite={() => toggleFavorite(item.id)} favorite={favorites.includes(item.id)} />)}
           <SectionHeader title="Tournois - Avant-match" tag="E-sport" color="#7B55B5" />
-          {tournaments.map((item) => <TournamentRow key={`esport-upcoming-${item.id}`} item={item} onPress={() => toggleFavorite(item.id)} />)}
+          {tournaments.map((item) => <TournamentRow key={`esport-upcoming-${item.id}`} item={item} onPress={() => router.push({ pathname: '/championships' } as any)} onToggleFavorite={() => toggleFavorite(item.id)} favorite={favorites.includes(item.id)} />)}
         </>}
 
         {activeTopTab === 'casino' && <>
@@ -1067,7 +1097,7 @@ export default function PopularTab() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 }, container: { flex: 1, backgroundColor: PAGE }, content: { paddingBottom: 24 },
   header: { backgroundColor: CARD, borderBottomWidth: 1, borderBottomColor: '#E3E9EE' },
-  balanceRow: { height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }, balancePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, backgroundColor: '#4FBE71', paddingVertical: 5, paddingHorizontal: 8, paddingRight: 11, shadowColor: '#1A3A5C', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 }, balancePlusIcon: { marginRight: 1 }, balanceIcon: { width: 40, height: 40, marginLeft: -7, marginVertical: -4 }, plus: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#4FBE71', alignItems: 'center', justifyContent: 'center' }, plusText: { color: '#FFF', fontSize: 19, lineHeight: 20 }, balance: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', marginLeft: 3 }, brand: { color: '#17649A', fontSize: 17, fontWeight: '900', fontStyle: 'italic', marginLeft: 8 }, search: { marginLeft: 'auto' },
+  balanceRow: { height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }, balancePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, paddingVertical: 4, paddingLeft: 4, paddingRight: 10, shadowColor: '#1A3A5C', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 }, balancePlusIcon: { marginRight: 1 }, balanceIcon: { width: 40, height: 40, marginLeft: -7, marginVertical: -4 }, plus: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#4FBE71', alignItems: 'center', justifyContent: 'center', marginRight: 6 }, plusText: { color: '#FFF', fontSize: 19, lineHeight: 20 }, balance: { fontSize: 13, fontWeight: '700' }, brand: { color: '#17649A', fontSize: 17, fontWeight: '900', fontStyle: 'italic', marginLeft: 8 }, search: { marginLeft: 'auto' },
   topNav: { minWidth: '100%', justifyContent: 'space-around', paddingHorizontal: 4 }, topNavItem: { alignItems: 'center', minWidth: 62, paddingTop: 3, paddingBottom: 6, position: 'relative' }, topIcon: { width: 22, height: 19 }, topLabel: { fontSize: 9, color: MUTED, marginTop: 1 }, activeLabel: { fontWeight: '700' }, activeLine: { height: 2, backgroundColor: BLUE, position: 'absolute', bottom: 0, left: 5, right: 5 },
   sectionHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 10 }, sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 }, sectionTitle: { color: '#15354B', fontSize: 17, fontWeight: '800' }, tag: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }, tagText: { fontSize: 10, fontWeight: '600' }, allButton: { backgroundColor: '#FFF', color: MUTED, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', fontSize: 11 }, sectionHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 }, sectionFilterButton: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   sportScroll: { paddingHorizontal: 8, gap: 7, paddingVertical: 5 }, sportItem: { width: 62, height: 70, backgroundColor: CARD, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 4, borderWidth: 1, borderColor: '#E2EAF0' }, sportSelected: { backgroundColor: '#E6EFF9', borderColor: '#E2EAF0' }, sportIconImage: { width: 32, height: 32, borderRadius: 16 }, sportLabel: { color: '#40596B', fontSize: 9, lineHeight: 10, fontWeight: '600', textAlign: 'center', marginTop: 4 }, tileScroll: { paddingHorizontal: 10, gap: 8, paddingTop: 6, paddingBottom: 8 }, tileImage: { borderRadius: 12, backgroundColor: '#DDE5EA', overflow: 'hidden' }, tileTitle: { color: '#334E60', fontSize: 10, lineHeight: 13, minHeight: 26, textAlign: 'center', marginTop: 3 }, tileSubtitle: { color: MUTED, fontSize: 9, lineHeight: 12, minHeight: 12, textAlign: 'center' },
