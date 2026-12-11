@@ -362,12 +362,15 @@ export default function RootLayout() {
   useEffect(() => {
     let unsubscribe = () => {};
     let retryableAuthSplashTimer: ReturnType<typeof setTimeout> | undefined;
+    let startupAuthFallbackTimer: ReturnType<typeof setTimeout> | undefined;
     let startupResolved = false;
     const finishStartup = () => {
       if (startupResolved) return;
       startupResolved = true;
       if (retryableAuthSplashTimer) clearTimeout(retryableAuthSplashTimer);
       retryableAuthSplashTimer = undefined;
+      if (startupAuthFallbackTimer) clearTimeout(startupAuthFallbackTimer);
+      startupAuthFallbackTimer = undefined;
       startupReady.current = true;
       if (splashAnimationComplete.current && iconFontsReady.current) setLoading(false);
     };
@@ -420,6 +423,20 @@ export default function RootLayout() {
         setAccessError('');
         finishStartup();
         });
+        // Une vérification Firebase silencieuse qui ne répond jamais ne doit
+        // pas laisser le Web bloqué indéfiniment sur le splash. Après le même
+        // délai que la reprise de session, on revient à l’autorisation locale;
+        // une connexion explicite pourra toujours relancer l’authentification.
+        startupAuthFallbackTimer = setTimeout(() => {
+          startupAuthFallbackTimer = undefined;
+          if (startupResolved) return;
+          useBetStore.getState().setSessionUser(null, null);
+          stopDeviceHeartbeat();
+          resetFastGamesFirebase();
+          setIsUnlocked(false);
+          setAccessError('');
+          finishStartup();
+        }, RETRYABLE_AUTH_SPLASH_TIMEOUT_MS);
       }
     } catch (e) {
       console.error(e);
@@ -430,6 +447,7 @@ export default function RootLayout() {
       unsubscribe();
       stopDeviceHeartbeat();
       if (retryableAuthSplashTimer) clearTimeout(retryableAuthSplashTimer);
+      if (startupAuthFallbackTimer) clearTimeout(startupAuthFallbackTimer);
     };
   }, []);
 
