@@ -94,14 +94,6 @@ const games: Tile[] = [
   { id: 'monster-bonus', title: 'Monster Bonus\nHunt', image: require('@/assets/images/popular-reference/monster-bonus-hunt.png') },
 ];
 
-// Bande « Zone de jeu » telle qu’elle apparaît sur l’accueil de la vidéo.
-const zoneDeJeuTiles: Tile[] = [
-  { id: 'zone-santa-ride', title: "Santa's Gift\nRide", image: require('@/assets/images/popular-video-crops/video-extra/zone-santa-ride.png') },
-  { id: 'zone-crash', title: 'Crash', image: require('@/assets/images/fast-games/reference/crash.png') },
-  { id: 'zone-apple', title: 'Apple Of\nFortune', image: require('@/assets/images/fast-games/reference/apple-of-fortune.png') },
-  { id: 'zone-crash-point', title: 'Crash Point', image: require('@/assets/images/fast-games/reference/crash-point.png') },
-  { id: 'zone-crystal', title: 'Crystal', image: require('@/assets/images/fast-games/reference/crystal.png') },
-];
 
 // Les tuiles de « Zone de jeu » portent un identifiant d’affichage : on le ramène
 // vers l’identifiant du jeu lançable correspondant.
@@ -111,12 +103,6 @@ const ZONE_TILE_GAME_IDS: Record<string, string> = {
   'zone-crash-point': 'crash-point',
 };
 
-// TOP-EVENTS de l’accueil, dans l’ordre de la vidéo de référence.
-const popularTopEventVisuals: Tile[] = [
-  { id: 'ucl-top-event', title: 'UCL', image: require('@/assets/images/popular-video-crops/sports/reference/ucl.png'), showLabel: false },
-  { id: 'europa-league-top-event', title: 'Europa League', image: require('@/assets/images/popular-video-crops/sports/reference/europa-league.png'), showLabel: false },
-  { id: 'bbl-top-event', title: 'BBL', image: require('@/assets/images/popular-video-crops/video-extra/bbl-top-event.png'), showLabel: false },
-];
 type XGameAccess = {
   id: string;
   title: string;
@@ -964,10 +950,8 @@ export default function PopularTab() {
             })}
           </ScrollView>
           <HorizontalTiles data={games} size={82} fit="contain" onPress={onTile} />
-          <SectionHeader title="Zone de jeu" tag="1xGames" color="#2FA33C" onAll={() => setActiveTopTab('games')} />
-          <HorizontalTiles data={zoneDeJeuTiles} size={72} fit="cover" onPress={onTile} />
           <SectionHeader title="TOP-EVENTS" onAll={() => setActiveTopTab('sports')} />
-          <TopEventsStack data={popularTopEventVisuals} onPress={onTile} />
+          <TopEventsStack data={sportsTopEventVisuals.slice(0, 3)} onPress={onTile} />
           {visibleCreatedUpcomingMatches.length > 0 && <>
             <SectionHeader title="Événements à venir" tag="Matchs" />
             {visibleCreatedUpcomingMatches.map(renderMatchCard)}
