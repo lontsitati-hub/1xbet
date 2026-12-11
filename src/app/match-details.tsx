@@ -156,6 +156,7 @@ export default function MatchDetailsScreen() {
   const isFifa = Boolean(selectedEvent && (selectedEvent.sport === 'FIFA' || selectedEvent.tournament.trim().toUpperCase().startsWith('FIFA')));
   const isReferenceFootball = Boolean(selectedEvent && String(selectedEvent.sport || '').trim().toLowerCase() === 'football' && !isPoker && !isMortalKombat && !isFifa);
   const bg = getBackgroundPalette(backgroundMode, backgroundOpacity);
+  const isDarkBackground = backgroundMode !== 'light';
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
   const mortalCombatPlayer = useVideoPlayer(require('../../assets/videos/mortal-kombat-combat.mp4'), (player) => {
     player.loop = true;
@@ -267,7 +268,7 @@ export default function MatchDetailsScreen() {
          </View>}
          {isReferenceFootball && <View style={referenceStyles.headerContent}>
            <View style={referenceStyles.segmented}>
-             {(['Information', 'Diffusions'] as const).map((view) => <TouchableOpacity key={view} onPress={() => setActiveView(view)} style={[referenceStyles.segment, activeView === view && referenceStyles.segmentActive]}><Text style={[referenceStyles.segmentText, activeView === view && referenceStyles.segmentTextActive]}>{view}</Text></TouchableOpacity>)}
+             {(['Information', 'Diffusions'] as const).map((view) => <TouchableOpacity key={view} onPress={() => setActiveView(view)} style={[referenceStyles.segment, activeView === view && referenceStyles.segmentActive, activeView === view && isDarkBackground && { backgroundColor: activeColor }]}><Text style={[referenceStyles.segmentText, activeView === view && referenceStyles.segmentTextActive, activeView === view && isDarkBackground && { color: '#FFFFFF' }]}>{view}</Text></TouchableOpacity>)}
            </View>
            {activeView === 'Information'
              ? <InformationCarousel team1={team1} team2={team2} score={score} selectedEvent={selectedEvent} simulation={simulation} referenceStyle />
