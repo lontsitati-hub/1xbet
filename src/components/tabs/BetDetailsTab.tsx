@@ -1092,7 +1092,7 @@ export default function BetDetailsTab() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: bg.appBg }]} edges={["top"]}>
       <StatusBar barStyle={bg.statusBarStyle} backgroundColor="transparent" translucent={true} />
 
-      <View style={[styles.emptyHeader, { backgroundColor: '#FFFFFF', borderBottomColor: bg.divider }]}>
+      <View style={[styles.emptyHeader, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
         <Text style={[styles.emptyHeaderTitle, { color: couponText.primary }]}>Coupon</Text>
       </View>
 

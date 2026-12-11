@@ -49,21 +49,21 @@ const SLOTS = [
 ];
 
 /* ── Section générique : titre + badge Tout + ligne horizontale ────────── */
-function CasinoSection({ title, games }: { title: string; games: { id: string; title: string; provider: string; img: any }[] }) {
+function CasinoSection({ title, games, bg }: { title: string; games: { id: string; title: string; provider: string; img: any }[]; bg: ReturnType<typeof getBackgroundPalette> }) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitleDark}>{title}</Text>
-        <TouchableOpacity style={styles.toutBadgeGrey} activeOpacity={0.7} onPress={() => { /* Badge Tout : catalogue complet à venir */ }}>
-          <Text style={styles.toutTextBlue}>Tout</Text>
+        <Text style={[styles.sectionTitleDark, { color: bg.textPrimary }]}>{title}</Text>
+        <TouchableOpacity style={[styles.toutBadgeGrey, { backgroundColor: bg.cardBg, borderColor: bg.border, borderWidth: 1 }]} activeOpacity={0.7} onPress={() => { /* Badge Tout : catalogue complet à venir */ }}>
+          <Text style={[styles.toutTextBlue, { color: bg.textSecondary }]}>{'Tout'}</Text>
         </TouchableOpacity>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gamesRow}>
         {games.map((g) => (
-          <TouchableOpacity key={g.id} style={[styles.gameCard, { width: THUMB }]} activeOpacity={0.8} onPress={() => { /* Jeu : accès réservé administration */ }}>
+          <TouchableOpacity key={g.id} style={[styles.gameCard, { width: THUMB, backgroundColor: bg.cardBg }]} activeOpacity={0.8} onPress={() => { /* Jeu : accès réservé administration */ }}>
             <Image source={g.img} style={styles.gameThumb} resizeMode="cover" />
-            <Text style={styles.gameTitleDark} numberOfLines={2}>{g.title}</Text>
-            <Text style={styles.gameProviderGrey} numberOfLines={1}>{g.provider}</Text>
+            <Text style={[styles.gameTitleDark, { color: bg.textPrimary }]} numberOfLines={2}>{g.title}</Text>
+            <Text style={[styles.gameProviderGrey, { color: bg.textSecondary }]} numberOfLines={1}>{g.provider}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -188,9 +188,9 @@ export default function CasinoTab() {
           </TouchableOpacity>
 
           {/* ── Sections ──────────────────────────────────────────────── */}
-          <CasinoSection title="Exclusives" games={EXCLUSIVES} />
-          <CasinoSection title="1xLive" games={LIVE} />
-          <CasinoSection title="Machines à sous Populaire" games={SLOTS} />
+          <CasinoSection title="Exclusives" games={EXCLUSIVES} bg={bg} />
+          <CasinoSection title="1xLive" games={LIVE} bg={bg} />
+          <CasinoSection title="Machines à sous Populaire" games={SLOTS} bg={bg} />
         </>}
       </ScrollView>
     </SafeAreaView>
