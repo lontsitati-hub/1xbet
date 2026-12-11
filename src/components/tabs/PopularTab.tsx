@@ -88,10 +88,26 @@ const sportsTopEventVisuals: Tile[] = [
 ];
 
 const games: Tile[] = [
-  { id: 'chick', title: 'ChickPoint', image: require('@/assets/images/popular-reference/chick-point-new.png') },
-  { id: 'conor', title: 'CONOR\nMCGREGOR W...', image: require('@/assets/images/popular-reference/conor-mcgregor-new.png') },
-  { id: 'buckets', title: 'Paniers et gains', image: require('@/assets/images/popular-reference/paniers-et-gains-new.png') },
-  { id: 'monster-bonus', title: 'Monster Bonus\nHunt', image: require('@/assets/images/popular-reference/monster-bonus-hunt.png') },
+  { id: 'chick', title: 'ChickPoint', image: require('@/assets/images/popular-video-crops/video-extra/chick-point-video.png') },
+  { id: 'boom-promo', title: 'Boom Promo', image: require('@/assets/images/popular-video-crops/video-extra/boom-promo.png') },
+  { id: 'buckets', title: 'Paniers et gains', image: require('@/assets/images/popular-video-crops/video-extra/paniers-video.png') },
+  { id: 'pickem', title: "1XPICK'EM POL\nSingapore Major", image: require('@/assets/images/popular-video-crops/video-extra/pickem-singapore.png') },
+];
+
+// Bande « Zone de jeu » telle qu’elle apparaît sur l’accueil de la vidéo.
+const zoneDeJeuTiles: Tile[] = [
+  { id: 'zone-santa-ride', title: "Santa's Gift\nRide", image: require('@/assets/images/popular-video-crops/video-extra/zone-santa-ride.png') },
+  { id: 'zone-crash', title: 'Crash', image: require('@/assets/images/fast-games/reference/crash.png') },
+  { id: 'zone-apple', title: 'Apple Of\nFortune', image: require('@/assets/images/fast-games/reference/apple-of-fortune.png') },
+  { id: 'zone-crash-point', title: 'Crash Point', image: require('@/assets/images/fast-games/reference/crash-point.png') },
+  { id: 'zone-crystal', title: 'Crystal', image: require('@/assets/images/fast-games/reference/crystal.png') },
+];
+
+// TOP-EVENTS de l’accueil, dans l’ordre de la vidéo de référence.
+const popularTopEventVisuals: Tile[] = [
+  { id: 'ucl-top-event', title: 'UCL', image: require('@/assets/images/popular-video-crops/sports/reference/ucl.png'), showLabel: false },
+  { id: 'europa-league-top-event', title: 'Europa League', image: require('@/assets/images/popular-video-crops/sports/reference/europa-league.png'), showLabel: false },
+  { id: 'bbl-top-event', title: 'BBL', image: require('@/assets/images/popular-video-crops/video-extra/bbl-top-event.png'), showLabel: false },
 ];
 type XGameAccess = {
   id: string;
@@ -261,6 +277,18 @@ const esportsMatches: Match[] = [
   { id: 'cs-pre', league: 'eSport - Avant-match', team1: 'pain Gaming', team2: 'Imperial Esports', time: '27.09.2026 (18:00)', odds: ['2.409', '1.53', ''] },
 ];
 
+// Cartes de référence affichées uniquement si aucun match n’est fourni par l’API,
+// afin que l’accueil conserve la structure de la vidéo de référence.
+const popularReferenceLiveMatches: Match[] = [
+  { id: 'ref-live-super-lig', league: 'Süper Lig', team1: 'Galatasaray', team2: 'Fenerbahçe', score: '1 - 1', odds: ['2.10', '3.20', '3.05'], live: true },
+  { id: 'ref-live-epl', league: 'Premier League', team1: 'Arsenal', team2: 'Chelsea', score: '2 - 1', odds: ['1.85', '3.40', '4.10'], live: true },
+];
+
+const popularReferenceUpcomingMatches: Match[] = [
+  { id: 'ref-pre-ligue1', league: 'Ligue 1', team1: 'Paris SG', team2: 'Marseille', time: '27.09.2026 (18:00)', odds: ['1.55', '3.90', '5.20'] },
+  { id: 'ref-pre-laliga', league: 'LaLiga', team1: 'Real Madrid', team2: 'Barcelona', time: '27.09.2026 (21:00)', odds: ['2.05', '3.55', '3.30'] },
+];
+
 function formatBalance(value: number) {
   return Number(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -288,7 +316,7 @@ const hasRealProviderLogos = (event: SportsEvent) =>
   isValidImageUrl(event.strHomeTeamLogo || event.strHomeTeamBadge) &&
   isValidImageUrl(event.strAwayTeamLogo || event.strAwayTeamBadge);
 
-function SectionHeader({ title, tag, color, onAll, allLabel = 'Tout' }: { title: string; tag?: string; color?: string; onAll?: () => void; allLabel?: string }) {
+function SectionHeader({ title, tag, color, onAll, allLabel = 'Tout', showFilter = false }: { title: string; tag?: string; color?: string; onAll?: () => void; allLabel?: string; showFilter?: boolean }) {
   const bg = usePopularPalette();
   const theme = useBetStore((state) => state.theme);
   const activeColor = theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : BLUE;
@@ -299,7 +327,10 @@ function SectionHeader({ title, tag, color, onAll, allLabel = 'Tout' }: { title:
         <Text style={[styles.sectionTitle, { color: bg.textPrimary }]}>{title}</Text>
         {tag && <View style={[styles.tag, { borderColor: resolvedColor }]}><Text style={[styles.tagText, { color: resolvedColor }]}>{tag}</Text></View>}
       </View>
-      {onAll && <TouchableOpacity onPress={onAll}><Text style={[styles.allButton, { backgroundColor: bg.cardBg, color: bg.textSecondary }]}>{allLabel}</Text></TouchableOpacity>}
+      <View style={styles.sectionHeaderActions}>
+        {onAll && <TouchableOpacity onPress={onAll}><Text style={[styles.allButton, { backgroundColor: bg.cardBg, color: bg.textSecondary }]}>{allLabel}</Text></TouchableOpacity>}
+        {showFilter && <TouchableOpacity accessibilityLabel="Filtrer les sports" style={styles.sectionFilterButton}><Ionicons name="options-outline" size={16} color={bg.textSecondary} /></TouchableOpacity>}
+      </View>
     </View>
   );
 }
@@ -874,9 +905,9 @@ export default function PopularTab() {
       <ScrollView style={[styles.container, { backgroundColor: bg.appBg }]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} removeClippedSubviews={Platform.OS === 'android'}>
         <View style={[styles.header, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
           <View style={styles.balanceRow}>
-            <View style={[styles.balancePill, { backgroundColor: bg.pillBg }]}>
-              <Image source={require('@/assets/common/popular-balance-plus.png')} style={styles.balanceIcon} resizeMode="contain" />
-              <Text style={[styles.balance, { color: bg.textPrimary }]}>{formatBalance(balance)} ₣</Text>
+            <View style={styles.balancePill}>
+              <Ionicons name="add" size={17} color="#FFFFFF" style={styles.balancePlusIcon} />
+              <Text style={styles.balance}>{formatBalance(balance)} ₣</Text>
             </View>
             <ThemeBrandLogo theme={theme} backgroundMode={backgroundMode} />
             <Ionicons name="search-outline" size={25} color={navigationInactiveColor} style={styles.search} />
@@ -895,7 +926,7 @@ export default function PopularTab() {
         </View>
 
         {activeTopTab === 'populaire' && <>
-          <SectionHeader title="Types de sports" onAll={() => setSportFilter('all')} />
+          <SectionHeader title="Types de sports" onAll={() => setSportFilter('all')} showFilter />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportScroll}>
             {sportTypes.map((sport) => {
               const isActive = sportFilter === sport.id;
@@ -903,16 +934,29 @@ export default function PopularTab() {
             })}
           </ScrollView>
           <HorizontalTiles data={games} size={82} fit="contain" onPress={onTile} />
+          <SectionHeader title="Zone de jeu" tag="1xGames" color="#2FA33C" onAll={() => setActiveTopTab('games')} />
+          <HorizontalTiles data={zoneDeJeuTiles} size={72} fit="cover" onPress={onTile} />
           <SectionHeader title="TOP-EVENTS" onAll={() => setActiveTopTab('sports')} />
-          <TopEventsStack data={sportsTopEventVisuals.slice(0, 3)} onPress={onTile} />
+          <TopEventsStack data={popularTopEventVisuals} onPress={onTile} />
           {visibleCreatedUpcomingMatches.length > 0 && <>
             <SectionHeader title="Événements à venir" tag="Matchs" />
             {visibleCreatedUpcomingMatches.map(renderMatchCard)}
           </>}
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setActiveTopTab('sports')} />
-          {visibleCreatedLiveMatches.map(renderMatchCard)}
-          {externalLiveCouponMatches.map(renderMatchCard)}
-          {externalLiveMatches.map(renderMatchCard)}
+          {visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length === 0
+            ? popularReferenceLiveMatches.map(renderMatchCard)
+            : <>
+                {visibleCreatedLiveMatches.map(renderMatchCard)}
+                {externalLiveCouponMatches.map(renderMatchCard)}
+                {externalLiveMatches.map(renderMatchCard)}
+              </>}
+          <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setActiveTopTab('sports')} />
+          {visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length === 0
+            ? popularReferenceUpcomingMatches.map(renderMatchCard)
+            : <>
+                {visibleCreatedUpcomingMatches.map(renderMatchCard)}
+                {externalUpcomingMatches.slice(0, prematchVisibleLimit).map(renderMatchCard)}
+              </>}
           <SectionHeader title="Tournois EN DIRECT" tag="Sport" onAll={() => setActiveTopTab('sports')} />
           {tournaments.map((item) => <TournamentRow key={`live-${item.id}`} item={item} onPress={() => toggleFavorite(item.id)} />)}
           <SectionHeader title="Recommandé" tag="Casino" color="#C85F91" onAll={() => setActiveTopTab('casino')} />
@@ -943,12 +987,20 @@ export default function PopularTab() {
           <SectionHeader title="TOP-EVENTS" onAll={() => setSportFilter('football')} />
           <SportsTopEventsLayout data={sportsTopEventVisuals} onPress={onTile} />
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setSportFilter('all')} />
-          {visibleCreatedLiveMatches.map(renderMatchCard)}
-          {externalLiveCouponMatches.map(renderMatchCard)}
-          {externalLiveMatches.map(renderMatchCard)}
+          {visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length === 0
+            ? popularReferenceLiveMatches.map(renderMatchCard)
+            : <>
+                {visibleCreatedLiveMatches.map(renderMatchCard)}
+                {externalLiveCouponMatches.map(renderMatchCard)}
+                {externalLiveMatches.map(renderMatchCard)}
+              </>}
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setSportFilter('football')} />
-          {visibleCreatedUpcomingMatches.map(renderMatchCard)}
-          {externalUpcomingMatches.slice(0, prematchVisibleLimit).map(renderMatchCard)}
+          {visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length === 0
+            ? popularReferenceUpcomingMatches.map(renderMatchCard)
+            : <>
+                {visibleCreatedUpcomingMatches.map(renderMatchCard)}
+                {externalUpcomingMatches.slice(0, prematchVisibleLimit).map(renderMatchCard)}
+              </>}
           {externalUpcomingMatches.length > prematchVisibleLimit && <TouchableOpacity
             onPress={() => setPrematchVisibleLimit((current) => current + 30)}
             activeOpacity={0.8}
@@ -1015,9 +1067,9 @@ export default function PopularTab() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 }, container: { flex: 1, backgroundColor: PAGE }, content: { paddingBottom: 24 },
   header: { backgroundColor: CARD, borderBottomWidth: 1, borderBottomColor: '#E3E9EE' },
-  balanceRow: { height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }, balancePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, paddingVertical: 5, paddingHorizontal: 10, paddingRight: 12, shadowColor: '#1A3A5C', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 }, balanceIcon: { width: 40, height: 40, marginLeft: -7, marginVertical: -4 }, plus: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#4FBE71', alignItems: 'center', justifyContent: 'center' }, plusText: { color: '#FFF', fontSize: 19, lineHeight: 20 }, balance: { color: '#385263', fontSize: 13, fontWeight: '700', marginLeft: 3 }, brand: { color: '#17649A', fontSize: 17, fontWeight: '900', fontStyle: 'italic', marginLeft: 8 }, search: { marginLeft: 'auto' },
+  balanceRow: { height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }, balancePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, backgroundColor: '#4FBE71', paddingVertical: 5, paddingHorizontal: 8, paddingRight: 11, shadowColor: '#1A3A5C', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 }, balancePlusIcon: { marginRight: 1 }, balanceIcon: { width: 40, height: 40, marginLeft: -7, marginVertical: -4 }, plus: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#4FBE71', alignItems: 'center', justifyContent: 'center' }, plusText: { color: '#FFF', fontSize: 19, lineHeight: 20 }, balance: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', marginLeft: 3 }, brand: { color: '#17649A', fontSize: 17, fontWeight: '900', fontStyle: 'italic', marginLeft: 8 }, search: { marginLeft: 'auto' },
   topNav: { minWidth: '100%', justifyContent: 'space-around', paddingHorizontal: 4 }, topNavItem: { alignItems: 'center', minWidth: 62, paddingTop: 3, paddingBottom: 6, position: 'relative' }, topIcon: { width: 22, height: 19 }, topLabel: { fontSize: 9, color: MUTED, marginTop: 1 }, activeLabel: { fontWeight: '700' }, activeLine: { height: 2, backgroundColor: BLUE, position: 'absolute', bottom: 0, left: 5, right: 5 },
-  sectionHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 10 }, sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 }, sectionTitle: { color: '#15354B', fontSize: 17, fontWeight: '800' }, tag: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }, tagText: { fontSize: 10, fontWeight: '600' }, allButton: { backgroundColor: '#FFF', color: MUTED, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', fontSize: 11 },
+  sectionHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 10 }, sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 }, sectionTitle: { color: '#15354B', fontSize: 17, fontWeight: '800' }, tag: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }, tagText: { fontSize: 10, fontWeight: '600' }, allButton: { backgroundColor: '#FFF', color: MUTED, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', fontSize: 11 }, sectionHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 }, sectionFilterButton: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   sportScroll: { paddingHorizontal: 8, gap: 7, paddingVertical: 5 }, sportItem: { width: 62, height: 70, backgroundColor: CARD, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 4, borderWidth: 1, borderColor: '#E2EAF0' }, sportSelected: { backgroundColor: '#E6EFF9', borderColor: '#E2EAF0' }, sportIconImage: { width: 32, height: 32, borderRadius: 16 }, sportLabel: { color: '#40596B', fontSize: 9, lineHeight: 10, fontWeight: '600', textAlign: 'center', marginTop: 4 }, tileScroll: { paddingHorizontal: 10, gap: 8, paddingTop: 6, paddingBottom: 8 }, tileImage: { borderRadius: 12, backgroundColor: '#DDE5EA', overflow: 'hidden' }, tileTitle: { color: '#334E60', fontSize: 10, lineHeight: 13, minHeight: 26, textAlign: 'center', marginTop: 3 }, tileSubtitle: { color: MUTED, fontSize: 9, lineHeight: 12, minHeight: 12, textAlign: 'center' },
   matchCard: { marginHorizontal: 8, marginTop: 6, padding: 10, backgroundColor: CARD, borderRadius: 10, shadowColor: '#385263', shadowOpacity: 0.08, shadowRadius: 4, elevation: 2 }, matchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, leagueWithIcon: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }, matchSportIcon: { width: 22, height: 22 }, leagueText: { color: MUTED, fontSize: 11, flex: 1 }, matchActions: { flexDirection: 'row', gap: 11 }, teamsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 13, marginTop: 11 }, teamBlock: { flex: 1, alignItems: 'center', justifyContent: 'center' }, team: { color: '#1B3449', fontSize: 13, fontWeight: '600', textAlign: 'center' }, teamLogo: { width: 36, height: 36, borderRadius: 18, marginTop: 5 }, score: { color: '#1B3449', fontSize: 17, fontWeight: '800' }, matchTime: { color: MUTED, fontSize: 10, textAlign: 'center', marginTop: 8 }, livePill: { alignSelf: 'center', backgroundColor: '#E85E67', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, marginTop: 5 }, liveText: { color: '#FFF', fontSize: 9, fontWeight: '800' }, oddsRow: { flexDirection: 'row', gap: 7, marginTop: 10 }, odd: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F0F3F7', borderRadius: 5, paddingHorizontal: 8, paddingVertical: 8 }, oddSelected: { backgroundColor: '#E9F3FA' }, oddInteractive: { borderWidth: 1, borderColor: '#D6E5F2' }, oddDisabled: { opacity: 0.72 }, oddLabel: { color: MUTED, fontSize: 10 }, oddValue: { color: '#1A364A', fontSize: 11, fontWeight: '800' },
   topEventsStack: { width: '100%', alignItems: 'center', paddingHorizontal: 10, paddingTop: 2, paddingBottom: 6 }, topEventsCard: { width: '100%', maxWidth: 560, height: 82, borderRadius: 13, overflow: 'hidden', backgroundColor: 'transparent', zIndex: 3 }, topEventsCardOverlap: { marginTop: -10, zIndex: 2 }, topEventsCardImage: { width: '100%', height: '100%' }, topEventsDarkOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(13, 31, 52, 0.72)', zIndex: 5 }, tournamentRow: { marginHorizontal: 8, marginTop: 5, backgroundColor: CARD, borderRadius: 9, minHeight: 53, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, gap: 8 }, tournamentIcon: { width: 32, height: 32, borderRadius: 8 }, tournamentTitle: { flex: 1, color: '#334E60', fontSize: 12 }, count: { color: MUTED, backgroundColor: '#EEF2F6', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, fontSize: 10 }, bannerScroll: { padding: 10, gap: 8 }, trendBanner: { width: 247, height: 170, borderRadius: 14 }, casinoCampaignBanner: { width: '94%', alignSelf: 'center', aspectRatio: 1200 / 525, marginTop: 6, borderRadius: 14 }, casinoPromoBanner: { width: '94%', alignSelf: 'center', aspectRatio: 914 / 202, marginTop: 6, borderRadius: 14 }, oneXGameLuckyBanner: { width: '100%', aspectRatio: 1002 / 235, marginTop: 6, borderRadius: 14 }, oneXGameJackpotBanner: { width: '100%', aspectRatio: 953 / 258, marginTop: 6, borderRadius: 14 }, featureRow: { flexDirection: 'row', gap: 8, padding: 10 }, featureCard: { flex: 1, backgroundColor: CARD, borderRadius: 12, overflow: 'hidden', paddingBottom: 8 }, featureImage: { width: '100%', height: 112 }, featureTitle: { color: '#223C50', fontWeight: '800', fontSize: 12, paddingHorizontal: 8, paddingTop: 6 }, featureSubtitle: { color: MUTED, fontSize: 10, paddingHorizontal: 8, paddingTop: 2 }, playButton: { backgroundColor: '#8D542B', marginHorizontal: 8, marginTop: 7, borderRadius: 7, alignItems: 'center', paddingVertical: 6 }, playText: { color: '#FFF', fontWeight: '800', fontSize: 11 }, bottomSpace: { height: 70 },
