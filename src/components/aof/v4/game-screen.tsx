@@ -402,10 +402,15 @@ export default function GameScreen() {
   const safeHeight = Math.max(0, winH - insets.top - insets.bottom);
   const usableWidth = Math.max(0, (viewportWidth || winW - insets.left - insets.right) - 20);
   const scale = Math.min(1, usableWidth / 392, safeHeight / 848);
-  const cellSize = Math.max(24, Math.floor(58 * scale));
   const gridGap = Math.max(4, Math.round(10 * scale));
   const multiplierColumnWidth = Math.round(52 * scale);
   const playAreaGap = Math.round(10 * scale);
+  // La largeur du plateau ne doit jamais dépasser l’espace disponible, sinon
+  // les colonnes de gauche et de droite sont rognées en fin de partie.
+  const maxCellSize = Math.floor(
+    (usableWidth - multiplierColumnWidth - playAreaGap - (COLS - 1) * gridGap) / COLS,
+  );
+  const cellSize = Math.max(24, Math.min(Math.floor(58 * scale), maxCellSize));
   const referenceBoardWidth = multiplierColumnWidth + playAreaGap + COLS * cellSize + (COLS - 1) * gridGap;
   const boardHeight = Math.max(240, Math.round(Math.min(594 * scale, safeHeight - 230)));
   const displayedRows = visibleReferenceRows(ROWS);

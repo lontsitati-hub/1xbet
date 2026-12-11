@@ -16,7 +16,7 @@ const dataUri = (relativePath) => {
 const frames = [31.0, 31.2, 31.4, 31.6, 31.8, 32.0, 32.2, 32.4, 32.6]
   .map((time) => dataUri(`assets/crash-sequence/frame-${time.toFixed(1)}.png`));
 const assets = {
-  plane: dataUri('assets/aviator-video-sprite.png'),
+  plane: dataUri('assets/crash-plane.png'),
   crashSprite: dataUri('assets/crash-video-sprite.png'),
   crashFlare: dataUri('assets/video-crash-extracted.png'),
   crashFrames: frames,
