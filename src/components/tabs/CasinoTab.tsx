@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -70,6 +71,35 @@ function CasinoSection({ title, games }: { title: string; games: { id: string; t
   );
 }
 
+function CasinoSkeleton({ bg }: { bg: ReturnType<typeof getBackgroundPalette> }) {
+  const opacity = React.useRef(new Animated.Value(0.55)).current;
+
+  React.useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.9, duration: 650, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.55, duration: 650, useNativeDriver: true }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [opacity]);
+
+  return (
+    <Animated.View style={[styles.skeletonWrap, { opacity }]} accessibilityLabel="Chargement des jeux Casino">
+      <View style={[styles.skeletonBanner, { backgroundColor: bg.inputBg }]} />
+      <View style={[styles.skeletonLine, { backgroundColor: bg.inputBg }]} />
+      <View style={styles.skeletonRow}>
+        {[0, 1, 2].map((item) => <View key={item} style={[styles.skeletonCard, { backgroundColor: bg.inputBg }]} />)}
+      </View>
+      <View style={[styles.skeletonLine, { backgroundColor: bg.inputBg }]} />
+      <View style={styles.skeletonRow}>
+        {[0, 1, 2].map((item) => <View key={item} style={[styles.skeletonCard, { backgroundColor: bg.inputBg }]} />)}
+      </View>
+    </Animated.View>
+  );
+}
+
 export default function CasinoTab() {
   const backgroundMode = useBetStore((state) => state.backgroundMode);
   const backgroundOpacity = useBetStore((state) => state.backgroundOpacity);
@@ -80,11 +110,21 @@ export default function CasinoTab() {
   const activeColor =
     theme === 'red_mega' ? '#E60000' : theme === 'light_green' ? '#7CB342' : theme === 'green' ? '#008264' : theme === 'royal_blue' ? '#2e45d1' : theme === 'gold' ? '#E5A93B' : '#2E79C9';
   const [refreshing, setRefreshing] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const router = useRouter();
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 800);
+    setLoading(true);
+    setTimeout(() => {
+      setRefreshing(false);
+      setLoading(false);
+    }, 800);
   }, []);
 
   const handlePlay = (title: string) => {
@@ -138,18 +178,20 @@ export default function CasinoTab() {
           ))}
         </ScrollView>
 
-        {/* ── Bannière My Casino ────────────────────────────────────── */}
-        <TouchableOpacity style={[styles.bannerWrap, { width: casinoBannerWidth }]} activeOpacity={0.9} onPress={() => handlePlay('My Casino')}>
-          <Image source={require('@/assets/images/casino/my_casino_banner.png')} style={styles.banner} resizeMode="contain" />
-          <View style={styles.bannerLabelWrap}>
-            <Text style={styles.bannerLabel}>My casino</Text>
-          </View>
-        </TouchableOpacity>
+        {loading ? <CasinoSkeleton bg={bg} /> : <>
+          {/* ── Bannière My Casino ────────────────────────────────────── */}
+          <TouchableOpacity style={[styles.bannerWrap, { width: casinoBannerWidth }]} activeOpacity={0.9} onPress={() => handlePlay('My Casino')}>
+            <Image source={require('@/assets/images/casino/my_casino_banner.png')} style={styles.banner} resizeMode="contain" />
+            <View style={styles.bannerLabelWrap}>
+              <Text style={styles.bannerLabel}>My casino</Text>
+            </View>
+          </TouchableOpacity>
 
-        {/* ── Sections ──────────────────────────────────────────────── */}
-        <CasinoSection title="Exclusives" games={EXCLUSIVES} />
-        <CasinoSection title="1xLive" games={LIVE} />
-        <CasinoSection title="Machines à sous Populaire" games={SLOTS} />
+          {/* ── Sections ──────────────────────────────────────────────── */}
+          <CasinoSection title="Exclusives" games={EXCLUSIVES} />
+          <CasinoSection title="1xLive" games={LIVE} />
+          <CasinoSection title="Machines à sous Populaire" games={SLOTS} />
+        </>}
       </ScrollView>
     </SafeAreaView>
   );
@@ -193,4 +235,9 @@ const styles = StyleSheet.create({
   gameThumb: { width: '100%', aspectRatio: 1, maxHeight: 96, borderRadius: 10, overflow: 'hidden' },
   gameTitleDark: { fontSize: 12.5, fontWeight: '600', marginTop: 6, lineHeight: 16, minHeight: 32, color: '#1A1F2E' },
   gameProviderGrey: { fontSize: 11, marginTop: 2, lineHeight: 13, minHeight: 13, color: '#8A93A0' },
+  skeletonWrap: { paddingHorizontal: 10, paddingTop: 8, paddingBottom: 24 },
+  skeletonBanner: { height: 150, borderRadius: 12, marginBottom: 14 },
+  skeletonLine: { width: 96, height: 12, borderRadius: 8, marginBottom: 9 },
+  skeletonRow: { flexDirection: 'row', gap: 9, marginBottom: 16 },
+  skeletonCard: { flex: 1, height: 126, borderRadius: 12 },
 });
