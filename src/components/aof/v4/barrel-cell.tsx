@@ -1,15 +1,18 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { GAME_ASSETS } from '@/components/aof/v4/use-game-assets';
 import type { CellState } from './game-logic';
 
-function ChevronStack() {
+function ChevronMark({ size }: { size: number }) {
   return (
-    <View pointerEvents="none" style={styles.chevronStack} accessibilityElementsHidden>
-      {[0, 1, 2].map((item) => (
-        <Text key={item} style={styles.chevron}>⌄</Text>
-      ))}
+    <View pointerEvents="none" style={styles.chevronMark} accessibilityElementsHidden>
+      <Ionicons
+        name="chevron-down"
+        size={Math.max(18, Math.min(28, size * 0.48))}
+        color="#FFE3A6"
+      />
     </View>
   );
 }
@@ -69,7 +72,7 @@ export function BarrelCell({ state, playable, onPress, size, disabled, rowFade =
           style={[styles.image, styles.imageWood, styles.layerBase, chevronsVisible && { opacity: 1 }]}
           resizeMode="cover"
         />
-        {chevronsVisible && !isRevealed && <ChevronStack />}
+        {chevronsVisible && !isRevealed && <ChevronMark size={size} />}
         {isRevealed && (
           <Image
             source={tileUri}
@@ -114,22 +117,16 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   layerTile: {},
-  chevronStack: {
+  chevronMark: {
     position: "absolute",
     zIndex: 2,
     alignItems: "center",
     justifyContent: "center",
-    width: "48%",
-    height: "48%",
-    gap: 0,
-  },
-  chevron: {
-    color: "rgba(255, 227, 166, 0.95)",
-    fontSize: 13,
-    lineHeight: 9,
-    fontWeight: "900",
-    textShadowColor: "rgba(48, 20, 8, 0.88)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 1,
+    width: "100%",
+    height: "100%",
+    shadowColor: "#301408",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.9,
+    shadowRadius: 1,
   },
 });
