@@ -22,7 +22,7 @@ import { getMortalKombatSimulationState, isMortalKombatEvent } from '@/utils/loc
 import { getPokerSimulationState, isPokerEvent, POKER_DEFAULT_DURATION_MS } from '@/utils/localPokerSimulation';
 import { MORTAL_KOMBAT_FIGHTERS } from '@/data/mortalKombatFighters';
 import { getAllMaches, MacheRow } from '@/services/db';
-import { fetchLiveFootballEvents, fetchOddsForEvents, fetchUpcomingFootballEvents, SportsEvent } from '@/services/sportsDataApi';
+import { fetchHomeMultiSportEvents, fetchLiveFootballEvents, fetchOddsForEvents, fetchUpcomingFootballEvents, SportsEvent } from '@/services/sportsDataApi';
 import QuickBetSheet from '@/components/QuickBetSheet';
 import { resolve1X2Odds } from '@/utils/oddsGenerator';
 import { isValidImageUrl } from '@/utils/logoResolver';
@@ -75,6 +75,9 @@ const sportTypes = [
   { id: 'tennis', label: 'Tennis', image: require('@/assets/images/popular-video-crops/sports-first-video/tennis-transparent-4x.png') },
   { id: 'basket', label: 'Basket-\nball', image: require('@/assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png') },
   { id: 'hockey', label: 'Hockey\nsur glace', image: require('@/assets/images/popular-video-crops/sports-first-video/hockey-transparent-4x.png') },
+  { id: 'nba', label: 'NBA', image: require('@/assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png') },
+  { id: 'nhl', label: 'NHL', image: require('@/assets/images/popular-video-crops/sports-first-video/hockey-transparent-4x.png') },
+  { id: 'nfl', label: 'NFL', image: require('@/assets/images/popular-video-crops/sports-first-video/football-transparent-4x.png') },
   { id: 'volley', label: 'Volleyball', image: require('@/assets/images/popular-video-crops/sports-first-video/volleyball-transparent-4x.png') },
   { id: 'table', label: 'Tennis de\ntable', image: require('@/assets/images/popular-video-crops/sports-first-video/table-tennis-transparent-4x.png') },
   { id: 'badminton', label: 'Badminton', image: require('@/assets/images/popular-video-crops/sports-first-video/badminton-transparent-4x.png') },
@@ -322,8 +325,10 @@ const getFootballTeamImage = (_team: string, explicitLogo?: string) =>
 const getProviderFootballTeamImage = (explicitLogo?: string) =>
   explicitLogo && /^https:\/\//i.test(explicitLogo) ? { uri: explicitLogo } : undefined;
 const hasRealProviderLogos = (event: SportsEvent) =>
-  isValidImageUrl(event.strHomeTeamLogo || event.strHomeTeamBadge) &&
-  isValidImageUrl(event.strAwayTeamLogo || event.strAwayTeamBadge);
+  event.provider === 'the-odds-api' || (
+    isValidImageUrl(event.strHomeTeamLogo || event.strHomeTeamBadge) &&
+    isValidImageUrl(event.strAwayTeamLogo || event.strAwayTeamBadge)
+  );
 
 function SectionHeader({ title, tag, color, onAll, allLabel = 'Tout', showFilter = false }: { title: string; tag?: string; color?: string; onAll?: () => void; allLabel?: string; showFilter?: boolean }) {
   const bg = usePopularPalette();
@@ -495,6 +500,7 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
   }, [match.live, match.demo, start]);
   const isPoker = Boolean(match.sourceEvent && isPokerEvent(match.sourceEvent));
   const isMortal = Boolean(match.sourceEvent && isMortalKombatEvent(match.sourceEvent));
+  const isDrawlessSport = ['Basketball', 'Ice Hockey', 'American Football'].includes(String(match.sport || ''));
   const headerIcon = isPoker ? null : isMortal ? require('@/assets/images/mortal-kombat/mortal-kombat-sport-icon.png') : match.sport === 'E-sport' ? require('@/assets/images/video-reference-icons/top-esport-transparent-4x.png') : require('@/assets/images/icon_sport_football-dark-transparent.png');
   const logo = (image: any) => <MatchTeamLogo source={image} bg={bg} />;
   return <View style={[styles.matchCard, { width: Math.min(width * .88, 540), backgroundColor: bg.cardBg }]}>
@@ -519,8 +525,8 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
         {isSoon ? <><View style={styles.countdownRow}>{parts.map((part, index) => <React.Fragment key={index}>{index > 0 && <Text style={{ color: bg.textSecondary }}>:</Text>}<Text style={[styles.countdownPart, { color: bg.textSecondary, backgroundColor: bg.inputBg }]}>{String(part).padStart(2, '0')}</Text></React.Fragment>)}</View><Text style={[styles.matchTime, { color: bg.textSecondary }]}>{label('Paris d’avant-match')}</Text></> : <Text style={[styles.matchTime, { color: bg.textSecondary }]}>{match.demo ? label('Démonstration') : match.time || (match.live ? label('EN DIRECT') : '')}</Text>}
       </View>
     </TouchableOpacity>
-    <Text style={[styles.marketLabel, { color: bg.textPrimary }]}>1X2</Text>
-    <OddsRow odds={match.odds} labels={isPoker ? ['Main 1', 'X', 'Main 2'] : ['V1', 'X', 'V2']} bg={bg} onSelectOdd={match.demo ? undefined : onSelectOdd} />
+    <Text style={[styles.marketLabel, { color: bg.textPrimary }]}>{isDrawlessSport ? 'Vainqueur' : '1X2'}</Text>
+    <OddsRow odds={match.odds} labels={isPoker ? ['Main 1', 'X', 'Main 2'] : isDrawlessSport ? ['V1', '', 'V2'] : ['V1', 'X', 'V2']} bg={bg} onSelectOdd={match.demo ? undefined : onSelectOdd} />
   </View>;
 }
 function MatchRail({ children }: { children: React.ReactNode }) {
@@ -629,11 +635,12 @@ function toSportsApiBetEvent(event: SportsEvent): BetEvent {
     ? `${parsedDate.toLocaleDateString('fr-FR')} (${parsedDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})`
     : event.dateEvent || '';
   const id = `external-${event.provider || 'sports'}-${event.idEvent}`;
+  const sport = event.strSport || 'Football';
   const hasReal1X2 = [event.oddV1, event.oddNul, event.oddV2].some((value) => Number.isFinite(Number(value)) && Number(value) > 1);
   const marketOdds = resolve1X2Odds(id, { v1: event.oddV1, draw: event.oddNul, v2: event.oddV2 });
   return {
     id,
-    sport: 'Football',
+    sport,
     ...(event.provider ? { provider: event.provider } : {}),
     ...(event.idEvent ? { providerEventId: String(event.idEvent) } : {}),
     tournament: event.strLeague || 'Football',
@@ -842,12 +849,13 @@ function PopularContent() {
   const navigationInactiveColor = getNavigationInactiveColor(backgroundMode);
   const [sportFilter, setSportFilter] = useState(() => {
     const initialTab = String(topTab || '');
-    return initialTab === 'esport' ? 'esport' : initialTab === 'sports' ? 'football' : 'all';
+    return initialTab === 'esport' ? 'esport' : 'all';
   });
   const [favorites, setFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('onexbet:web:league-favorites:v1') || '[]'); } catch { return []; } });
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [createdMatchRows, setCreatedMatchRows] = useState<MacheRow[]>([]);
   const [externalFootballEvents, setExternalFootballEvents] = useState<SportsEvent[]>([]);
+  const [externalMultiSportEvents, setExternalMultiSportEvents] = useState<SportsEvent[]>([]);
   const [prematchVisibleLimit, setPrematchVisibleLimit] = useState(30);
   const [quickBetSelection, setQuickBetSelection] = useState<{ event: BetEvent; label: string; odd: number } | null>(null);
   const gameLaunchInProgress = useRef(false);
@@ -896,6 +904,9 @@ function PopularContent() {
     };
     void loadFeed(fetchLiveFootballEvents, true, 'API-Football live');
     void loadFeed(fetchUpcomingFootballEvents, false, 'API-Football avant-match');
+    void fetchHomeMultiSportEvents().then((events) => {
+      if (active) setExternalMultiSportEvents(events);
+    }).catch((error) => console.warn('The Odds API multi-sports indisponible:', error));
     return () => { active = false; };
   }, []);
 
@@ -907,6 +918,16 @@ function PopularContent() {
   }, [externalFootballEvents, nowMs, sportFilter]);
   const externalLiveMatches = useMemo(() => visibleMatches.filter((match) => match.live), [visibleMatches]);
   const externalUpcomingMatches = useMemo(() => visibleMatches.filter((match) => !match.live), [visibleMatches]);
+  const visibleMultiSportMatches = useMemo(() => {
+    const sportByFilter: Record<string, string> = { nba: 'Basketball', nhl: 'Ice Hockey', nfl: 'American Football' };
+    if (sportFilter === 'football' || sportFilter === 'esport') return [];
+    return externalMultiSportEvents
+      .filter((event) => sportFilter === 'all' || event.strSport === sportByFilter[sportFilter])
+      .map((event) => eventToLiveMatch(toSportsApiBetEvent(event), nowMs, true))
+      .filter((match): match is Match => Boolean(match));
+  }, [externalMultiSportEvents, nowMs, sportFilter]);
+  const externalMultiSportLiveMatches = useMemo(() => visibleMultiSportMatches.filter((match) => match.live), [visibleMultiSportMatches]);
+  const externalMultiSportUpcomingMatches = useMemo(() => visibleMultiSportMatches.filter((match) => !match.live), [visibleMultiSportMatches]);
   const couponEvents = useMemo(
     () => [...betHistory.flatMap((coupon) => coupon.events || []), ...(currentBetSlip.events || [])],
     [betHistory, currentBetSlip.events],
@@ -928,6 +949,9 @@ function PopularContent() {
     if (sportFilter === 'all') return true;
     if (sportFilter === 'esport') return match.sport === 'E-sport' || match.sport === 'Mortal Kombat';
     if (sportFilter === 'football') return match.sport === 'Football' || match.sport === 'FIFA';
+    if (sportFilter === 'nba') return match.sport === 'Basketball';
+    if (sportFilter === 'nhl') return match.sport === 'Ice Hockey';
+    if (sportFilter === 'nfl') return match.sport === 'American Football';
     return String(match.sport || '').toLowerCase() === sportFilter;
   }, [sportFilter]);
   const visibleCreatedMatches = useMemo(() => createdMatches.filter(matchesSportFilter), [createdMatches, matchesSportFilter]);
@@ -969,7 +993,7 @@ function PopularContent() {
   };
   const renderMatchCard = (match: Match) => {
     const event = match.sourceEvent;
-    const canBet1X2 = Boolean(event && (event.sport === 'Football' || event.sport === 'FIFA'));
+    const canBet1X2 = Boolean(event && (event.sport === 'Football' || event.sport === 'FIFA' || event.oddsProvider === 'the-odds-api'));
     return <MatchCard
       key={match.id}
       match={match.demo ? { ...match, team1Image: { uri: demoLogoSources[match.team1] }, team2Image: { uri: demoLogoSources[match.team2] } } : match}
@@ -1012,15 +1036,15 @@ function PopularContent() {
     const nextTab = id as TopTab;
     router.replace({ pathname: '/', params: { topTab: nextTab } } as any);
     if (nextTab === 'esport') setSportFilter('esport');
-    else if (nextTab === 'sports') setSportFilter('football');
+    else if (nextTab === 'sports') setSportFilter('all');
     else setSportFilter('all');
   };
   const toggleFavorite = (id: string) => setFavorites(current => { const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id]; try { localStorage.setItem('onexbet:web:league-favorites:v1', JSON.stringify(next)); } catch { /* Storage can be disabled. */ } return next; });
   const liveTournamentItems = useMemo<Tournament[]>(() => {
     const groups = new Map<string, Set<string>>();
-    [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches].forEach(match => { const ids = groups.get(match.league) || new Set<string>(); ids.add(match.sourceEvent?.id || match.id); groups.set(match.league, ids); });
+    [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].forEach(match => { const ids = groups.get(match.league) || new Set<string>(); ids.add(match.sourceEvent?.id || match.id); groups.set(match.league, ids); });
     return groups.size ? [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) })) : tournaments.map(item => ({ id: item.id, title: item.title, count: '—', demo: true }));
-  }, [visibleCreatedLiveMatches, externalLiveCouponMatches, externalLiveMatches]);
+  }, [visibleCreatedLiveMatches, externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches]);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: bg.appBg }]} edges={['top']}>
@@ -1067,9 +1091,9 @@ function PopularContent() {
             <MatchRail>{visibleCreatedUpcomingMatches.map(renderMatchCard)}</MatchRail>
           </>}
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
-          <MatchRail>{visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length === 0 ? popularReferenceLiveMatches.map(renderMatchCard) : [...new Map([...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length + externalMultiSportLiveMatches.length === 0 ? popularReferenceLiveMatches.map(renderMatchCard) : [...new Map([...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
-          <MatchRail>{visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length === 0 ? popularReferenceUpcomingMatches.map(renderMatchCard) : [...new Map([...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit)].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length + externalMultiSportUpcomingMatches.length === 0 ? popularReferenceUpcomingMatches.map(renderMatchCard) : [...new Map([...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Tournois EN DIRECT" tag="Sport" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
           <TournamentRail items={liveTournamentItems} onPress={item => router.push({ pathname: '/championships', params: { mode: 'live', league: item.title } } as any)} onToggleFavorite={toggleFavorite} favorites={favorites} />
           <SectionHeader title="Recommandé" tag="Casino" color="#C85F91" onAll={() => router.replace({ pathname: '/', params: { topTab: 'casino' } } as any)} />
@@ -1112,9 +1136,9 @@ function PopularContent() {
           <SectionHeader title="TOP-EVENTS" onAll={() => setSportFilter('football')} />
           <SportsTopEventsLayout data={sportsTopEventVisuals} onPress={onTile} />
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setSportFilter('all')} />
-          <MatchRail>{visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length === 0 ? popularReferenceLiveMatches.map(renderMatchCard) : [...new Map([...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length + externalMultiSportLiveMatches.length === 0 ? popularReferenceLiveMatches.map(renderMatchCard) : [...new Map([...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setSportFilter('football')} />
-          <MatchRail>{visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length === 0 ? popularReferenceUpcomingMatches.map(renderMatchCard) : [...new Map([...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit)].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length + externalMultiSportUpcomingMatches.length === 0 ? popularReferenceUpcomingMatches.map(renderMatchCard) : [...new Map([...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
           {externalUpcomingMatches.length > prematchVisibleLimit && <TouchableOpacity
             onPress={() => setPrematchVisibleLimit((current) => current + 30)}
             activeOpacity={0.8}

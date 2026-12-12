@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import type { BetProviderMarket } from '@/types/bet';
 
 export interface SportsLeague extends LegacySportsLeague {
-  provider?: 'api-football' | 'highlightly' | 'thesportsdb';
+  provider?: 'api-football' | 'highlightly' | 'thesportsdb' | 'the-odds-api';
 }
 
 export interface SportsMarketLine {
@@ -21,6 +21,7 @@ export interface SportsMarketLine {
 }
 
 export interface SportsEvent extends LegacySportsEvent {
+  strSport?: string;
   strCountry?: string;
   oddV1?: number;
   oddNul?: number;
@@ -28,7 +29,7 @@ export interface SportsEvent extends LegacySportsEvent {
   marketLines?: { totals?: SportsMarketLine[]; spreads?: SportsMarketLine[]; homeTeamTotals?: SportsMarketLine[]; awayTeamTotals?: SportsMarketLine[] };
   additionalOdds?: { btts?: { yes?: number; no?: number }; drawNoBet?: { home?: number; away?: number }; doubleChance?: { oneX?: number; oneTwo?: number; xTwo?: number } };
   providerMarkets?: BetProviderMarket[];
-  provider?: 'api-football' | 'highlightly' | 'thesportsdb';
+  provider?: 'api-football' | 'highlightly' | 'thesportsdb' | 'the-odds-api';
   oddsProvider?: 'the-odds-api' | 'highlightly';
 }
 
@@ -90,6 +91,12 @@ interface OddsEvent {
   away_team: string;
   bookmakers?: Array<{ markets?: OddsMarket[] }>;
 }
+
+const HOME_ODDS_SPORTS = [
+  { key: 'basketball_nba', sport: 'Basketball', title: 'NBA', group: 'Basketball' },
+  { key: 'icehockey_nhl', sport: 'Ice Hockey', title: 'NHL', group: 'Ice Hockey' },
+  { key: 'americanfootball_nfl', sport: 'American Football', title: 'NFL', group: 'American Football' },
+] as const;
 
 interface HighlightlyEnvelope<T> {
   data?: T[];
@@ -694,6 +701,43 @@ async function fetchOddsForSport(sportKey: string, detailed: boolean): Promise<O
   const value = Array.isArray(result) ? result : [];
   oddsEventsCache.set(cacheKey, { expiresAt: Date.now() + 2 * 60 * 1000, value });
   return value;
+}
+
+function toOddsApiEvent(row: OddsEvent, metadata: (typeof HOME_ODDS_SPORTS)[number]): SportsEvent {
+  const kickoff = Date.parse(row.commence_time);
+  const isLive = Number.isFinite(kickoff) && kickoff <= Date.now();
+  const event: SportsEvent = {
+    idEvent: `odds:${row.id}`,
+    strSport: metadata.sport,
+    strLeague: metadata.title,
+    strCountry: metadata.group,
+    strEvent: `${row.home_team} vs ${row.away_team}`,
+    strTimestamp: row.commence_time,
+    dateEvent: row.commence_time.slice(0, 10),
+    strTime: row.commence_time.slice(11, 16),
+    strStatus: isLive ? 'LIVE' : 'NS',
+    strProgress: isLive ? 'EN DIRECT' : undefined,
+    strHomeTeam: row.home_team,
+    strAwayTeam: row.away_team,
+    provider: 'the-odds-api',
+    oddsProvider: 'the-odds-api',
+  };
+  const prices = bestPricesForFixture(event, [row]);
+  return prices ? { ...event, ...prices } : event;
+}
+
+/** Load real non-football events for the home page without fabricating scores or logos. */
+export async function fetchHomeMultiSportEvents(): Promise<SportsEvent[]> {
+  if (Platform.OS !== 'web' && !THE_ODDS_API_KEY) return [];
+  const results = await Promise.allSettled(HOME_ODDS_SPORTS.map(async (metadata) => {
+    const rows = await fetchOddsForSport(metadata.key, false);
+    return rows.map((row) => toOddsApiEvent(row, metadata));
+  }));
+  return results.flatMap((result) => {
+    if (result.status === 'fulfilled') return result.value;
+    console.warn('The Odds API indisponible pour un sport de l’accueil:', result.reason);
+    return [];
+  });
 }
 
 function findMatchingOddsEvent(fixture: SportsEvent, oddsEvents: OddsEvent[]) {
