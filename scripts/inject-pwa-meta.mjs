@@ -1,5 +1,6 @@
-import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { rewriteWebIconFontUrls, webIconFontBundleName, webIconFontPublicName } from "./web-icon-font-assets.mjs";
 
 const root = path.resolve("dist/client");
 const projectRoot = path.resolve(".");
@@ -56,6 +57,31 @@ for (const [sourceName, publicName] of iconFonts) {
   await copyFile(path.join(iconFontSource, `${sourceName}.ttf`), path.join(publicFontDirectory, publicName));
 }
 
+// Static hosting can omit asset paths containing node_modules. Keep the exact
+// Expo font bytes, but point the Web runtime at the public font directory.
+const exportedIconDirectory = path.join(publicFontDirectory, "expo-icons");
+await mkdir(exportedIconDirectory, { recursive: true });
+for (const fileName of await readdir(iconFontSource)) {
+  if (!fileName.endsWith(".ttf")) continue;
+  const sourcePath = path.join(iconFontSource, fileName);
+  const publicName = webIconFontPublicName(fileName, await readFile(sourcePath));
+  await copyFile(sourcePath, path.join(exportedIconDirectory, publicName));
+}
+
+const bundleDirectory = path.join(root, "_expo/static/js/web");
+const renamedBundles = new Map();
+for (const entry of await readdir(bundleDirectory, { withFileTypes: true })) {
+  if (!entry.isFile() || !entry.name.endsWith(".js")) continue;
+  const originalPath = path.join(bundleDirectory, entry.name);
+  const source = await readFile(originalPath, "utf8");
+  const rewritten = rewriteWebIconFontUrls(source);
+  if (rewritten === source) continue;
+  const newName = webIconFontBundleName(entry.name, rewritten);
+  await writeFile(originalPath, rewritten);
+  await rename(originalPath, path.join(bundleDirectory, newName));
+  renamedBundles.set(entry.name, newName);
+}
+
 const fontUrlReplacements = [
   [/url\(["']\/assets\/node_modules\/@expo\/vector-icons\/build\/vendor\/react-native-vector-icons\/Fonts\/Ionicons\.[^"')]+\.ttf["']\)/g, 'url("/fonts/ionicons.ttf")'],
   [/url\(["']\/assets\/node_modules\/@expo\/vector-icons\/build\/vendor\/react-native-vector-icons\/Fonts\/FontAwesome\.[^"')]+\.ttf["']\)/g, 'url("/fonts/fontawesome.ttf")'],
@@ -74,6 +100,9 @@ let changed = 0;
 for (const file of htmlFiles) {
   const originalHtml = await readFile(file, "utf8");
   let html = originalHtml;
+  for (const [oldName, newName] of renamedBundles) {
+    html = html.replaceAll(oldName, newName);
+  }
   for (const [pattern, replacement] of fontUrlReplacements) {
     html = html.replace(pattern, replacement);
   }
