@@ -92,7 +92,7 @@ interface OddsEvent {
 
 const API_FOOTBALL_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_API_FOOTBALL_KEY?.trim() || '';
 const HAS_API_FOOTBALL_ACCESS = Platform.OS === 'web' || Boolean(API_FOOTBALL_KEY);
-const THE_ODDS_API_KEY = process.env.EXPO_PUBLIC_THE_ODDS_API_KEY?.trim() || '';
+const THE_ODDS_API_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_THE_ODDS_API_KEY?.trim() || '';
 const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
 const THE_ODDS_API_BASE = 'https://api.the-odds-api.com/v4';
 const REQUEST_TIMEOUT_MS = 9000;
@@ -112,6 +112,12 @@ async function requestJson<T>(url: string, headers: Record<string, string> = {})
   } finally {
     clearTimeout(timer);
   }
+}
+
+function oddsApiUrl(path: string, params: Record<string, string> = {}) {
+  const query = new URLSearchParams(params).toString();
+  if (Platform.OS === 'web') return `/api/sports/odds/${path}${query ? `?${query}` : ''}`;
+  return `${THE_ODDS_API_BASE}/${path}?apiKey=${encodeURIComponent(THE_ODDS_API_KEY)}${query ? `&${query}` : ''}`;
 }
 
 function hasApiErrors(errors: ApiEnvelope<unknown>['errors']) {
@@ -453,9 +459,9 @@ function resolveOddsSport(leagueName: string, country: string | undefined, sport
 }
 
 async function fetchOddsSports(): Promise<OddsSport[]> {
-  if (!THE_ODDS_API_KEY) throw new Error('The Odds API key not configured');
+  if (Platform.OS !== 'web' && !THE_ODDS_API_KEY) throw new Error('The Odds API key not configured');
   if (oddsSportsCache.expiresAt > Date.now()) return oddsSportsCache.value;
-  const data = await requestJson<OddsSport[]>(`${THE_ODDS_API_BASE}/sports?apiKey=${encodeURIComponent(THE_ODDS_API_KEY)}`);
+  const data = await requestJson<OddsSport[]>(oddsApiUrl('sports'));
   const value = Array.isArray(data) ? data : [];
   oddsSportsCache.value = value;
   oddsSportsCache.expiresAt = Date.now() + 15 * 60 * 1000;
@@ -467,7 +473,7 @@ async function fetchOddsForSport(sportKey: string, detailed: boolean): Promise<O
   const cacheKey = `${sportKey}|${markets}`;
   const cached = oddsEventsCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
-  const oddsUrl = (requestedMarkets: string) => `${THE_ODDS_API_BASE}/sports/${encodeURIComponent(sportKey)}/odds?apiKey=${encodeURIComponent(THE_ODDS_API_KEY)}&regions=eu&markets=${encodeURIComponent(requestedMarkets)}&oddsFormat=decimal`;
+  const oddsUrl = (requestedMarkets: string) => oddsApiUrl(`sports/${encodeURIComponent(sportKey)}/odds`, { regions: 'eu', markets: requestedMarkets, oddsFormat: 'decimal' });
   let result: OddsEvent[];
   try {
     result = await requestJson<OddsEvent[]>(oddsUrl(markets));
@@ -603,12 +609,12 @@ function mergeAdditionalOdds(base?: SportsEvent['additionalOdds'], extra?: Sport
 }
 
 async function fetchAdditionalOddsForEvent(sportKey: string, eventId: string): Promise<OddsEvent | null> {
-  if (!THE_ODDS_API_KEY) return null;
+  if (Platform.OS !== 'web' && !THE_ODDS_API_KEY) return null;
   const cacheKey = `${sportKey}|${eventId}`;
   const cached = oddsEventMarketsCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const markets = 'alternate_spreads,alternate_totals,btts,draw_no_bet,team_totals';
-  const url = `${THE_ODDS_API_BASE}/sports/${encodeURIComponent(sportKey)}/events/${encodeURIComponent(eventId)}/odds?apiKey=${encodeURIComponent(THE_ODDS_API_KEY)}&regions=eu&markets=${encodeURIComponent(markets)}&oddsFormat=decimal`;
+  const url = oddsApiUrl(`sports/${encodeURIComponent(sportKey)}/events/${encodeURIComponent(eventId)}/odds`, { regions: 'eu', markets, oddsFormat: 'decimal' });
   const data = await requestJson<OddsEvent | OddsEvent[]>(url);
   const value = Array.isArray(data) ? data[0] || null : data || null;
   oddsEventMarketsCache.set(cacheKey, { expiresAt: Date.now() + 60 * 1000, value });
@@ -617,7 +623,7 @@ async function fetchAdditionalOddsForEvent(sportKey: string, eventId: string): P
 
 /** The Odds API enrichment is intentionally separate from fixture/league loading. */
 export async function fetchOddsForEvents(events: SportsEvent[], options: { detailed?: boolean } = {}): Promise<SportsEvent[]> {
-  if (!THE_ODDS_API_KEY || events.length === 0) return events;
+  if ((Platform.OS !== 'web' && !THE_ODDS_API_KEY) || events.length === 0) return events;
   try {
     const sports = await fetchOddsSports();
     const keys = Array.from(new Set(events.map((event) => resolveOddsSport(event.strLeague || '', event.strCountry, sports)).filter((key): key is string => Boolean(key))));

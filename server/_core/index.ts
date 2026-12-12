@@ -14,6 +14,8 @@ import { registerCouponShareRoutes } from "../couponShares";
 const API_FOOTBALL_RESOURCES = new Set(["leagues", "fixtures", "odds/live", "teams", "countries"]);
 const API_FOOTBALL_QUERY_KEYS = new Set(["current", "live", "timezone", "date", "fixture", "search"]);
 const API_FOOTBALL_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,128}$/;
+const API_ODDS_QUERY_KEYS = new Set(["regions", "markets", "oddsFormat"]);
+const API_ODDS_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,256}$/;
 
 async function proxyApiFootball(req: Request, res: Response) {
   const resource = [req.params.resource, req.params.subresource].filter(Boolean).join("/");
@@ -51,6 +53,35 @@ async function proxyApiFootball(req: Request, res: Response) {
   }
 }
 
+async function proxyTheOddsApi(req: Request, res: Response, resource: string) {
+  const apiKey = process.env.THE_ODDS_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(503).json({ error: "The Odds API is not configured" });
+    return;
+  }
+  const upstreamUrl = new URL(`/v4/${resource}`, "https://api.the-odds-api.com");
+  upstreamUrl.searchParams.set("apiKey", apiKey);
+  for (const [key, value] of Object.entries(req.query)) {
+    if (!API_ODDS_QUERY_KEYS.has(key) || typeof value !== "string" || !API_ODDS_QUERY_VALUE.test(value)) {
+      res.status(400).json({ error: "Invalid The Odds API query" });
+      return;
+    }
+    upstreamUrl.searchParams.set(key, value);
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const upstream = await fetch(upstreamUrl, { headers: { Accept: "application/json" }, signal: controller.signal });
+    const body = await upstream.text();
+    res.status(upstream.status).setHeader("Content-Type", upstream.headers.get("content-type") || "application/json");
+    res.send(body);
+  } catch {
+    res.status(502).json({ error: "The Odds API unavailable" });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function startServer() {
   const app = express();
   const server = createServer(app);
@@ -66,6 +97,9 @@ async function startServer() {
   });
   app.get("/api/sports/football/:resource", proxyApiFootball);
   app.get("/api/sports/football/:resource/:subresource", proxyApiFootball);
+  app.get("/api/sports/odds/sports", (req, res) => proxyTheOddsApi(req, res, "sports"));
+  app.get("/api/sports/odds/sports/:sportKey/odds", (req, res) => proxyTheOddsApi(req, res, `sports/${encodeURIComponent(req.params.sportKey)}/odds`));
+  app.get("/api/sports/odds/sports/:sportKey/events/:eventId/odds", (req, res) => proxyTheOddsApi(req, res, `sports/${encodeURIComponent(req.params.sportKey)}/events/${encodeURIComponent(req.params.eventId)}/odds`));
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 
   const clientDirectory = path.resolve(process.cwd(), "dist/client");
