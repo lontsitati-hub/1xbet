@@ -917,12 +917,12 @@ export default function PopularTab() {
       <ScrollView style={[styles.container, { backgroundColor: bg.appBg }]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} removeClippedSubviews={Platform.OS === 'android'}>
         <View style={[styles.header, { backgroundColor: bg.headerBg, borderBottomColor: bg.divider }]}>
           <View style={styles.balanceRow}>
-            <View style={[styles.balancePill, { backgroundColor: backgroundMode === 'light' ? bg.cardBg : 'transparent' }]}>
+            <View style={[styles.balancePill, { backgroundColor: bg.appBg }]}>
               <View style={styles.plus}>
                 <Ionicons name="add" size={13} color="#FFFFFF" />
               </View>
               <Text style={[styles.balance, { color: bg.textPrimary }]}>
-                {formatBalance(balance)} <Text style={{ color: bg.textSecondary }}>₣</Text>
+                {formatBalance(balance)} <Text style={{ color: bg.textPrimary }}>₣</Text>
               </Text>
             </View>
             <ThemeBrandLogo theme={theme} backgroundMode={backgroundMode} />
