@@ -648,7 +648,7 @@ function toSportsApiBetEvent(event: SportsEvent): BetEvent {
     ...(event.marketLines ? { marketLines: event.marketLines } : {}),
     ...(event.additionalOdds ? { additionalOdds: event.additionalOdds } : {}),
     ...(event.providerMarkets?.length ? { providerMarkets: event.providerMarkets } : {}),
-    ...(hasReal1X2 || event.marketLines || event.additionalOdds ? { oddsProvider: 'the-odds-api' as const } : {}),
+    ...(event.oddsProvider ? { oddsProvider: event.oddsProvider } : (hasReal1X2 || event.marketLines || event.additionalOdds ? { oddsProvider: 'the-odds-api' as const } : {})),
     betType: '1X2. V1',
     odd: marketOdds.v1,
     status: live ? 'En direct' : 'Accepté',

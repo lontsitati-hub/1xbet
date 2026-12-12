@@ -31,7 +31,7 @@ export interface BetEvent {
   team1Logo?: string;
   team2Logo?: string;
   /** Fournisseur et identifiant d'origine du match, conservés dans les coupons. */
-  provider?: 'api-football' | 'thesportsdb';
+  provider?: 'api-football' | 'highlightly' | 'thesportsdb';
   providerEventId?: string;
   /** Marchés bruts renvoyés par le flux live d'API-Football. */
   providerMarkets?: BetProviderMarket[];
@@ -49,7 +49,7 @@ export interface BetEvent {
   /** Marchés additionnels réellement retournés par un fournisseur. */
   additionalOdds?: { btts?: { yes?: number; no?: number }; drawNoBet?: { home?: number; away?: number }; doubleChance?: { oneX?: number; oneTwo?: number; xTwo?: number } };
   /** Fournisseur des cotes réelles éventuelles; les secours générés sont stables et marqués séparément en code. */
-  oddsProvider?: 'the-odds-api';
+  oddsProvider?: 'the-odds-api' | 'highlightly';
   betType: string; // e.g. "1X2. V2"
   odd: number;
   status: BetStatus;

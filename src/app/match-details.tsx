@@ -39,7 +39,7 @@ const REGULATION_HANDICAPS: Array<{ side: 'home' | 'away'; point: number }> = [
   { side: 'away', point: 0.5 }, { side: 'away', point: 1.5 }, { side: 'away', point: 2.5 },
 ];
 const makeMarkets = (team1: string, team2: string, marketOdds?: BetEvent['marketOdds'], marketLines?: BetEvent['marketLines'], additionalOdds?: BetEvent['additionalOdds'], oddsProvider?: BetEvent['oddsProvider'], footballEvent = false): Market[] => {
-  if (footballEvent || oddsProvider === 'the-odds-api') {
+  if (footballEvent || oddsProvider === 'the-odds-api' || oddsProvider === 'highlightly') {
     const price = (value?: number) => value && value > 1 ? value.toFixed(2) : '—';
     const formatPoint = (point: number) => String(point);
     const totals = marketLines?.totals || [];

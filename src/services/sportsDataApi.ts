@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import type { BetProviderMarket } from '@/types/bet';
 
 export interface SportsLeague extends LegacySportsLeague {
-  provider?: 'api-football' | 'thesportsdb';
+  provider?: 'api-football' | 'highlightly' | 'thesportsdb';
 }
 
 export interface SportsMarketLine {
@@ -28,7 +28,8 @@ export interface SportsEvent extends LegacySportsEvent {
   marketLines?: { totals?: SportsMarketLine[]; spreads?: SportsMarketLine[]; homeTeamTotals?: SportsMarketLine[]; awayTeamTotals?: SportsMarketLine[] };
   additionalOdds?: { btts?: { yes?: number; no?: number }; drawNoBet?: { home?: number; away?: number }; doubleChance?: { oneX?: number; oneTwo?: number; xTwo?: number } };
   providerMarkets?: BetProviderMarket[];
-  provider?: 'api-football' | 'thesportsdb';
+  provider?: 'api-football' | 'highlightly' | 'thesportsdb';
+  oddsProvider?: 'the-odds-api' | 'highlightly';
 }
 
 interface ApiEnvelope<T> {
@@ -90,14 +91,54 @@ interface OddsEvent {
   bookmakers?: Array<{ markets?: OddsMarket[] }>;
 }
 
+interface HighlightlyEnvelope<T> {
+  data?: T[];
+  pagination?: { totalCount?: number; offset?: number; limit?: number };
+  plan?: { tier?: string; message?: string };
+}
+interface HighlightlyLeague {
+  id?: number;
+  logo?: string;
+  name?: string;
+  country?: { code?: string; name?: string; logo?: string };
+  seasons?: Array<{ season?: number }>;
+}
+interface HighlightlyMatch {
+  id?: number;
+  round?: string;
+  date?: string;
+  country?: { code?: string; name?: string; logo?: string };
+  awayTeam?: { id?: number; logo?: string; name?: string; type?: string };
+  homeTeam?: { id?: number; logo?: string; name?: string; type?: string };
+  league?: { id?: number; season?: number; name?: string; logo?: string };
+  state?: { description?: string; clock?: number; score?: { current?: string; penalties?: string } };
+}
+interface HighlightlyMarketValue {
+  odd?: number;
+  value?: string;
+}
+interface HighlightlyMarket {
+  bookmakerId?: number;
+  bookmakerName?: string;
+  type?: string;
+  market?: string;
+  values?: HighlightlyMarketValue[];
+}
+interface HighlightlyOddsRow {
+  matchId?: number;
+  odds?: HighlightlyMarket[];
+}
+
 const API_FOOTBALL_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_API_FOOTBALL_KEY?.trim() || '';
 const HAS_API_FOOTBALL_ACCESS = Platform.OS === 'web' || Boolean(API_FOOTBALL_KEY);
 const THE_ODDS_API_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_THE_ODDS_API_KEY?.trim() || '';
+const HAS_HIGHLIGHTLY_ACCESS = Platform.OS === 'web';
 const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
 const THE_ODDS_API_BASE = 'https://api.the-odds-api.com/v4';
 const REQUEST_TIMEOUT_MS = 9000;
 const TIMEZONE = 'Africa/Douala';
 const apiFootballCache = new Map<string, { expiresAt: number; value: unknown }>();
+const highlightlyCache = new Map<string, { expiresAt: number; value: unknown }>();
 const oddsSportsCache: { expiresAt: number; value: OddsSport[] } = { expiresAt: 0, value: [] };
 const oddsEventsCache = new Map<string, { expiresAt: number; value: OddsEvent[] }>();
 const oddsEventMarketsCache = new Map<string, { expiresAt: number; value: OddsEvent | null }>();
@@ -139,6 +180,43 @@ async function apiFootballRequest<T>(path: string, cacheMs: number): Promise<T[]
   return value;
 }
 
+function highlightlyUrl(resource: string, params: Record<string, string> = {}) {
+  const query = new URLSearchParams(params).toString();
+  if (Platform.OS !== 'web') return '';
+  return `/api/sports/highlightly/${resource}${query ? `?${query}` : ''}`;
+}
+
+async function highlightlyRequest<T>(resource: string, params: Record<string, string>, cacheMs: number): Promise<T[]> {
+  if (!HAS_HIGHLIGHTLY_ACCESS) return [];
+  const requestUrl = highlightlyUrl(resource, params);
+  const cached = highlightlyCache.get(requestUrl);
+  if (cached && cached.expiresAt > Date.now()) return cached.value as T[];
+  const envelope = await requestJson<HighlightlyEnvelope<T>>(requestUrl);
+  const value = Array.isArray(envelope.data) ? envelope.data : [];
+  highlightlyCache.set(requestUrl, { expiresAt: Date.now() + cacheMs, value });
+  return value;
+}
+
+function toHighlightlyLeague(row: HighlightlyLeague): SportsLeague | null {
+  if (!row.id || !row.name) return null;
+  const season = row.seasons?.[row.seasons.length - 1]?.season;
+  return {
+    idLeague: `hl:${row.id}`,
+    strLeague: row.name,
+    strSport: 'Soccer',
+    strCountry: row.country?.name,
+    strCurrentSeason: season ? String(season) : undefined,
+    strBadge: row.logo,
+    strLogo: row.country?.logo,
+    provider: 'highlightly',
+  };
+}
+
+async function fetchHighlightlyLeagues(): Promise<SportsLeague[]> {
+  const rows = await highlightlyRequest<HighlightlyLeague>('leagues', { limit: '100', offset: '0' }, 30 * 60 * 1000);
+  return rows.map(toHighlightlyLeague).filter((item): item is SportsLeague => Boolean(item));
+}
+
 function toApiFootballLeague(row: ApiFootballLeagueRow): SportsLeague | null {
   if (!row.league?.id || !row.league.name) return null;
   const season = row.seasons?.find((item) => item.current) || row.seasons?.[row.seasons.length - 1];
@@ -168,6 +246,61 @@ function apiFootballDate(offsetDays: number): string {
   const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);
   const date = new Date(Date.UTC(part('year'), part('month') - 1, part('day') + offsetDays));
   return date.toISOString().slice(0, 10);
+}
+
+function isHighlightlyLiveStatus(status: string) {
+  return /^(first half|half time|second half|extra time|break time|penalties|suspended|interrupted|in progress)$/i.test(status.trim());
+}
+
+function highlightlyStatusCode(description: string | undefined) {
+  const status = String(description || '').trim();
+  if (isHighlightlyLiveStatus(status)) return 'LIVE';
+  if (/^not started$|^to be announced$/i.test(status)) return 'NS';
+  if (/^finished/i.test(status)) return 'FT';
+  return status ? status.toUpperCase().replace(/\s+/g, '_') : undefined;
+}
+
+function parseHighlightlyScore(value: string | undefined) {
+  const match = String(value || '').match(/(\d+)\s*[-:]\s*(\d+)/);
+  return match ? { home: Number(match[1]), away: Number(match[2]) } : { home: null, away: null };
+}
+
+function toHighlightlyEvent(row: HighlightlyMatch): SportsEvent | null {
+  const home = row.homeTeam;
+  const away = row.awayTeam;
+  if (!row.id || !home?.name || !away?.name || !row.date) return null;
+  const description = row.state?.description;
+  const status = highlightlyStatusCode(description);
+  const score = parseHighlightlyScore(row.state?.score?.current);
+  const live = isHighlightlyLiveStatus(description || '');
+  return {
+    idEvent: `hl:${row.id}`,
+    idLeague: row.league?.id ? `hl:${row.league.id}` : undefined,
+    strLeague: row.league?.name || 'Football',
+    strCountry: row.country?.name,
+    strSeason: row.league?.season ? String(row.league.season) : undefined,
+    strEvent: `${home.name} vs ${away.name}`,
+    strTimestamp: row.date,
+    dateEvent: row.date.slice(0, 10),
+    strTime: row.date.slice(11, 16),
+    strStatus: live ? 'LIVE' : status,
+    strProgress: live ? (row.state?.clock === undefined ? description || 'En direct' : `${row.state.clock}'`) : description,
+    strHomeTeam: home.name,
+    strAwayTeam: away.name,
+    idHomeTeam: home.id ? String(home.id) : undefined,
+    idAwayTeam: away.id ? String(away.id) : undefined,
+    strHomeTeamBadge: home.logo,
+    strAwayTeamBadge: away.logo,
+    strHomeTeamLogo: home.logo,
+    strAwayTeamLogo: away.logo,
+    intHomeScore: score.home,
+    intAwayScore: score.away,
+    provider: 'highlightly',
+  };
+}
+
+async function fetchHighlightlyMatchesForDate(offsetDays: number): Promise<HighlightlyMatch[]> {
+  return highlightlyRequest<HighlightlyMatch>('matches', { date: apiFootballDate(offsetDays), timezone: TIMEZONE, limit: '100', offset: '0' }, 2 * 60 * 1000);
 }
 
 async function fetchApiFootballRowsForNextTwoDates(): Promise<ApiFootballFixtureRow[]> {
@@ -232,17 +365,38 @@ function withLegacyLeagueProvider(leagues: LegacySportsLeague[]): SportsLeague[]
   return leagues.map((league) => ({ ...league, idLeague: `tsdb:${league.idLeague}`, provider: 'thesportsdb' }));
 }
 
+function leagueIdentity(league: SportsLeague) {
+  return `${normalize(league.strCountry)}:${normalize(league.strLeague)}`;
+}
+
+function mergeLeagueSources(primary: SportsLeague[], complementary: SportsLeague[]) {
+  const merged = new Map<string, SportsLeague>();
+  [...primary, ...complementary].forEach((league) => {
+    const key = leagueIdentity(league);
+    if (key !== ':' && !merged.has(key)) merged.set(key, league);
+  });
+  return Array.from(merged.values());
+}
+
 export async function fetchFootballLeagues(): Promise<SportsLeague[]> {
+  let primary: SportsLeague[] = [];
   if (HAS_API_FOOTBALL_ACCESS) {
     try {
       const rows = await apiFootballRequest<ApiFootballLeagueRow>('leagues?current=true', 15 * 60 * 1000);
       const leagues = rows.map(toApiFootballLeague).filter((item): item is SportsLeague => Boolean(item));
-      if (leagues.length > 0) return leagues;
-      throw new Error('API-Football returned no active leagues');
+      if (leagues.length > 0) primary = leagues;
+      else throw new Error('API-Football returned no active leagues');
     } catch (error) {
-      console.warn('API-Football leagues indisponibles, repli TheSportsDB:', error);
+      console.warn('API-Football leagues indisponibles, Highlightly sera consulté:', error);
     }
   }
+  let complementary: SportsLeague[] = [];
+  try {
+    complementary = await fetchHighlightlyLeagues();
+  } catch (error) {
+    console.warn('Highlightly ligues indisponibles:', error);
+  }
+  if (primary.length || complementary.length) return mergeLeagueSources(primary, complementary);
   return withLegacyLeagueProvider(await fetchLegacyFootballLeagues());
 }
 
@@ -291,15 +445,37 @@ export async function searchApiFootballCountries(query: string): Promise<SportsC
   }
 }
 
+function eventIdentity(event: SportsEvent) {
+  return `${normalizeTeam(event.strHomeTeam || '')}:${normalizeTeam(event.strAwayTeam || '')}:${String(event.strTimestamp || '').slice(0, 13)}`;
+}
+
+function mergeEventSources(primary: SportsEvent[], complementary: SportsEvent[]) {
+  const merged = new Map<string, SportsEvent>();
+  [...primary, ...complementary].forEach((event) => {
+    const key = eventIdentity(event);
+    if (key !== '::' && !merged.has(key)) merged.set(key, event);
+  });
+  return Array.from(merged.values()).sort((left, right) => String(left.strTimestamp || '').localeCompare(String(right.strTimestamp || '')));
+}
+
 export async function fetchLiveFootballEvents(): Promise<SportsEvent[]> {
+  let primary: SportsEvent[] = [];
   if (HAS_API_FOOTBALL_ACCESS) {
     try {
       const rows = await apiFootballRequest<ApiFootballFixtureRow>(`fixtures?live=all&timezone=${encodeURIComponent(TIMEZONE)}`, 20 * 1000);
-      return rows.map(toApiFootballEvent).filter((item): item is SportsEvent => Boolean(item));
+      primary = rows.map(toApiFootballEvent).filter((item): item is SportsEvent => Boolean(item));
     } catch (error) {
-      console.warn('API-Football live indisponible, repli TheSportsDB:', error);
+      console.warn('API-Football live indisponible, Highlightly sera consulté:', error);
     }
   }
+  let complementary: SportsEvent[] = [];
+  try {
+    const rows = await fetchHighlightlyMatchesForDate(0);
+    complementary = rows.map(toHighlightlyEvent).filter((item): item is SportsEvent => Boolean(item && item.strStatus === 'LIVE'));
+  } catch (error) {
+    console.warn('Highlightly live indisponible:', error);
+  }
+  if (primary.length || complementary.length) return mergeEventSources(primary, complementary);
   return (await fetchLegacyLiveFootballEvents()).map((event) => ({ ...event, provider: 'thesportsdb' }));
 }
 
@@ -368,22 +544,38 @@ export async function fetchLiveFootballOddsForFixture(fixtureId: string): Promis
 }
 
 export async function fetchUpcomingFootballEvents(): Promise<SportsEvent[]> {
-  if (!HAS_API_FOOTBALL_ACCESS) return [];
+  let primary: SportsEvent[] = [];
+  try {
+    if (HAS_API_FOOTBALL_ACCESS) {
+      const now = Date.now();
+      const rows = await fetchApiFootballRowsForNextTwoDates();
+      primary = rows
+        .filter((row) => {
+          const status = String(row.fixture?.status?.short || '').toUpperCase();
+          const kickoff = Date.parse(row.fixture?.date || '');
+          return (status === 'NS' || status === 'TBD') && Number.isFinite(kickoff) && kickoff > now;
+        })
+        .map(toApiFootballEvent)
+        .filter((item): item is SportsEvent => Boolean(item));
+    }
+  } catch (error) {
+    console.warn('API-Football avant-match indisponible, Highlightly sera consulté:', error);
+  }
+  let complementary: SportsEvent[] = [];
   try {
     const now = Date.now();
-    const rows = await fetchApiFootballRowsForNextTwoDates();
-    return rows
-      .filter((row) => {
-        const status = String(row.fixture?.status?.short || '').toUpperCase();
-        const kickoff = Date.parse(row.fixture?.date || '');
-        return (status === 'NS' || status === 'TBD') && Number.isFinite(kickoff) && kickoff > now;
-      })
-      .map(toApiFootballEvent)
-      .filter((item): item is SportsEvent => Boolean(item));
+    const rows = (await Promise.all([0, 1].map((offsetDays) => fetchHighlightlyMatchesForDate(offsetDays)))).flat();
+    complementary = rows
+      .map(toHighlightlyEvent)
+      .filter((item): item is SportsEvent => Boolean(item))
+      .filter((event) => {
+        const kickoff = Date.parse(event.strTimestamp || '');
+        return event.strStatus === 'NS' && Number.isFinite(kickoff) && kickoff > now;
+      });
   } catch (error) {
-    console.warn('API-Football avant-match indisponible:', error);
-    return [];
+    console.warn('Highlightly avant-match indisponible:', error);
   }
+  return mergeEventSources(primary, complementary);
 }
 
 export async function fetchLeagueEvents(leagueId: string): Promise<SportsEvent[]> {
@@ -405,6 +597,24 @@ export async function fetchLeagueEvents(leagueId: string): Promise<SportsEvent[]
         .filter((item): item is SportsEvent => Boolean(item));
     } catch (error) {
       console.warn('API-Football matchs de championnat indisponibles:', error);
+      return [];
+    }
+  }
+  if (leagueId.startsWith('hl:')) {
+    try {
+      const id = leagueId.slice('hl:'.length);
+      const now = Date.now();
+      const rows = await highlightlyRequest<HighlightlyMatch>('matches', { leagueId: id, timezone: TIMEZONE, limit: '100', offset: '0' }, 2 * 60 * 1000);
+      return rows
+        .map(toHighlightlyEvent)
+        .filter((item): item is SportsEvent => Boolean(item))
+        .filter((event) => {
+          if (event.strStatus === 'LIVE') return true;
+          const kickoff = Date.parse(event.strTimestamp || '');
+          return event.strStatus === 'NS' && Number.isFinite(kickoff) && kickoff >= now;
+        });
+    } catch (error) {
+      console.warn('Highlightly matchs de championnat indisponibles:', error);
       return [];
     }
   }
@@ -621,13 +831,99 @@ async function fetchAdditionalOddsForEvent(sportKey: string, eventId: string): P
   return value;
 }
 
+function highlightlyOddsForEvent(event: SportsEvent, rows: HighlightlyOddsRow[]) {
+  const providerMarkets: BetProviderMarket[] = [];
+  let oddV1: number | undefined;
+  let oddNul: number | undefined;
+  let oddV2: number | undefined;
+  const totals = new Map<number, SportsMarketLine>();
+  const spreads = new Map<number, SportsMarketLine>();
+  const btts = { yes: undefined as number | undefined, no: undefined as number | undefined };
+  const updatePrice = (current: number | undefined, value: number | undefined) => Number.isFinite(value) && Number(value) > 1 ? Math.max(current || 0, Number(value)) : current;
+  rows.flatMap((row) => row.odds || []).forEach((market) => {
+    const values = (market.values || []).filter((item) => item.value && Number.isFinite(Number(item.odd)) && Number(item.odd) > 1);
+    if (!values.length) return;
+    providerMarkets.push({
+      ...(market.bookmakerId ? { id: market.bookmakerId } : {}),
+      name: market.market || 'Highlightly',
+      values: values.map((item) => ({ value: item.value as string, odd: Number(item.odd) })),
+    });
+    const marketName = normalize(market.market);
+    if (/full time result|match winner|1x2/.test(marketName)) {
+      values.forEach((item) => {
+        const value = normalize(item.value);
+        if (value === 'home') oddV1 = updatePrice(oddV1, Number(item.odd));
+        else if (value === 'draw') oddNul = updatePrice(oddNul, Number(item.odd));
+        else if (value === 'away') oddV2 = updatePrice(oddV2, Number(item.odd));
+      });
+    } else if (/both teams to score|btts/.test(marketName)) {
+      values.forEach((item) => {
+        const value = normalize(item.value);
+        if (value === 'yes') btts.yes = updatePrice(btts.yes, Number(item.odd));
+        if (value === 'no') btts.no = updatePrice(btts.no, Number(item.odd));
+      });
+    } else if (/total goals/.test(marketName)) {
+      const point = Number(market.market?.match(/(\d+(?:\.\d+)?)/)?.[1]);
+      if (!Number.isFinite(point)) return;
+      const line = totals.get(point) || { point };
+      values.forEach((item) => {
+        const value = normalize(item.value);
+        if (value === 'over') line.over = updatePrice(line.over, Number(item.odd));
+        if (value === 'under') line.under = updatePrice(line.under, Number(item.odd));
+      });
+      totals.set(point, line);
+    } else if (/asian handicap/.test(marketName)) {
+      const point = Number(market.market?.match(/(-?\d+(?:\.\d+)?)/)?.[1]);
+      if (!Number.isFinite(point)) return;
+      const line = spreads.get(point) || { point };
+      values.forEach((item) => {
+        const value = normalize(item.value);
+        if (value === 'home') line.home = updatePrice(line.home, Number(item.odd));
+        if (value === 'away') line.away = updatePrice(line.away, Number(item.odd));
+      });
+      spreads.set(point, line);
+    }
+  });
+  const additionalOdds = btts.yes || btts.no ? { btts } : undefined;
+  if (!oddV1 && !oddNul && !oddV2 && !providerMarkets.length && !additionalOdds && !totals.size && !spreads.size) return null;
+  return {
+    ...(oddV1 ? { oddV1 } : {}),
+    ...(oddNul ? { oddNul } : {}),
+    ...(oddV2 ? { oddV2 } : {}),
+    ...(totals.size || spreads.size ? { marketLines: { ...(totals.size ? { totals: Array.from(totals.values()) } : {}), ...(spreads.size ? { spreads: Array.from(spreads.values()) } : {}) } } : {}),
+    ...(additionalOdds ? { additionalOdds } : {}),
+    ...(providerMarkets.length ? { providerMarkets } : {}),
+    oddsProvider: 'highlightly' as const,
+  } satisfies Partial<SportsEvent>;
+}
+
+async function enrichWithHighlightlyOdds(events: SportsEvent[]) {
+  if (!HAS_HIGHLIGHTLY_ACCESS) return events;
+  const candidates = events.filter((event) => event.provider === 'highlightly' && /^hl:\d+$/.test(String(event.idEvent)) && ![event.oddV1, event.oddNul, event.oddV2].some((value) => Number.isFinite(Number(value)) && Number(value) > 1));
+  if (!candidates.length) return events;
+  const enriched = await Promise.all(candidates.map(async (event) => {
+    try {
+      const matchId = String(event.idEvent).slice('hl:'.length);
+      const rows = await highlightlyRequest<HighlightlyOddsRow>('odds', { matchId, oddsType: isHighlightlyLiveStatus(String(event.strStatus || '')) ? 'live' : 'prematch', timezone: TIMEZONE, limit: '100', offset: '0' }, 10 * 60 * 1000);
+      const odds = highlightlyOddsForEvent(event, rows);
+      return odds ? { ...event, ...odds } : event;
+    } catch (error) {
+      console.warn('Highlightly cotes indisponibles pour un match:', error);
+      return event;
+    }
+  }));
+  const byId = new Map(enriched.map((event) => [event.idEvent, event]));
+  return events.map((event) => byId.get(event.idEvent) || event);
+}
+
 /** The Odds API enrichment is intentionally separate from fixture/league loading. */
 export async function fetchOddsForEvents(events: SportsEvent[], options: { detailed?: boolean } = {}): Promise<SportsEvent[]> {
-  if ((Platform.OS !== 'web' && !THE_ODDS_API_KEY) || events.length === 0) return events;
+  if (events.length === 0) return events;
+  if (Platform.OS !== 'web' && !THE_ODDS_API_KEY) return events;
   try {
     const sports = await fetchOddsSports();
     const keys = Array.from(new Set(events.map((event) => resolveOddsSport(event.strLeague || '', event.strCountry, sports)).filter((key): key is string => Boolean(key))));
-    if (keys.length === 0) return events;
+    if (keys.length === 0) return enrichWithHighlightlyOdds(events);
     const requestedKeys = keys.slice(0, 8);
     const results = await Promise.allSettled(requestedKeys.map(async (key) => ({ key, events: await fetchOddsForSport(key, Boolean(options.detailed)) })));
     const oddsBySport = new Map<string, OddsEvent[]>();
@@ -635,7 +931,7 @@ export async function fetchOddsForEvents(events: SportsEvent[], options: { detai
       if (result.status === 'fulfilled') oddsBySport.set(result.value.key, result.value.events);
       else console.warn('The Odds API indisponible pour un championnat:', result.reason);
     });
-    return Promise.all(events.map(async (event) => {
+    const enrichedEvents = await Promise.all(events.map(async (event) => {
       const sportKey = resolveOddsSport(event.strLeague || '', event.strCountry, sports);
       const quotes = sportKey ? oddsBySport.get(sportKey) : undefined;
       if (!quotes) return event;
@@ -657,8 +953,9 @@ export async function fetchOddsForEvents(events: SportsEvent[], options: { detai
       }
       return enriched;
     }));
+    return enrichWithHighlightlyOdds(enrichedEvents);
   } catch (error) {
     console.warn('The Odds API indisponible, matchs conservés sans cotes:', error);
-    return events;
+    return enrichWithHighlightlyOdds(events);
   }
 }

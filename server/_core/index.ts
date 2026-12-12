@@ -16,6 +16,49 @@ const API_FOOTBALL_QUERY_KEYS = new Set(["current", "live", "timezone", "date", 
 const API_FOOTBALL_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,128}$/;
 const API_ODDS_QUERY_KEYS = new Set(["regions", "markets", "oddsFormat"]);
 const API_ODDS_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,256}$/;
+const HIGHLIGHTLY_RESOURCES = new Set([
+  "matches",
+  "highlights",
+  "events",
+  "statistics",
+  "box-score",
+  "lineups",
+  "teams",
+  "players",
+  "leagues",
+  "countries",
+  "odds",
+  "bookmakers",
+  "standings",
+  "head-2-head",
+  "last-five-games",
+]);
+const HIGHLIGHTLY_ID_RESOURCES = new Set(["matches", "highlights", "events", "statistics", "box-score", "lineups", "teams", "players", "leagues", "countries", "bookmakers"]);
+const HIGHLIGHTLY_QUERY_KEYS = new Set([
+  "leagueName",
+  "leagueId",
+  "date",
+  "timezone",
+  "season",
+  "homeTeamId",
+  "awayTeamId",
+  "homeTeamName",
+  "awayTeamName",
+  "countryCode",
+  "countryName",
+  "limit",
+  "offset",
+  "oddsType",
+  "bookmakerId",
+  "matchId",
+  "bookmakerName",
+  "teamId",
+  "teamName",
+  "playerId",
+  "position",
+]);
+const HIGHLIGHTLY_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,256}$/;
+const highlightlyCache = new Map<string, { expiresAt: number; body: string; contentType: string; rateLimit?: string; remaining?: string }>();
 
 async function proxyApiFootball(req: Request, res: Response) {
   const resource = [req.params.resource, req.params.subresource].filter(Boolean).join("/");
@@ -82,6 +125,77 @@ async function proxyTheOddsApi(req: Request, res: Response, resource: string) {
   }
 }
 
+function isAllowedHighlightlyPath(resource: string) {
+  const segments = resource.split("/");
+  if (segments.length === 1) return HIGHLIGHTLY_RESOURCES.has(segments[0]);
+  if (segments.length === 2) return HIGHLIGHTLY_ID_RESOURCES.has(segments[0]) && /^\d+$/.test(segments[1]);
+  if (segments.length === 3) return (segments[0] === "teams" && segments[1] === "statistics" && /^\d+$/.test(segments[2])) || (segments[0] === "players" && segments[1] === "statistics" && /^\d+$/.test(segments[2]));
+  return false;
+}
+
+function highlightlyCacheTtl(resource: string) {
+  if (resource === "countries") return 12 * 60 * 60 * 1000;
+  if (resource === "leagues" || resource === "teams" || resource === "bookmakers") return 30 * 60 * 1000;
+  if (resource === "odds") return 10 * 60 * 1000;
+  if (resource === "standings" || resource === "statistics" || resource === "lineups" || resource === "box-score") return 10 * 60 * 1000;
+  return 2 * 60 * 1000;
+}
+
+async function proxyHighlightly(req: Request, res: Response) {
+  const resource = [req.params.resource, req.params.subresource, req.params.id].filter(Boolean).join("/");
+  if (!isAllowedHighlightlyPath(resource)) {
+    res.status(404).json({ error: "Highlightly endpoint not found" });
+    return;
+  }
+  const apiKey = process.env.HIGHLIGHTLY_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(503).json({ error: "Highlightly is not configured" });
+    return;
+  }
+  const upstreamUrl = new URL(resource, "https://soccer.highlightly.net/");
+  for (const [key, value] of Object.entries(req.query)) {
+    if (!HIGHLIGHTLY_QUERY_KEYS.has(key) || typeof value !== "string" || !HIGHLIGHTLY_QUERY_VALUE.test(value)) {
+      res.status(400).json({ error: "Invalid Highlightly query" });
+      return;
+    }
+    if (["limit", "offset", "leagueId", "season", "homeTeamId", "awayTeamId", "bookmakerId", "matchId", "teamId", "playerId"].includes(key) && !/^\d+$/.test(value)) {
+      res.status(400).json({ error: "Invalid Highlightly numeric query" });
+      return;
+    }
+    upstreamUrl.searchParams.set(key, value);
+  }
+  const cacheKey = upstreamUrl.toString();
+  const cached = highlightlyCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.status(200).setHeader("Content-Type", cached.contentType).setHeader("x-highlightly-cache", "HIT");
+    if (cached.rateLimit) res.setHeader("x-ratelimit-requests-limit", cached.rateLimit);
+    if (cached.remaining) res.setHeader("x-ratelimit-requests-remaining", cached.remaining);
+    res.send(cached.body);
+    return;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const headers: Record<string, string> = { Accept: "application/json", "x-rapidapi-key": apiKey };
+    const rapidApiHost = process.env.HIGHLIGHTLY_API_HOST?.trim();
+    if (rapidApiHost) headers["x-rapidapi-host"] = rapidApiHost;
+    const upstream = await fetch(upstreamUrl, { headers, signal: controller.signal });
+    const body = await upstream.text();
+    const contentType = upstream.headers.get("content-type") || "application/json";
+    res.status(upstream.status).setHeader("Content-Type", contentType).setHeader("x-highlightly-cache", "MISS");
+    const rateLimit = upstream.headers.get("x-ratelimit-requests-limit") || undefined;
+    const remaining = upstream.headers.get("x-ratelimit-requests-remaining") || undefined;
+    if (rateLimit) res.setHeader("x-ratelimit-requests-limit", rateLimit);
+    if (remaining) res.setHeader("x-ratelimit-requests-remaining", remaining);
+    if (upstream.ok) highlightlyCache.set(cacheKey, { expiresAt: Date.now() + highlightlyCacheTtl(resource), body, contentType, rateLimit, remaining });
+    res.send(body);
+  } catch {
+    res.status(502).json({ error: "Highlightly unavailable" });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function startServer() {
   const app = express();
   const server = createServer(app);
@@ -100,6 +214,9 @@ async function startServer() {
   app.get("/api/sports/odds/sports", (req, res) => proxyTheOddsApi(req, res, "sports"));
   app.get("/api/sports/odds/sports/:sportKey/odds", (req, res) => proxyTheOddsApi(req, res, `sports/${encodeURIComponent(req.params.sportKey)}/odds`));
   app.get("/api/sports/odds/sports/:sportKey/events/:eventId/odds", (req, res) => proxyTheOddsApi(req, res, `sports/${encodeURIComponent(req.params.sportKey)}/events/${encodeURIComponent(req.params.eventId)}/odds`));
+  app.get("/api/sports/highlightly/:resource", proxyHighlightly);
+  app.get("/api/sports/highlightly/:resource/:subresource", proxyHighlightly);
+  app.get("/api/sports/highlightly/:resource/:subresource/:id", proxyHighlightly);
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 
   const clientDirectory = path.resolve(process.cwd(), "dist/client");

@@ -183,7 +183,7 @@ function toBetEvent(match: LocalMatch): BetEvent {
     ...(external?.marketLines ? { marketLines: external.marketLines } : {}),
     ...(external?.additionalOdds ? { additionalOdds: external.additionalOdds } : {}),
     ...(external?.providerMarkets?.length ? { providerMarkets: external.providerMarkets } : {}),
-    ...(hasRealPrices || external?.marketLines || external?.additionalOdds ? { oddsProvider: 'the-odds-api' as const } : {}),
+    ...(external?.oddsProvider ? { oddsProvider: external.oddsProvider } : (hasRealPrices || external?.marketLines || external?.additionalOdds ? { oddsProvider: 'the-odds-api' as const } : {})),
     status: live ? 'En direct' : 'Accepté', score: match.score || '0 - 0', isLive: live, liveTime: match.liveTime,
   };
 }
