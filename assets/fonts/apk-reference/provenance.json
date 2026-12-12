@@ -1,0 +1,67 @@
+{
+  "assetType": "typography",
+  "scope": "APK reference fonts only",
+  "source": {
+    "auditRoot": "/home/ubuntu/apk-audit-1xbet/recovered-assets/res",
+    "note": "Read-only recovered APK resources; no screen-specific usage is asserted."
+  },
+  "fonts": [
+    {
+      "destination": "Roboto-Regular.ttf",
+      "sourceFile": "Fss.ttf",
+      "sourcePath": "/home/ubuntu/apk-audit-1xbet/recovered-assets/res/Fss.ttf",
+      "sha256": "dbd285b518e398832f6f4a736109c355ce25a49546bfce41bab256c9ef7e56eb",
+      "family": "Roboto",
+      "subfamily": "Regular",
+      "weight": 400,
+      "windowsName": "Roboto Regular",
+      "copyright": "Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)",
+      "license": {
+        "name": "SIL Open Font License, Version 1.1",
+        "url": "https://openfontlicense.org"
+      }
+    },
+    {
+      "destination": "Roboto-Medium.ttf",
+      "sourceFile": "fA0.ttf",
+      "sourcePath": "/home/ubuntu/apk-audit-1xbet/recovered-assets/res/fA0.ttf",
+      "sha256": "616eee3f9b60ec0196e09700ebca48a375da3323c4d5872e2b982170969ac90e",
+      "family": "Roboto",
+      "subfamily": "Medium, Regular",
+      "weight": 500,
+      "windowsName": "Roboto Medium",
+      "copyright": "Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)",
+      "license": {
+        "name": "SIL Open Font License, Version 1.1",
+        "url": "https://openfontlicense.org"
+      }
+    },
+    {
+      "destination": "Roboto-Bold.ttf",
+      "sourceFile": "wgH.ttf",
+      "sourcePath": "/home/ubuntu/apk-audit-1xbet/recovered-assets/res/wgH.ttf",
+      "sha256": "deb990e241954e1af87c6033d40a76cf0f48e0d112541794526051ac4a3ee2c8",
+      "family": "Roboto",
+      "subfamily": "Bold",
+      "weight": 700,
+      "windowsName": "Roboto Bold",
+      "copyright": "Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)",
+      "license": {
+        "name": "SIL Open Font License, Version 1.1",
+        "url": "https://openfontlicense.org"
+      }
+    }
+  ],
+  "webIntegration": {
+    "component": "src/components/reference/ReferenceText.web.tsx",
+    "families": {
+      "regular": "OnexbetReferenceRobotoRegular",
+      "medium": "OnexbetReferenceRobotoMedium",
+      "bold": "OnexbetReferenceRobotoBold"
+    },
+    "loading": "ReferenceTextProvider calls expo-font once; Text uses visible System fallback until success or on error.",
+    "weightMapping": "normal/400-450 regular, 500-650 medium, 700+ bold; explicit style.fontFamily is preserved."
+  },
+  "nativeIntegration": "src/components/reference/ReferenceText.tsx is a plain Text passthrough and does not load fonts.",
+  "usageBoundary": "Adopt explicitly on public screens only. Icons, Admin, games and native-specific screens are intentionally untouched; no screen-specific APK usage is claimed."
+}

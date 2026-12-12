@@ -1,0 +1,14 @@
+{
+  "source": "public/data/club-logos-index.json",
+  "scope": "Existing demo teams only; real provider logos unchanged.",
+  "logos": {
+    "Galatasaray": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/turkey/Galatasaray.svg",
+    "Fenerbahçe": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/turkey/Fenerbahc%E2%95%A0%C2%BAe.svg",
+    "Arsenal": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/england/Arsenal.svg",
+    "Chelsea": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/england/Chelsea.svg",
+    "Paris SG": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/france/Paris_Saint-Germain_%28PSG%29.svg",
+    "Marseille": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/france/Marseille.svg",
+    "Real Madrid": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/spain/Real_Madrid.svg",
+    "Barcelona": "https://raw.githubusercontent.com/JoseArroyave/football-logos/refs/heads/main/logos/spain/Barcelona.svg"
+  }
+}

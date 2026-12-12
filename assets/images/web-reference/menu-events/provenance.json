@@ -1,0 +1,134 @@
+[
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/ucl-icon.png",
+    "crop": [
+      46,
+      44,
+      195,
+      195
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/ucl-art.png",
+    "crop": [
+      810,
+      31,
+      1085,
+      206
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/epl-icon.png",
+    "crop": [
+      46,
+      242,
+      195,
+      387
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/epl-art.png",
+    "crop": [
+      810,
+      229,
+      1085,
+      398
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/europa-icon.png",
+    "crop": [
+      46,
+      437,
+      195,
+      577
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/europa-art.png",
+    "crop": [
+      810,
+      424,
+      1085,
+      588
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/uecl-icon.png",
+    "crop": [
+      46,
+      626,
+      195,
+      771
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/uecl-art.png",
+    "crop": [
+      810,
+      613,
+      1085,
+      782
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/libertadores-icon.png",
+    "crop": [
+      46,
+      819,
+      195,
+      962
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/libertadores-art.png",
+    "crop": [
+      810,
+      806,
+      1085,
+      973
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/worlds-icon.png",
+    "crop": [
+      46,
+      1015,
+      195,
+      1167
+    ],
+    "operation": "crop only, source unchanged"
+  },
+  {
+    "source": "assets/images/championship-access-original-trimmed.png",
+    "destination": "assets/images/web-reference/menu-events/worlds-art.png",
+    "crop": [
+      810,
+      1002,
+      1085,
+      1178
+    ],
+    "operation": "crop only, source unchanged"
+  }
+]

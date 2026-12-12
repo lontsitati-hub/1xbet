@@ -1,0 +1,10 @@
+{
+  "source": "assets/images/1xbet-header-logo-user.png",
+  "crop": [
+    79,
+    249,
+    1835,
+    604
+  ],
+  "operation": "Trim transparent padding only; original preserved. Color overlay is a Web rendering style, not an asset replacement."
+}

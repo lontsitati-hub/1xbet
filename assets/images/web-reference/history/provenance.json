@@ -1,0 +1,11 @@
+{
+  "source": "assets/videos/bet-history-empty.gif",
+  "crop": [
+    0,
+    0,
+    420,
+    295
+  ],
+  "frames": 174,
+  "operation": "Crop only to remove baked French text; original pixels and frame timing preserved. The non-uniform grey illustration background remains and is a known dark-mode limitation."
+}

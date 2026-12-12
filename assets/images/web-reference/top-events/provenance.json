@@ -1,0 +1,218 @@
+[
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/ucl.png",
+    "destination": "assets/images/web-reference/top-events/ucl-icon.png",
+    "crop": [
+      36,
+      42,
+      232,
+      239
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/ucl.png",
+    "destination": "assets/images/web-reference/top-events/ucl-art.png",
+    "crop": [
+      1052,
+      24,
+      1349,
+      241
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/epl.png",
+    "destination": "assets/images/web-reference/top-events/epl-icon.png",
+    "crop": [
+      36,
+      38,
+      232,
+      218
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/epl.png",
+    "destination": "assets/images/web-reference/top-events/epl-art.png",
+    "crop": [
+      1052,
+      22,
+      1349,
+      221
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/laliga.png",
+    "destination": "assets/images/web-reference/top-events/laliga-icon.png",
+    "crop": [
+      36,
+      39,
+      232,
+      223
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/laliga.png",
+    "destination": "assets/images/web-reference/top-events/laliga-art.png",
+    "crop": [
+      1052,
+      23,
+      1349,
+      226
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/serie-a.png",
+    "destination": "assets/images/web-reference/top-events/serie-a-icon.png",
+    "crop": [
+      39,
+      37,
+      250,
+      211
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/serie-a.png",
+    "destination": "assets/images/web-reference/top-events/serie-a-art.png",
+    "crop": [
+      1134,
+      22,
+      1455,
+      213
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/europa-league.png",
+    "destination": "assets/images/web-reference/top-events/europa-league-icon.png",
+    "crop": [
+      39,
+      37,
+      250,
+      214
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/europa-league.png",
+    "destination": "assets/images/web-reference/top-events/europa-league-art.png",
+    "crop": [
+      1134,
+      22,
+      1455,
+      216
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/uecl.png",
+    "destination": "assets/images/web-reference/top-events/uecl-icon.png",
+    "crop": [
+      39,
+      37,
+      250,
+      212
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/uecl.png",
+    "destination": "assets/images/web-reference/top-events/uecl-art.png",
+    "crop": [
+      1134,
+      22,
+      1455,
+      214
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/one-x-hype.png",
+    "destination": "assets/images/web-reference/top-events/one-x-hype-icon.png",
+    "crop": [
+      39,
+      40,
+      253,
+      228
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/one-x-hype.png",
+    "destination": "assets/images/web-reference/top-events/one-x-hype-art.png",
+    "crop": [
+      1151,
+      23,
+      1476,
+      230
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/libertadores.png",
+    "destination": "assets/images/web-reference/top-events/libertadores-icon.png",
+    "crop": [
+      39,
+      46,
+      253,
+      262
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/sports/reference/libertadores.png",
+    "destination": "assets/images/web-reference/top-events/libertadores-art.png",
+    "crop": [
+      1151,
+      27,
+      1476,
+      264
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/video-extra/bbl-top-event.png",
+    "destination": "assets/images/web-reference/top-events/bbl-icon.png",
+    "crop": [
+      25,
+      25,
+      141,
+      141
+    ],
+    "use": "TOP-EVENTS icon",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  },
+  {
+    "source": "assets/images/popular-video-crops/video-extra/bbl-top-event.png",
+    "destination": "assets/images/web-reference/top-events/bbl-art.png",
+    "crop": [
+      905,
+      0,
+      1152,
+      168
+    ],
+    "use": "TOP-EVENTS art",
+    "evidence": "Existing named reference banner, inspected; crop only, original preserved."
+  }
+]
