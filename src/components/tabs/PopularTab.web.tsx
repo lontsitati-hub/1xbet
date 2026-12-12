@@ -526,7 +526,7 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
       </View>
     </TouchableOpacity>
     <Text style={[styles.marketLabel, { color: bg.textPrimary }]}>{isDrawlessSport ? 'Vainqueur' : '1X2'}</Text>
-    <OddsRow odds={match.odds} labels={isPoker ? ['Main 1', 'X', 'Main 2'] : isDrawlessSport ? ['V1', '', 'V2'] : ['V1', 'X', 'V2']} bg={bg} onSelectOdd={match.demo ? undefined : onSelectOdd} />
+    <OddsRow odds={match.odds} labels={isPoker ? ['Main 1', 'X', 'Main 2'] : isDrawlessSport ? ['V1', '', 'V2'] : ['V1', 'X', 'V2']} bg={bg} onSelectOdd={onSelectOdd} />
   </View>;
 }
 function MatchRail({ children }: { children: React.ReactNode }) {
@@ -857,6 +857,7 @@ function PopularContent() {
   const [externalFootballEvents, setExternalFootballEvents] = useState<SportsEvent[]>([]);
   const [externalMultiSportEvents, setExternalMultiSportEvents] = useState<SportsEvent[]>([]);
   const [prematchVisibleLimit, setPrematchVisibleLimit] = useState(30);
+  const [showDemoMatches, setShowDemoMatches] = useState(false);
   const [quickBetSelection, setQuickBetSelection] = useState<{ event: BetEvent; label: string; odd: number } | null>(null);
   const gameLaunchInProgress = useRef(false);
 
@@ -976,6 +977,16 @@ function PopularContent() {
     () => visibleLiveCouponMatches.filter((match) => !match.sourceEvent || !createdEventIds.has(match.sourceEvent.id)),
     [visibleLiveCouponMatches, createdEventIds],
   );
+  const liveRailMatches = useMemo(() => {
+    const realMatches = [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches];
+    const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
+    return uniqueMatches.length === 0 || showDemoMatches ? [...uniqueMatches, ...popularReferenceLiveMatches] : uniqueMatches;
+  }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, showDemoMatches, visibleCreatedLiveMatches]);
+  const upcomingRailMatches = useMemo(() => {
+    const realMatches = [...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)];
+    const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
+    return uniqueMatches.length === 0 || showDemoMatches ? [...uniqueMatches, ...popularReferenceUpcomingMatches] : uniqueMatches;
+  }, [externalMultiSportUpcomingMatches, externalUpcomingMatches, prematchVisibleLimit, showDemoMatches, visibleCreatedUpcomingMatches]);
   const openMatch = (match: Match) => {
     const selected = match.sourceEvent || toBetEvent(match);
     setSelectedEvent(selected);
@@ -994,16 +1005,20 @@ function PopularContent() {
   const renderMatchCard = (match: Match) => {
     const event = match.sourceEvent;
     const canBet1X2 = Boolean(event && (event.sport === 'Football' || event.sport === 'FIFA' || event.oddsProvider === 'the-odds-api'));
+    const onMatchOddPress = (choice: 'V1' | 'X' | 'V2', odd: number) => {
+      if (match.demo) {
+        openMatch(match);
+        return;
+      }
+      if (!event || !canBet1X2) return;
+      setQuickBetSelection({ event, label: `1X2. ${choice}`, odd });
+    };
     return <MatchCard
       key={match.id}
       match={match.demo ? { ...match, team1Image: { uri: demoLogoSources[match.team1] }, team2Image: { uri: demoLogoSources[match.team2] } } : match}
       bg={bg}
       onPress={() => openMatch(match)}
-      onSelectOdd={canBet1X2 ? (choice, odd) => setQuickBetSelection({
-        event: event!,
-        label: `1X2. ${choice}`,
-        odd,
-      }) : undefined}
+      onSelectOdd={match.demo || canBet1X2 ? onMatchOddPress : undefined}
     />;
   };
   // Chaque accès de Populaire ouvre sa destination réelle, comme dans la vidéo :
@@ -1086,14 +1101,17 @@ function PopularContent() {
           <HorizontalTiles data={games} size={82} fit="contain" onPress={onTile} />
           <SectionHeader title="TOP-EVENTS" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
           <TopEventsStack data={sportsTopEventVisuals} onPress={onTile} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'} onPress={() => setShowDemoMatches((value) => !value)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 4, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: bg.cardBg, borderWidth: 1, borderColor: showDemoMatches ? activeColor : bg.border }}>
+            <Text style={{ color: showDemoMatches ? activeColor : bg.textSecondary, fontSize: 12, fontWeight: '700' }}>{showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'}</Text>
+          </TouchableOpacity>
           {visibleCreatedUpcomingMatches.length > 0 && <>
             <SectionHeader title="Événements à venir" tag="Matchs" />
             <MatchRail>{visibleCreatedUpcomingMatches.map(renderMatchCard)}</MatchRail>
           </>}
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
-          <MatchRail>{visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length + externalMultiSportLiveMatches.length === 0 ? popularReferenceLiveMatches.map(renderMatchCard) : [...new Map([...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{liveRailMatches.map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
-          <MatchRail>{visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length + externalMultiSportUpcomingMatches.length === 0 ? popularReferenceUpcomingMatches.map(renderMatchCard) : [...new Map([...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{upcomingRailMatches.map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Tournois EN DIRECT" tag="Sport" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
           <TournamentRail items={liveTournamentItems} onPress={item => router.push({ pathname: '/championships', params: { mode: 'live', league: item.title } } as any)} onToggleFavorite={toggleFavorite} favorites={favorites} />
           <SectionHeader title="Recommandé" tag="Casino" color="#C85F91" onAll={() => router.replace({ pathname: '/', params: { topTab: 'casino' } } as any)} />
@@ -1135,10 +1153,13 @@ function PopularContent() {
           <LeagueAccessRail onPress={title => router.push({ pathname: '/championships', params: { league: title } } as any)} />
           <SectionHeader title="TOP-EVENTS" onAll={() => setSportFilter('football')} />
           <SportsTopEventsLayout data={sportsTopEventVisuals} onPress={onTile} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'} onPress={() => setShowDemoMatches((value) => !value)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 4, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: bg.cardBg, borderWidth: 1, borderColor: showDemoMatches ? activeColor : bg.border }}>
+            <Text style={{ color: showDemoMatches ? activeColor : bg.textSecondary, fontSize: 12, fontWeight: '700' }}>{showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'}</Text>
+          </TouchableOpacity>
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setSportFilter('all')} />
-          <MatchRail>{visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length + externalMultiSportLiveMatches.length === 0 ? popularReferenceLiveMatches.map(renderMatchCard) : [...new Map([...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{liveRailMatches.map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setSportFilter('football')} />
-          <MatchRail>{visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length + externalMultiSportUpcomingMatches.length === 0 ? popularReferenceUpcomingMatches.map(renderMatchCard) : [...new Map([...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)].map(match => [match.sourceEvent?.id || match.id, match])).values()].map(renderMatchCard)}</MatchRail>
+          <MatchRail>{upcomingRailMatches.map(renderMatchCard)}</MatchRail>
           {externalUpcomingMatches.length > prematchVisibleLimit && <TouchableOpacity
             onPress={() => setPrematchVisibleLimit((current) => current + 30)}
             activeOpacity={0.8}
