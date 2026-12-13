@@ -16,6 +16,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { useBetStore } from '@/store/useBetStore';
 import { getThemeAccentColor } from '@/constants/themeBranding';
 import { auth, db } from '@/services/firebase';
+import { publishGameRoundEvent } from '@/services/game-round-events';
 import { useAviatorGame } from '@/components/aviator/useAviatorGame';
 import { GameViewport } from '@/components/aviator/GameViewport';
 import { BetPanel } from '@/components/aviator/BetPanel';
@@ -75,6 +76,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
   const [liveTab, setLiveTab] = useState<LiveTab>('all');
   const [connectedPlayers, setConnectedPlayers] = useState(2909);
   const lastBotxCommandId = useRef<string | null>(null);
+  const roundIdRef = useRef<string | null>(null);
   // Le bot Aviator utilise la session Firebase globale déjà ouverte par l’application.
   // Aucun écran ni second login n’est déclenché dans ce jeu.
   useEffect(() => {
@@ -113,6 +115,29 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
       stopChannel?.();
     };
   }, [isAviatorGame, setControlledCrashInterval]);
+
+  useEffect(() => {
+    if (!isAviatorGame) return;
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    if (phase.kind === 'flying') {
+      const roundId = `aviator-${phase.startAt}`;
+      roundIdRef.current = roundId;
+      void publishGameRoundEvent('aviator_channels', uid, { status: 'round-started', roundId, multiplier: 1 });
+    } else if (phase.kind === 'crashed' && roundIdRef.current) {
+      void publishGameRoundEvent('aviator_channels', uid, { status: 'crashed', roundId: roundIdRef.current, multiplier: phase.crashPoint, crashPoint: phase.crashPoint, outcome: 'loss' });
+    }
+  }, [isAviatorGame, phase]);
+
+  const handleAviatorCashOut = useCallback((index: 0 | 1) => {
+    const payout = cashOut(index);
+    if (payout === null || !roundIdRef.current) return payout;
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      void publishGameRoundEvent('aviator_channels', uid, { status: 'cashed-out', roundId: roundIdRef.current, multiplier: phase.kind === 'flying' ? liveMultiplier ?? 1 : undefined, outcome: 'win' });
+    }
+    return payout;
+  }, [cashOut, liveMultiplier, phase.kind]);
 
     const countdown = phase.kind === 'waiting' ? Math.ceil(phase.remainingMs / 1000) : undefined;
   const viewportState =
@@ -330,7 +355,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
             crashMultiplier={phase.kind === 'crashed' ? phase.crashPoint : null}
             onPlace={(amount) => placeBet(0, amount)}
             onCancel={() => cancelBet(0)}
-            onCashOut={() => cashOut(0)}
+            onCashOut={() => handleAviatorCashOut(0)}
             onPlacePending={(amount) => placePendingBet(0, amount)}
             onCancelPending={() => cancelPendingBet(0)}
           />
@@ -344,7 +369,7 @@ export default function AviatorGameScreen({ gameMode = 'aviator' }: { gameMode?:
             crashMultiplier={phase.kind === 'crashed' ? phase.crashPoint : null}
             onPlace={(amount) => placeBet(1, amount)}
             onCancel={() => cancelBet(1)}
-            onCashOut={() => cashOut(1)}
+            onCashOut={() => handleAviatorCashOut(1)}
             onPlacePending={(amount) => placePendingBet(1, amount)}
             onCancelPending={() => cancelPendingBet(1)}
           />

@@ -307,6 +307,42 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.updatedAt == request.time;
     }
+
+    // Événements de manche publiés par OneXBet. Les champs de commande sont
+    // tolérés car la publication utilise merge:true et conserve la commande
+    // BotX précédente dans le même document.
+    function validOnexbetRoundEvent() {
+      return request.resource.data.keys().hasAll(['source', 'status', 'roundId', 'updatedAt'])
+        && request.resource.data.keys().hasOnly([
+          'target', 'commandId', 'source', 'mode', 'updatedAt',
+          'status', 'roundId', 'multiplier', 'crashPoint', 'outcome'
+        ])
+        && request.resource.data.source == 'onexbet-app'
+        && request.resource.data.status in ['round-started', 'crashed', 'cashed-out']
+        && request.resource.data.roundId is string
+        && request.resource.data.roundId.size() >= 1
+        && request.resource.data.roundId.size() <= 128
+        && (!request.resource.data.keys().hasAny(['target'])
+          || (request.resource.data.target is number
+            && request.resource.data.target >= 1
+            && request.resource.data.target <= 1000))
+        && (!request.resource.data.keys().hasAny(['commandId'])
+          || (request.resource.data.commandId is string
+            && request.resource.data.commandId.size() >= 1
+            && request.resource.data.commandId.size() <= 128))
+        && (!request.resource.data.keys().hasAny(['mode'])
+          || request.resource.data.mode == 'autonomous')
+        && (!request.resource.data.keys().hasAny(['multiplier'])
+          || request.resource.data.multiplier == null
+          || request.resource.data.multiplier is number)
+        && (!request.resource.data.keys().hasAny(['crashPoint'])
+          || request.resource.data.crashPoint == null
+          || request.resource.data.crashPoint is number)
+        && (!request.resource.data.keys().hasAny(['outcome'])
+          || request.resource.data.outcome in ['win', 'loss', 'pending'])
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt == request.time;
+    }
     function validBotxAppleCommand() {
       return request.resource.data.keys().hasAll(['game', 'action', 'row', 'col', 'commandId', 'source', 'updatedAt'])
         && request.resource.data.keys().hasOnly(['game', 'action', 'row', 'col', 'commandId', 'source', 'updatedAt', 'status'])
@@ -382,7 +418,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.auth.uid == uid
         && isActiveAccount(uid)
-        && validBotxAviatorCommand();
+        && (validBotxAviatorCommand() || validOnexbetRoundEvent());
       allow delete: if false;
     }
 
@@ -394,7 +430,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.auth.uid == uid
         && isActiveAccount(uid)
-        && validBotxCrashPointCommand();
+        && (validBotxCrashPointCommand() || validOnexbetRoundEvent());
       allow delete: if false;
     }
     function validWwgPayload() {
@@ -486,7 +522,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.auth.uid == uid
         && isActiveAccount(uid)
-        && validBotxCrashCommand();
+        && (validBotxCrashCommand() || validOnexbetRoundEvent());
       allow delete: if false;
     }
 

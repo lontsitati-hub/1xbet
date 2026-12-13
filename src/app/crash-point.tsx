@@ -8,6 +8,7 @@ import { useBetStore } from '@/store/useBetStore';
 import { getThemeAccentColor } from '@/constants/themeBranding';
 import { checkAccess } from '@/services/access';
 import { auth, db } from '@/services/firebase';
+import { publishGameRoundEvent } from '@/services/game-round-events';
 import { navigateTo1xGames } from '@/utils/gameNavigation';
 import { BetPanel } from '@/components/crash-point/BetPanel';
 import { BetsTable } from '@/components/crash-point/BetsTable';
@@ -80,6 +81,17 @@ export default function CrashPointScreen() {
   }, []);
 
   useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    const roundId = `crash-point-${game.roundNumber}`;
+    if (game.phase === 'flying') {
+      void publishGameRoundEvent('crash_point_channels', uid, { status: 'round-started', roundId, multiplier: game.multiplier });
+    } else if (game.phase === 'crashed') {
+      void publishGameRoundEvent('crash_point_channels', uid, { status: 'crashed', roundId, multiplier: game.multiplier, crashPoint: game.crashPoint, outcome: 'loss' });
+    }
+  }, [game.phase, game.roundNumber]);
+
+  useEffect(() => {
     if (Math.abs(game.balance - balance) > 0.001) updateBalance(game.balance);
   }, [game.balance, balance, updateBalance]);
 
@@ -91,7 +103,15 @@ export default function CrashPointScreen() {
   }, [game.toast?.id]);
 
   const handlePlace = (index: number, amount: number) => setGame((state) => placeBet(state, index, amount));
-  const handleCashOut = (index: number) => setGame((state) => cashOut(state, index));
+  const handleCashOut = (index: number) => {
+    const before = game.bets[index];
+    const next = cashOut(game, index);
+    setGame(next);
+    if (before?.status !== 'cashed' && next.bets[index]?.status === 'cashed') {
+      const uid = auth.currentUser?.uid;
+      if (uid) void publishGameRoundEvent('crash_point_channels', uid, { status: 'cashed-out', roundId: `crash-point-${game.roundNumber}`, multiplier: next.bets[index]?.cashedAt ?? next.multiplier, outcome: 'win' });
+    }
+  };
   const handleCancel = (index: number) => setGame((state) => cancelBet(state, index));
 
   return (

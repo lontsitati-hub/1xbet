@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useBetStore } from '@/store/useBetStore';
 import { navigateTo1xGames } from '@/utils/gameNavigation';
 import { auth, db } from '@/services/firebase';
+import { publishGameRoundEvent } from '@/services/game-round-events';
 import CrashWebView from './CrashWebView';
 import type { CrashWebViewHandle, CrashWebViewMessageEvent } from './CrashWebView.types';
 import { CRASH_GAME_HTML } from './gameHtml';
@@ -63,6 +64,7 @@ export default function CrashGameScreen() {
   const loadingHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastBotCommandId = useRef<string | null>(null);
   const pendingBotCommand = useRef<CrashBotTarget | null>(null);
+  const crashRoundIdRef = useRef<string | null>(null);
 
   const sendToGame = useCallback((message: Record<string, unknown>) => {
     webViewRef.current?.postMessage(JSON.stringify(message));
@@ -191,8 +193,24 @@ export default function CrashGameScreen() {
     }
     if (message.type !== 'wallet_request' || !message.id) return;
 
+    const uid = auth.currentUser?.uid;
+    const roundId = message.payload?.roundId?.trim();
+    if (uid && roundId) {
+      crashRoundIdRef.current = roundId;
+      if (message.operation === 'debit') {
+        void publishGameRoundEvent('crash_channels', uid, { status: 'round-started', roundId, multiplier: 1 });
+      }
+    }
+
     void walletProcessor.process({ operation: message.operation, payload: message.payload }).then(
-      (snapshot) => sendToGame({ type: 'wallet_response', id: message.id, ok: true, snapshot }),
+      (snapshot) => {
+        if (uid && roundId && message.operation === 'credit') {
+          void publishGameRoundEvent('crash_channels', uid, { status: 'cashed-out', roundId, multiplier: message.payload?.multiplier, outcome: 'win' });
+        } else if (uid && roundId && message.operation === 'settleLoss') {
+          void publishGameRoundEvent('crash_channels', uid, { status: 'crashed', roundId, multiplier: message.payload?.multiplier, outcome: 'loss' });
+        }
+        sendToGame({ type: 'wallet_response', id: message.id, ok: true, snapshot });
+      },
       (error: unknown) => sendToGame({
         type: 'wallet_response',
         id: message.id,
