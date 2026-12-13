@@ -980,12 +980,12 @@ function PopularContent() {
   const liveRailMatches = useMemo(() => {
     const realMatches = [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches];
     const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
-    return uniqueMatches.length === 0 || showDemoMatches ? [...uniqueMatches, ...popularReferenceLiveMatches] : uniqueMatches;
+    return showDemoMatches ? [...uniqueMatches, ...popularReferenceLiveMatches] : uniqueMatches;
   }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, showDemoMatches, visibleCreatedLiveMatches]);
   const upcomingRailMatches = useMemo(() => {
     const realMatches = [...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)];
     const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
-    return uniqueMatches.length === 0 || showDemoMatches ? [...uniqueMatches, ...popularReferenceUpcomingMatches] : uniqueMatches;
+    return showDemoMatches ? [...uniqueMatches, ...popularReferenceUpcomingMatches] : uniqueMatches;
   }, [externalMultiSportUpcomingMatches, externalUpcomingMatches, prematchVisibleLimit, showDemoMatches, visibleCreatedUpcomingMatches]);
   const openMatch = (match: Match) => {
     const selected = match.sourceEvent || toBetEvent(match);
@@ -1058,8 +1058,8 @@ function PopularContent() {
   const liveTournamentItems = useMemo<Tournament[]>(() => {
     const groups = new Map<string, Set<string>>();
     [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].forEach(match => { const ids = groups.get(match.league) || new Set<string>(); ids.add(match.sourceEvent?.id || match.id); groups.set(match.league, ids); });
-    return groups.size ? [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) })) : tournaments.map(item => ({ id: item.id, title: item.title, count: '—', demo: true }));
-  }, [visibleCreatedLiveMatches, externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches]);
+    return groups.size ? [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) })) : showDemoMatches ? tournaments.map(item => ({ id: item.id, title: item.title, count: '—', demo: true })) : [];
+  }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, showDemoMatches, visibleCreatedLiveMatches]);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: bg.appBg }]} edges={['top']}>
@@ -1137,9 +1137,9 @@ function PopularContent() {
           <SectionHeader title="Disciplines" tag="E-sport" color="#7B55B5" onAll={() => router.replace({ pathname: '/', params: { topTab: 'esport' } } as any)} />
           <HorizontalTiles data={esports} size={70} height={112} fit="contain" onPress={onTile} />
           <SectionHeader title="E-sport EN DIRECT" tag="E-sport" color="#7B55B5" onAll={() => router.replace({ pathname: '/', params: { topTab: 'esport' } } as any)} />
-          <MatchRail>{esportsMatches.filter((item) => item.live).map(renderMatchCard)}</MatchRail>
+          <MatchRail>{(showDemoMatches ? esportsMatches.filter((item) => item.live) : []).map(renderMatchCard)}</MatchRail>
           <SectionHeader title="E-sport - Avant-match" tag="E-sport" color="#7B55B5" onAll={() => router.replace({ pathname: '/', params: { topTab: 'esport' } } as any)} />
-          <MatchRail>{esportsMatches.filter((item) => !item.live).map(renderMatchCard)}</MatchRail>
+          <MatchRail>{(showDemoMatches ? esportsMatches.filter((item) => !item.live) : []).map(renderMatchCard)}</MatchRail>
         </>}
 
         {activeTopTab === 'sports' && <>
