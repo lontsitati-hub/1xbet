@@ -507,7 +507,7 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
     <View style={styles.matchHeader}>
       <TouchableOpacity onPress={onPress} style={styles.leagueWithIcon} activeOpacity={.85}>
         {headerIcon && <Image source={headerIcon} style={styles.matchSportIcon} resizeMode="contain" />}
-        <Text style={[styles.leagueText, { color: bg.textSecondary }]} numberOfLines={1}>{match.demo ? `${label('Démonstration')} · ${match.league}` : match.league}</Text>
+        <Text style={[styles.leagueText, { color: bg.textSecondary }]} numberOfLines={1}>{match.league}</Text>
       </TouchableOpacity>
       <View style={styles.matchActions}>
         <TouchableOpacity accessibilityLabel={label('Information')} onPress={onPress} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Ionicons name="tv-outline" size={18} color={accent} />{isSoon && <Text style={styles.soonBadge}>Soon</Text>}</TouchableOpacity>
@@ -522,7 +522,7 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
         <View style={[styles.teamBlock, styles.teamBlockInline]}>{logo(match.team2Image)}<Text style={[styles.team, { color: bg.textPrimary }]} numberOfLines={2}>{match.team2}</Text></View>
       </View>
       <View style={styles.matchStatus}>
-        {isSoon ? <><View style={styles.countdownRow}>{parts.map((part, index) => <React.Fragment key={index}>{index > 0 && <Text style={{ color: bg.textSecondary }}>:</Text>}<Text style={[styles.countdownPart, { color: bg.textSecondary, backgroundColor: bg.inputBg }]}>{String(part).padStart(2, '0')}</Text></React.Fragment>)}</View><Text style={[styles.matchTime, { color: bg.textSecondary }]}>{label('Paris d’avant-match')}</Text></> : <Text style={[styles.matchTime, { color: bg.textSecondary }]}>{match.demo ? label('Démonstration') : match.time || (match.live ? label('EN DIRECT') : '')}</Text>}
+        {isSoon ? <><View style={styles.countdownRow}>{parts.map((part, index) => <React.Fragment key={index}>{index > 0 && <Text style={{ color: bg.textSecondary }}>:</Text>}<Text style={[styles.countdownPart, { color: bg.textSecondary, backgroundColor: bg.inputBg }]}>{String(part).padStart(2, '0')}</Text></React.Fragment>)}</View><Text style={[styles.matchTime, { color: bg.textSecondary }]}>{label('Paris d’avant-match')}</Text></> : <Text style={[styles.matchTime, { color: bg.textSecondary }]}>{match.time || (match.live ? label('EN DIRECT') : '')}</Text>}
       </View>
     </TouchableOpacity>
     <Text style={[styles.marketLabel, { color: bg.textPrimary }]}>{isDrawlessSport ? 'Vainqueur' : '1X2'}</Text>
@@ -553,7 +553,7 @@ function TournamentRow({ item, onPress, onToggleFavorite, favorite }: { item: To
       <View style={[styles.leagueBall, { backgroundColor: bg.cardBg }]}><Image source={require('@/assets/images/icon_sport_football-dark-transparent.png')} style={{ width: 13, height: 13 }} resizeMode="contain" /></View>
       {!item.demo && <View style={styles.leagueFlame}><Ionicons name="flame" size={10} color="#FFF" /></View>}
     </View>
-    <Text style={[styles.tournamentTitle, { color: bg.textPrimary }]} numberOfLines={2}>{label(item.title)}{item.demo ? ` · ${label('Démonstration')}` : ''}</Text>
+    <Text style={[styles.tournamentTitle, { color: bg.textPrimary }]} numberOfLines={2}>{label(item.title)}</Text>
     <Text style={[styles.count, { color: bg.textSecondary, backgroundColor: bg.appBg }]}>{item.count}</Text>
     <TouchableOpacity onPress={event => { event.stopPropagation(); onToggleFavorite(); }} accessibilityLabel={label('Favoris')} accessibilityState={{ selected: favorite }} hitSlop={6}><Ionicons name={favorite ? 'star' : 'star-outline'} size={23} color={bg.statusBarStyle === 'dark-content' ? BLUE : '#589ADA'} /></TouchableOpacity>
   </TouchableOpacity>;
@@ -857,7 +857,6 @@ function PopularContent() {
   const [externalFootballEvents, setExternalFootballEvents] = useState<SportsEvent[]>([]);
   const [externalMultiSportEvents, setExternalMultiSportEvents] = useState<SportsEvent[]>([]);
   const [prematchVisibleLimit, setPrematchVisibleLimit] = useState(30);
-  const [showDemoMatches, setShowDemoMatches] = useState(false);
   const [quickBetSelection, setQuickBetSelection] = useState<{ event: BetEvent; label: string; odd: number } | null>(null);
   const gameLaunchInProgress = useRef(false);
 
@@ -980,13 +979,13 @@ function PopularContent() {
   const liveRailMatches = useMemo(() => {
     const realMatches = [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches];
     const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
-    return showDemoMatches ? [...uniqueMatches, ...popularReferenceLiveMatches] : uniqueMatches;
-  }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, showDemoMatches, visibleCreatedLiveMatches]);
+    return uniqueMatches.length > 0 ? uniqueMatches : popularReferenceLiveMatches;
+  }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, visibleCreatedLiveMatches]);
   const upcomingRailMatches = useMemo(() => {
     const realMatches = [...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)];
     const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
-    return showDemoMatches ? [...uniqueMatches, ...popularReferenceUpcomingMatches] : uniqueMatches;
-  }, [externalMultiSportUpcomingMatches, externalUpcomingMatches, prematchVisibleLimit, showDemoMatches, visibleCreatedUpcomingMatches]);
+    return uniqueMatches.length > 0 ? uniqueMatches : popularReferenceUpcomingMatches;
+  }, [externalMultiSportUpcomingMatches, externalUpcomingMatches, prematchVisibleLimit, visibleCreatedUpcomingMatches]);
   const openMatch = (match: Match) => {
     const selected = match.sourceEvent || toBetEvent(match);
     setSelectedEvent(selected);
@@ -1058,8 +1057,8 @@ function PopularContent() {
   const liveTournamentItems = useMemo<Tournament[]>(() => {
     const groups = new Map<string, Set<string>>();
     [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].forEach(match => { const ids = groups.get(match.league) || new Set<string>(); ids.add(match.sourceEvent?.id || match.id); groups.set(match.league, ids); });
-    return groups.size ? [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) })) : showDemoMatches ? tournaments.map(item => ({ id: item.id, title: item.title, count: '—', demo: true })) : [];
-  }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, showDemoMatches, visibleCreatedLiveMatches]);
+    return groups.size ? [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) })) : tournaments.map(item => ({ id: item.id, title: item.title, count: '—', demo: true }));
+  }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, visibleCreatedLiveMatches]);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: bg.appBg }]} edges={['top']}>
@@ -1101,9 +1100,6 @@ function PopularContent() {
           <HorizontalTiles data={games} size={82} fit="contain" onPress={onTile} />
           <SectionHeader title="TOP-EVENTS" onAll={() => router.replace({ pathname: '/', params: { topTab: 'sports' } } as any)} />
           <TopEventsStack data={sportsTopEventVisuals} onPress={onTile} />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'} onPress={() => setShowDemoMatches((value) => !value)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 4, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: bg.cardBg, borderWidth: 1, borderColor: showDemoMatches ? activeColor : bg.border }}>
-            <Text style={{ color: showDemoMatches ? activeColor : bg.textSecondary, fontSize: 12, fontWeight: '700' }}>{showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'}</Text>
-          </TouchableOpacity>
           {visibleCreatedUpcomingMatches.length > 0 && <>
             <SectionHeader title="Événements à venir" tag="Matchs" />
             <MatchRail>{visibleCreatedUpcomingMatches.map(renderMatchCard)}</MatchRail>
@@ -1137,9 +1133,9 @@ function PopularContent() {
           <SectionHeader title="Disciplines" tag="E-sport" color="#7B55B5" onAll={() => router.replace({ pathname: '/', params: { topTab: 'esport' } } as any)} />
           <HorizontalTiles data={esports} size={70} height={112} fit="contain" onPress={onTile} />
           <SectionHeader title="E-sport EN DIRECT" tag="E-sport" color="#7B55B5" onAll={() => router.replace({ pathname: '/', params: { topTab: 'esport' } } as any)} />
-          <MatchRail>{(showDemoMatches ? esportsMatches.filter((item) => item.live) : []).map(renderMatchCard)}</MatchRail>
+          <MatchRail>{esportsMatches.filter((item) => item.live).map(renderMatchCard)}</MatchRail>
           <SectionHeader title="E-sport - Avant-match" tag="E-sport" color="#7B55B5" onAll={() => router.replace({ pathname: '/', params: { topTab: 'esport' } } as any)} />
-          <MatchRail>{(showDemoMatches ? esportsMatches.filter((item) => !item.live) : []).map(renderMatchCard)}</MatchRail>
+          <MatchRail>{esportsMatches.filter((item) => !item.live).map(renderMatchCard)}</MatchRail>
         </>}
 
         {activeTopTab === 'sports' && <>
@@ -1153,9 +1149,6 @@ function PopularContent() {
           <LeagueAccessRail onPress={title => router.push({ pathname: '/championships', params: { league: title } } as any)} />
           <SectionHeader title="TOP-EVENTS" onAll={() => setSportFilter('football')} />
           <SportsTopEventsLayout data={sportsTopEventVisuals} onPress={onTile} />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'} onPress={() => setShowDemoMatches((value) => !value)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 4, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: bg.cardBg, borderWidth: 1, borderColor: showDemoMatches ? activeColor : bg.border }}>
-            <Text style={{ color: showDemoMatches ? activeColor : bg.textSecondary, fontSize: 12, fontWeight: '700' }}>{showDemoMatches ? 'Masquer les démonstrations' : 'Afficher les démonstrations'}</Text>
-          </TouchableOpacity>
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setSportFilter('all')} />
           <MatchRail>{liveRailMatches.map(renderMatchCard)}</MatchRail>
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setSportFilter('football')} />

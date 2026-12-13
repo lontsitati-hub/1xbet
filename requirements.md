@@ -20,7 +20,7 @@ Préserver l’avion Crash d’origine et les anciens assets Apple of Fortune. C
 
 ## Comportements
 
-Conserver FR ↔ EN, sélection des onglets, navigation vers les matchs, jeux et championnats, paramètres de thèmes, favoris, coupons et historique. Ne pas réaliser de pari, dépôt, retrait, paiement, modification de solde ni action financière réelle lors des essais.
+Conserver FR ↔ EN, sélection des onglets, navigation vers les matchs, jeux et championnats, paramètres de thèmes, favoris, coupons et historique. Les cartes de référence restent toujours visibles dans les rails live et avant-match jusqu’à ce que les événements réels correspondants les remplacent ; elles ne portent pas de libellé visible « Démonstration » et aucun bouton d’affichage/masquage n’est présenté. Ne pas réaliser de pari, dépôt, retrait, paiement, modification de solde ni action financière réelle lors des essais.
 
 ## Livraison et contrôle
 
