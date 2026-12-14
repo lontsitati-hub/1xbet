@@ -1,0 +1,663 @@
+{
+  "source": "1xbet_cm.apk",
+  "readOnlyExtracted": true,
+  "items": [
+    {
+      "file": "main/aggregator.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 4
+        }
+      ]
+    },
+    {
+      "file": "main/apex_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 5
+        }
+      ]
+    },
+    {
+      "file": "main/apex_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 7
+        }
+      ]
+    },
+    {
+      "file": "main/cards_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 6
+        }
+      ]
+    },
+    {
+      "file": "main/cards_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 8
+        }
+      ]
+    },
+    {
+      "file": "main/cod_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 5
+        }
+      ]
+    },
+    {
+      "file": "main/cod_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 4
+        }
+      ]
+    },
+    {
+      "file": "main/cs2_bomb.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 64,
+          "height": 64,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/cs2_chicken.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 32
+        }
+      ]
+    },
+    {
+      "file": "main/cyber_gamepad_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 7
+        }
+      ]
+    },
+    {
+      "file": "main/cyber_gamepad_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 3
+        }
+      ]
+    },
+    {
+      "file": "main/dice_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 2
+        }
+      ]
+    },
+    {
+      "file": "main/dice_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 3
+        }
+      ]
+    },
+    {
+      "file": "main/dota_bottle.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 64,
+          "height": 64,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/dota_pudge.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 27
+        }
+      ]
+    },
+    {
+      "file": "main/error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/fifa_ball.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/fifa_goal.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/games.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 7
+        }
+      ]
+    },
+    {
+      "file": "main/history.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 15
+        }
+      ]
+    },
+    {
+      "file": "main/lol_baron.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 64,
+          "height": 64,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/lol_herald.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 6
+        }
+      ]
+    },
+    {
+      "file": "main/lottie_error_ufc_gloves.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": []
+    },
+    {
+      "file": "main/lottie_loader_ufc_ring.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": []
+    },
+    {
+      "file": "main/message.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 30
+        }
+      ]
+    },
+    {
+      "file": "main/mobile_legends_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 19
+        }
+      ]
+    },
+    {
+      "file": "main/mobile_legends_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 12
+        }
+      ]
+    },
+    {
+      "file": "main/rainbow_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/rainbow_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/search.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 22
+        }
+      ]
+    },
+    {
+      "file": "main/starcraft_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/starcraft_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/subway_surfer_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 36
+        }
+      ]
+    },
+    {
+      "file": "main/subway_surfer_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 15
+        }
+      ]
+    },
+    {
+      "file": "main/valorant_sphere.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 9
+        }
+      ]
+    },
+    {
+      "file": "main/valorant_spike.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 64,
+          "height": 64,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/virtual.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 4
+        }
+      ]
+    },
+    {
+      "file": "main/warcraft_lottie_error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "main/warcraft_lottie_loader.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation.json",
+          "version": "5.7.0",
+          "width": 256,
+          "height": 256,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "partners/aggregator.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 4
+        }
+      ]
+    },
+    {
+      "file": "partners/error.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "partners/games.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 7
+        }
+      ]
+    },
+    {
+      "file": "partners/history.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 1
+        }
+      ]
+    },
+    {
+      "file": "partners/message.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 21
+        }
+      ]
+    },
+    {
+      "file": "partners/search.lottie",
+      "runtime": "lottie-or-dotlottie-required",
+      "status": "adapt_web",
+      "animations": [
+        {
+          "entry": "animations/animation_1.json",
+          "version": "4.8.0",
+          "width": 2000,
+          "height": 2000,
+          "fps": 60,
+          "layers": 15
+        }
+      ]
+    }
+  ]
+}

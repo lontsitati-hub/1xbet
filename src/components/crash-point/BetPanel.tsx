@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 import { Bet, BetSettings, GameState } from './engine';
+import { MOBILE_TOUCH_TARGET } from '../../constants/mobileLayout';
 
 const PURPLE = ['#9078ff', '#6048da'] as [string, string];
 const GREEN = ['#25d9a1', '#078c67'] as [string, string];
@@ -98,7 +99,7 @@ export function BetPanel({ index, bet, settings, phase, multiplier, canRemove, a
           />
           <Text style={styles.targetX}>×</Text>
         </View>
-        {canRemove ? <Pressable onPress={onRemove} style={styles.removeButton} accessibilityRole="button" accessibilityLabel={`Supprimer le pari ${index + 1}`}><Text style={styles.removeText}>×</Text></Pressable> : null}
+        {canRemove ? <Pressable onPress={onRemove} style={styles.removeButton} accessibilityRole="button" accessibilityLabel={`Supprimer le pari ${index + 1}`}><View style={styles.removeSurface}><Text style={styles.removeText}>×</Text></View></Pressable> : null}
       </View>
 
       <View style={styles.betRow}>
@@ -147,12 +148,13 @@ const styles = StyleSheet.create({
   targetWrap: { width: 76, height: 28, position: 'relative' },
   targetInput: { height: 28, paddingHorizontal: 12, paddingVertical: 0, borderRadius: 7, textAlign: 'right', color: '#f7f6ff', backgroundColor: '#121034', fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   targetX: { position: 'absolute', left: 8, top: 5, color: '#b7b4d7', fontSize: 13 },
-  removeButton: { position: 'absolute', right: -4, top: -13, width: 21, height: 21, borderRadius: 11, borderWidth: 1, borderColor: '#8d89c4', backgroundColor: '#25234f', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  removeButton: { position: 'absolute', right: -17, top: -27, width: MOBILE_TOUCH_TARGET, height: MOBILE_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  removeSurface: { width: 21, height: 21, borderRadius: 11, borderWidth: 1, borderColor: '#8d89c4', backgroundColor: '#25234f', alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#fff', fontSize: 16, lineHeight: 18 },
   betRow: { minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 5 },
   gradientSurface: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  stepButtonWrap: { width: 38, height: 32, borderRadius: 9, shadowColor: '#130d3b', shadowOpacity: 0.72, shadowRadius: 1, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
-  stepButton: { width: '100%', height: '100%', borderRadius: 9, borderWidth: 1, borderColor: '#9b8fff', shadowColor: '#17113d', shadowOpacity: 0.45, shadowRadius: 0, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  stepButtonWrap: { width: MOBILE_TOUCH_TARGET, height: MOBILE_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
+  stepButton: { width: 38, height: 32, borderRadius: 9, borderWidth: 1, borderColor: '#9b8fff', shadowColor: '#17113d', shadowOpacity: 0.45, shadowRadius: 0, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   stepText: { color: '#fff', fontSize: 21, lineHeight: 23, fontWeight: '600' },
   buttonPressed: { opacity: 0.78, transform: [{ translateY: 1 }] },
   amountField: { flex: 1, minWidth: 58, height: 36, borderRadius: 8, backgroundColor: '#352d7d', justifyContent: 'center', alignItems: 'center' },
@@ -160,15 +162,15 @@ const styles = StyleSheet.create({
   actionWrap: { width: '39%', minWidth: 108, alignSelf: 'stretch', marginLeft: 3, paddingBottom: 3 },
   actionDepth: { flex: 1, borderRadius: 12, shadowColor: '#120b3a', shadowOpacity: 0.72, shadowRadius: 0, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   actionDepthPressed: { transform: [{ translateY: 3 }], shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  actionButton: { flex: 1, minHeight: 43, borderRadius: 12, borderWidth: 1, borderColor: '#c0b5ff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, shadowColor: '#9a8cff', shadowOpacity: 0.84, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  actionButton: { flex: 1, minHeight: MOBILE_TOUCH_TARGET, borderRadius: 12, borderWidth: 1, borderColor: '#c0b5ff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, shadowColor: '#9a8cff', shadowOpacity: 0.84, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   actionActive: { borderColor: '#ffffff35' },
   actionDisabled: { opacity: 0.62 },
   actionPressed: { shadowOffset: { width: 0, height: 0 }, elevation: 2 },
   actionText: { textAlign: 'center', color: '#fff', fontSize: 13, lineHeight: 15, letterSpacing: 0.25, fontWeight: '800' },
   actionTextLive: { color: '#23142b' },
   quickRow: { marginTop: 5, flexDirection: 'row', gap: 5 },
-  quickButtonWrap: { flex: 1, minWidth: 0, height: 28, borderRadius: 13, shadowColor: '#130d3b', shadowOpacity: 0.68, shadowRadius: 1, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
-  quickButton: { width: '100%', height: '100%', borderRadius: 13, borderWidth: 1, borderColor: '#514a91', alignItems: 'center', justifyContent: 'center' },
+  quickButtonWrap: { flex: 1, minWidth: 0, minHeight: MOBILE_TOUCH_TARGET, height: MOBILE_TOUCH_TARGET, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  quickButton: { width: '100%', height: 28, borderRadius: 13, borderWidth: 1, borderColor: '#514a91', alignItems: 'center', justifyContent: 'center' },
   quickText: { color: '#d4d2e7', fontSize: 10, fontWeight: '700', fontVariant: ['tabular-nums'] },
   muted: { opacity: 0.47 },
 });

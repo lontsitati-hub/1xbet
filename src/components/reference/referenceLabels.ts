@@ -2,7 +2,7 @@ import { useAppLanguage } from '@/services/appLanguage';
 
 const EN: Record<string, string> = {
   'Populaires': 'Popular', 'Populaire': 'Popular', 'E-sport': 'Esports',
-  'Types de sports': 'Sports', 'Tout': 'All', 'Football': 'Football',
+  'Types de sports': 'Sports', 'Tout': 'All', 'Football': 'Football', 'Zone de jeux': 'Game zone',
   'Basket-\nball': 'Basketball', 'Basket-ball': 'Basketball',
   'Hockey\nsur glace': 'Ice hockey', 'Hockey sur glace': 'Ice hockey',
   'Tennis de\ntable': 'Table tennis', 'Volleyball': 'Volleyball',

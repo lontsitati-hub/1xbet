@@ -22,6 +22,10 @@ Préserver l’avion Crash d’origine et les anciens assets Apple of Fortune. C
 
 Conserver FR ↔ EN, sélection des onglets, navigation vers les matchs, jeux et championnats, paramètres de thèmes, favoris, coupons et historique. Les cartes de référence restent toujours visibles dans les rails live et avant-match jusqu’à ce que les événements réels correspondants les remplacent ; elles ne portent pas de libellé visible « Démonstration » et aucun bouton d’affichage/masquage n’est présenté. Ne pas réaliser de pari, dépôt, retrait, paiement, modification de solde ni action financière réelle lors des essais.
 
+## Zone de jeux
+
+La page Populaires affiche une section « Zone de jeux » entre les jeux populaires et les TOP-EVENTS. Elle réutilise les assets locaux 1xGames, présente le badge « 1xGames », le bouton « Tout », une rangée horizontale de cartes carrées à coins arrondis et des libellés centrés. Les couleurs des conteneurs, titres, boutons et libellés suivent le thème clair ou sombre ; les illustrations restent inchangées.
+
 ## Livraison et contrôle
 
 Après chaque lot, exécuter TypeScript, build Web et `git diff --check`, redémarrer si nécessaire le Preview puis capturer les écrans affectés dans les deux modes. Un checkpoint doit contenir uniquement les changements de ce lot ; préserver les modifications préexistantes non liées. Publier les lots validés conformément à la demande du propriétaire, sans lancer de déploiements concurrents. Ne jamais annoncer une publication réussie avant sa confirmation.
