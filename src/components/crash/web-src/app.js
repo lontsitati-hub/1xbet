@@ -372,8 +372,6 @@ function updateFlight(t) {
   } else {
     x = 18 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
     y = 126 - position * 145 + position * position * 28 + 15.5 * Math.pow(1 - position, 2) * lowCurveCorrection;
-    trailX = x;
-    trailY = y;
     c1x = 18 + position * 75;
     c1y = 126 - position * 12;
     c2x = 18 + position * 218;
@@ -385,8 +383,14 @@ function updateFlight(t) {
     flareNode.setAttribute('height', '54');
     flareNode.setAttribute('transform', `translate(${x} ${y})`);
   }
+  // L’extrémité du tracé doit toucher la queue, jamais le centre de l’image.
+  // Le sprite mesure 59 px et son origine est centrée : la queue est environ
+  // 25 px à gauche et 9–11 px sous l’origine selon l’inclinaison du vol.
+  const planeY = y + (videoFlightProfile ? 0 : 5 * (1 - position));
+  trailX = x - 25;
+  trailY = planeY + (videoFlightProfile ? 11 : 9);
   trailNode.setAttribute('d', `M18 ${videoFlightProfile ? 142 : 126} C${c1x} ${c1y} ${c2x} ${c2y} ${trailX} ${trailY}`);
-  planeNode.setAttribute('transform', `translate(${x} ${y + (videoFlightProfile ? 0 : 5 * (1 - position))}) rotate(${videoFlightProfile ? -18 : 0})`);
+  planeNode.setAttribute('transform', `translate(${x} ${planeY}) rotate(${videoFlightProfile ? -18 : 0})`);
 }
 
 function applyBotCrashTarget(command) {
