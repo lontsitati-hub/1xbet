@@ -23,6 +23,11 @@ export interface CrashRange {
 
 export type RoundState = "waiting" | "flying" | "crashed";
 
+/** Une nouvelle mise ne peut plus être engagée une fois l’avion en vol. */
+export function isBettingClosed(phase: RoundState): boolean {
+  return phase === "flying";
+}
+
 export interface Bet {
   amount: number; // en crédits, > 0
   cashedOutAt: number | null; // multiplicateur auquel l'utilisateur a encaissé

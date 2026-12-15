@@ -71,9 +71,8 @@ export function BetPanel({
   };
 
   // Comportement du bouton principal, fidèle au vrai Aviator :
-  // - crashed/flying sans mise en cours : clic → place une mise anticipée
-  //   pour la prochaine manche (débitée tout de suite) ; clic suivant →
-  //   annule et rembourse.
+  // - flying sans mise en cours : aucune nouvelle mise n’est acceptée ;
+  //   une mise déjà en attente reste annulable.
   // - flying avec mise active : CASH OUT orange ; cashed out : GAIN vert ;
   //   crashée : BET vert (solde).
   // - waiting avec mise active : CANCEL rouge (rembourse).
@@ -103,16 +102,18 @@ export function BetPanel({
       if (!err) haptic();
       return;
     }
-    // Après Cash Out, le pari précédent reste dans l’historique mais le panneau
-    // redevient disponible ; toute nouvelle mise pendant le vol est anticipée.
+    // Après Cash Out, le pari précédent reste dans l’historique ; une nouvelle
+    // mise n’est pas acceptée tant que l’avion est en vol.
     if (phase === "flying" && bet && bet.cashedOutAt !== null && pending === null) {
-      const err = onPlacePending(amount);
-      if (err) setActionError(err);
-      if (!err) haptic();
+      setActionError("Les mises sont fermées pendant le vol");
       return;
     }
     // Vol / crash : placement anticipé pour la prochaine manche
     if ((phase === "flying" || phase === "crashed") && pending === null) {
+      if (phase === "flying") {
+        setActionError("Les mises sont fermées pendant le vol");
+        return;
+      }
       const err = onPlacePending(amount);
       if (err) setActionError(err);
       if (!err) haptic();
@@ -140,11 +141,11 @@ export function BetPanel({
   // --- Rendu du gros bouton selon la phase ---
   const mainBtn = (() => {
     if (phase === "waiting" && bet) {
-      return { label: "CANCEL", sub: null, bg: "#1F9C09", textColor: "#fff" };
+      return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
     }
     if (phase === "waiting" && pending !== null) {
-      // Mise anticipée engagée : affichage "En attente" + bouton CANCEL
-      return { label: "CANCEL", sub: "Mise prochaine manche", bg: "#1F9C09", textColor: "#fff" };
+      // Mise anticipée engagée : affichage rouge Cancel + attente
+      return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
     }
     // Pendant le vol : le bouton devient ORANGE « CASH OUT » avec le gain
     // potentiel qui augmente en temps réel (comme sur la vidéo officielle)
@@ -159,19 +160,19 @@ export function BetPanel({
     }
     if (phase === "flying" && bet && bet.cashedOutAt !== null) {
       if (pending !== null) {
-        return { label: "CANCEL", sub: "Mise prochaine manche", bg: "#1F9C09", textColor: "#fff" };
+        return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
       }
-      return { label: "Bet", sub: `${amount.toFixed(2)} XAF`, bg: "#1F9C09", textColor: "#fff" };
+      return { label: "Bet", sub: "Mises fermées", bg: "#45484F", textColor: "#fff" };
     }
     if (phase === "flying" && !bet) {
       if (pending !== null) {
-        return { label: "CANCEL", sub: "Mise prochaine manche", bg: "#1F9C09", textColor: "#fff" };
+        return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
       }
-      return { label: "Bet", sub: `${amount.toFixed(2)} XAF`, bg: "#1F9C09", textColor: "#fff" };
+      return { label: "Bet", sub: "Mises fermées", bg: "#45484F", textColor: "#fff" };
     }
     if (phase === "crashed" && bet && bet.cashedOutAt !== null) {
       if (pending !== null) {
-        return { label: "CANCEL", sub: "Mise prochaine manche", bg: "#1F9C09", textColor: "#fff" };
+        return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
       }
       return { label: "Bet", sub: `${amount.toFixed(2)} XAF`, bg: "#1F9C09", textColor: "#fff" };
     }
@@ -179,7 +180,7 @@ export function BetPanel({
       // « Pas de chance » : le bouton BET reste vert et affiche le solde ;
       // le clic place une mise anticipée pour la prochaine manche.
       if (pending !== null) {
-        return { label: "CANCEL", sub: "Mise prochaine manche", bg: "#1F9C09", textColor: "#fff" };
+        return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
       }
       return { label: "Bet", sub: `${amount.toFixed(2)} XAF`, bg: "#1F9C09", textColor: "#fff" };
     }
@@ -187,12 +188,8 @@ export function BetPanel({
       return { label: "Bet", sub: `${amount.toFixed(2)} XAF`, bg: "#1F9C09", textColor: "#fff" };
   })();
 
-  const isDisabled = (() => {
-    // Le bouton est cliquable dans tous les états (Aviator réel), donc jamais désactivé
-    void crashMultiplier;
-    return false;
-  })();
-  void isDisabled;
+  const isDisabled = phase === "flying" && !pending && (!bet || bet.cashedOutAt !== null);
+  void crashMultiplier;
 
   return (
     <View style={styles.panel}>
@@ -278,9 +275,11 @@ export function BetPanel({
             accessibilityRole="button"
             accessibilityLabel={mainBtn.label}
             onPress={handleAction}
+            disabled={isDisabled}
             style={({ pressed }) => [
               styles.actionWrap,
               pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+              isDisabled && styles.actionDisabled,
             ]}>
             <View style={[styles.mainBtn, { backgroundColor: mainBtn.bg }, styles.actionButton]}>
               {mainBtn.sub ? (
@@ -338,6 +337,7 @@ const styles = StyleSheet.create({
   amountCol: { flex: 0.78, minWidth: 0, gap: 5 },
   mainButtonColumn: { flex: 1.22, minWidth: 0, alignSelf: "stretch" },
   actionWrap: { width: "100%", height: 112, minHeight: 112 },
+  actionDisabled: { opacity: 0.58 },
   actionButton: { borderWidth: 1, borderColor: "rgba(255,255,255,0.42)", borderRadius: 9, shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   actionError: { marginTop: 8, borderRadius: 8, borderWidth: 1, borderColor: "#85404A", backgroundColor: "#3B2025", paddingHorizontal: 10, paddingVertical: 7, color: "#FFD0D5", fontSize: 12, fontWeight: "600", lineHeight: 17 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#121419", borderRadius: 22, paddingVertical: 4, paddingHorizontal: 6 },

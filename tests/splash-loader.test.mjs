@@ -12,6 +12,8 @@ test('le chargeur affiche les huit assets sportifs dans leur ordre avec une supe
   const indices = [...splash.matchAll(/android-splash\/loader-(\d+)\.png/g)].map((match) => Number(match[1]));
   assert.deepEqual(indices, [0, 1, 2, 3, 4, 5, 6, 7]);
   assert.match(splash, /SPORT_LOADER_COUNT = 8/);
+  assert.match(splash, /loaderIcon: \{ width: 20, height: 20 \}/);
+  assert.match(splash, /partnerLogo: \{ width: 54, height: 59 \}/);
   assert.match(splash, /<Image source=\{LOADER_DOT\}/);
   assert.match(splash, /<Animated\.Image source=\{LOADER_ICONS\[index\]\}/);
   assert.doesNotMatch(splash, /config\.loaderColor/);

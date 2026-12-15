@@ -17,6 +17,7 @@ import {
   SessionRecord,
   WAITING_SECONDS,
   computeCrashPoint,
+  isBettingClosed,
   multiplierAt,
 } from '@/services/aviatorLogic';
 
@@ -233,11 +234,9 @@ export function useAviatorGame({ getBalance, updateBalance }: AviatorGameOptions
     [phase, getBalance, updateBalance],
   );
 
-  // Correction v39 — placement pendant le vol = mise immédiate de la manche
-  // en cours (comme le vrai Aviator) : l'utilisateur peut encaisser dès que la
-  // cote monte, le panneau affiche CASH OUT orange. Seule exception : le crash
-  // point est déjà dépassé (impossible à encaisser), on diffère alors à la
-  // prochaine manche comme avant (mise anticipée remboursable).
+  // Une fois le vol commencé, aucune nouvelle mise ne peut être engagée.
+  // En attente ou après le crash, la mise est débitée et conservée pour le
+  // prochain tour ; elle reste annulable tant qu’elle n’est pas engagée.
   const placePendingBet = useCallback(
     (index: 0 | 1, amount: number): string | null => {
       if (amount < MIN_BET) return `Minimum ${MIN_BET} XAF`;
@@ -246,14 +245,7 @@ export function useAviatorGame({ getBalance, updateBalance }: AviatorGameOptions
       if (betsRef.current[index] !== null) return 'Mise déjà engagée';
       if (pendingBetsRef.current[index] !== null) return 'Mise anticipée déjà engagée';
       const p = phaseRef.current;
-      const isFlying = p.kind === 'flying';
-      const crashNotYet = isFlying && crashPointRef.current > 1.0;
-      if (isFlying && crashNotYet) {
-        betsRef.current[index] = { amount, cashedOutAt: null, active: true };
-        setBets([...betsRef.current]);
-        updateBalance(Math.round((currentBalance - amount) * 100) / 100);
-        return null;
-      }
+      if (isBettingClosed(p.kind)) return 'Les mises sont fermées pendant le vol';
       pendingBetsRef.current[index] = amount;
       setPendingBets([...pendingBetsRef.current]);
       updateBalance(Math.round((currentBalance - amount) * 100) / 100);

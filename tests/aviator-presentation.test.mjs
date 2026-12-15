@@ -114,9 +114,9 @@ test('Aviator utilise son nouveau chargement et ne change pas les autres jeux', 
   assert.ok(source.includes("const isCrash = destination === '/crash';"));
   assert.ok(source.includes('const AVIATOR_CONNECTION_MS = 2500;'));
   assert.ok(source.includes('setTimeout(navigateToGame, AVIATOR_CONNECTION_MS)'));
-  assert.ok(source.includes('const MIN_GAME_LOADING_MS = 300;'));
+  assert.ok(source.includes('const MIN_GAME_LOADING_MS = 1800;'));
   assert.ok(source.includes('if (routeWasPrefetched && gameAssetsAlreadyReady)'));
-  assert.doesNotMatch(source, /setInterval/);
+  assert.match(source, /setInterval/);
   assert.ok(source.includes('isAviator ? <AviatorConnectionScreen'));
   const connection = fs.readFileSync(path.join(root, 'src/components/aviator/AviatorConnectionScreen.tsx'), 'utf8');
   assert.match(connection, /\[0, 1, 2\]\.map/);
@@ -130,7 +130,9 @@ test('les deux panneaux Aviator restent montés et utilisent les montants rapide
   assert.equal((screen.match(/<BetPanel/g) || []).length, 2);
   assert.match(screen, /removeClippedSubviews=\{false\}/);
   assert.match(screen, /compactLayout = usableHeight < AVIATOR_COMPACT_LAYOUT_BREAKPOINT_DP/);
-  for (const label of ['CANCEL', 'CASH OUT', 'Bet', 'Auto']) assert.ok(panel.includes(`"${label}"`) || panel.includes(`>${label}</Text>`));
+  for (const label of ['Cancel', 'CASH OUT', 'Bet', 'Auto']) assert.ok(panel.includes(`"${label}"`) || panel.includes(`>${label}</Text>`));
+  assert.match(panel, /En attente du prochain tour/);
+  assert.match(panel, /disabled=\{isDisabled\}/);
   assert.match(panel, /\[\[1, 2\], \[5, 10\]\]/);
   assert.match(panel, /onPress=\{handleAction\}/);
 });
@@ -142,8 +144,18 @@ test('Cash Out en vol cible le bon pari sur chacun des deux panneaux', () => {
 
   assert.match(panel, /phase === "flying" && bet && bet\.cashedOutAt === null[\s\S]*?label: "CASH OUT"/);
   assert.match(panel, /phase === "flying" && !bet[\s\S]*?label: "Bet"/);
-  assert.match(screen, /bet=\{bets\[0\]\}[\s\S]*?onCashOut=\{\(\) => cashOut\(0\)\}[\s\S]*?bet=\{bets\[1\]\}[\s\S]*?onCashOut=\{\(\) => cashOut\(1\)\}/);
-  assert.match(hook, /if \(isFlying && crashNotYet\) \{[\s\S]*?betsRef\.current\[index\] = \{ amount, cashedOutAt: null, active: true \}[\s\S]*?setBets\(\[\.\.\.betsRef\.current\]\)/);
+  assert.match(screen, /bet=\{bets\[0\]\}[\s\S]*?onCashOut=\{\(\) => handleAviatorCashOut\(0\)\}[\s\S]*?bet=\{bets\[1\]\}[\s\S]*?onCashOut=\{\(\) => handleAviatorCashOut\(1\)\}/);
+  assert.match(hook, /if \(isBettingClosed\(p\.kind\)\) return 'Les mises sont fermées pendant le vol';/);
+  assert.doesNotMatch(hook, /isFlying && crashNotYet/);
+});
+
+test('une nouvelle mise Aviator est refusée dès que la manche est en vol', () => {
+  const logic = require('../src/components/aviator/gameLogic.ts');
+  assert.equal(logic.isBettingClosed('waiting'), false);
+  assert.equal(logic.isBettingClosed('flying'), true);
+  assert.equal(logic.isBettingClosed('crashed'), false);
+  const hook = fs.readFileSync(path.join(root, 'src/components/aviator/useAviatorGame.ts'), 'utf8');
+  assert.match(hook, /if \(isBettingClosed\(p\.kind\)\) return 'Les mises sont fermées pendant le vol';/);
 });
 
 test('la disposition compacte préserve les panneaux et leurs actions, avec un message d’erreur accessible', () => {
@@ -152,7 +164,7 @@ test('la disposition compacte préserve les panneaux et leurs actions, avec un m
   assert.match(screen, /const usableHeight = height - insets\.top - insets\.bottom;\s*const compactLayout = usableHeight < AVIATOR_COMPACT_LAYOUT_BREAKPOINT_DP;/);
   assert.match(screen, /const canvasHeightHint = compactLayout \? getAviatorCompactChartHeight\(usableHeight\) : undefined;/);
   assert.match(screen, /<BetPanel[\s\S]*?<View style=\{styles\.panelGap\} \/>[\s\S]*?<BetPanel/);
-  assert.match(panel, /mainBtn:\s*\{[\s\S]*?width: "100%",[\s\S]*?height: 88/);
+  assert.match(panel, /mainBtn:\s*\{[\s\S]*?width: "100%",[\s\S]*?height: 112/);
   assert.match(panel, /backgroundColor: mainBtn\.bg/);
   assert.match(panel, /<Text style=\{styles\.actionError\} accessibilityRole="alert" accessibilityLiveRegion="polite">\s*\{actionError\}/);
   assert.match(panel, /onPress=\{handleAction\}/);
