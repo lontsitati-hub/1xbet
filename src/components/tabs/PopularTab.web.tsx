@@ -197,7 +197,7 @@ const xgameSections: XGameSection[] = [
     games: [
       { id: 'crash-point', title: 'Crash Point', image: require('@/assets/images/fast-games/reference/crash-point.png'), accent: '#2457A6' },
       { id: 'crash', title: 'Crash', image: require('@/assets/images/fast-games/reference/crash.png'), accent: '#2457A6' },
-      { id: 'spin-and-win', title: 'Spin and Win', image: require('@/assets/images/fast-games/reference/spin-and-win.png'), accent: '#2457A6' },
+      { id: 'spin-and-win', title: 'Penalty Shoot-Out: Street', image: require('@/assets/images/fast-games/reference/penalty-shootout-street.png'), accent: '#2457A6' },
       { id: 'gems-odyssey', title: 'Gems Odyssey', image: require('@/assets/images/fast-games/reference/gems-odyssey.png'), accent: '#2457A6' },
     ],
   },
@@ -217,7 +217,7 @@ const zoneGames: XGameAccess[] = [
   { id: 'crash', title: 'Crash', image: require('@/assets/images/fast-games/reference/crash.png'), accent: '#37A6AD' },
   { id: 'royal-crystals', title: 'Royal Crystals', image: require('@/assets/images/fast-games/reference/royal-crystals.png'), accent: '#37A6AD' },
   { id: 'red-rocket-crash', title: 'Red Rocket Crash', image: require('@/assets/images/fast-games/reference/red-rocket-crash.png'), accent: '#37A6AD' },
-  { id: 'spin-and-win', title: 'Spin and Win', image: require('@/assets/images/fast-games/reference/spin-and-win.png'), accent: '#37A6AD' },
+  { id: 'spin-and-win', title: 'Penalty Shoot-Out: Street', image: require('@/assets/images/fast-games/reference/penalty-shootout-street.png'), accent: '#37A6AD' },
 ];
 const casinoRecommended: Tile[] = [
   { id: 'aviator', title: 'Aviator', subtitle: 'Aviator', image: require('@/assets/images/popular-video-crops/recommended/aviator.png') },
