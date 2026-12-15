@@ -350,7 +350,7 @@ function updateFlight(t) {
   let x, y, trailX, trailY, c1x, c1y, c2x, c2y;
   if (videoFlightProfile) {
     displayedCrash = 21.47;
-    const flightPoints = [[1,18,126],[1.02,48,121],[1.26,120,102],[1.74,190,77],[2.47,260,45],[4.03,330,34],[6.14,334,33],[8.82,336,34],[12.04,336,35],[15.83,337,36],[18.66,337,37],[21.47,337,40]];
+    const flightPoints = [[1,45,126],[1.02,62,121],[1.26,120,102],[1.74,190,77],[2.47,260,45],[4.03,330,34],[6.14,334,33],[8.82,336,34],[12.04,336,35],[15.83,337,36],[18.66,337,37],[21.47,337,40]];
     const right = flightPoints.findIndex(point => point[0] >= currentMultiplier);
     const hi = right < 0 ? flightPoints.length - 1 : right;
     const lo = Math.max(0, hi - 1);
@@ -370,7 +370,10 @@ function updateFlight(t) {
     flareNode.setAttribute('height', '82');
     flareNode.setAttribute('transform', 'translate(0 0)');
   } else {
-    x = 18 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
+    // Le nouvel avion haute résolution a sa queue à environ 27 px à gauche
+    // de l’origine SVG. On démarre à 45 px pour que cette queue et la courbe
+    // restent visibles dès le premier frame, sans rupture au bord gauche.
+    x = 45 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
     y = 126 - position * 145 + position * position * 28 + 15.5 * Math.pow(1 - position, 2) * lowCurveCorrection;
     c1x = 18 + position * 75;
     c1y = 126 - position * 12;
@@ -384,10 +387,10 @@ function updateFlight(t) {
     flareNode.setAttribute('transform', `translate(${x} ${y})`);
   }
   // L’extrémité du tracé doit toucher la queue, jamais le centre de l’image.
-  // Le sprite mesure 59 px et son origine est centrée : la queue est environ
-  // 25 px à gauche et 9–11 px sous l’origine selon l’inclinaison du vol.
+  // Le sprite haute résolution est affiché en 64×43 : sa queue est environ
+  // 27 px à gauche et 9–11 px sous l’origine selon l’inclinaison du vol.
   const planeY = y + (videoFlightProfile ? 0 : 5 * (1 - position));
-  trailX = x - 25;
+  trailX = Math.max(18, x - 27);
   trailY = planeY + (videoFlightProfile ? 11 : 9);
   trailNode.setAttribute('d', `M18 ${videoFlightProfile ? 142 : 126} C${c1x} ${c1y} ${c2x} ${c2y} ${trailX} ${trailY}`);
   planeNode.setAttribute('transform', `translate(${x} ${planeY}) rotate(${videoFlightProfile ? -18 : 0})`);
