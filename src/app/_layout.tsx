@@ -2,6 +2,7 @@ import { generateAndSaveSessionId, initDatabase } from "@/services/db";
 import { useBetStore } from "@/store/useBetStore";
 import { getBackgroundPalette } from "@/constants/theme";
 import { ThemeSplash } from '@/components/branding/theme-splash';
+import { AgeNotice } from '@/components/AgeNotice';
 import { loginFirebase, listenToAuthSession, registerActiveDevice } from "@/services/firebase";
 import { initFastGamesFirebase, resetFastGamesFirebase } from "@/services/fastGamesAccessFirebase";
 import { isMortalKombatEvent, isMortalKombatStartDue } from "@/utils/localMortalKombatSimulation";
@@ -222,6 +223,7 @@ export default function RootLayout() {
   const startupReady = useRef(false);
   const iconFontsReady = useRef(false);
   const [themeSplashVisible, setThemeSplashVisible] = useState(false);
+  const [ageNoticeVisible, setAgeNoticeVisible] = useState(false);
   const previousTheme = useRef(theme);
   const betHistory = useBetStore((state) => state.betHistory);
   const [accessError, setAccessError] = useState('');
@@ -291,6 +293,10 @@ export default function RootLayout() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    setAgeNoticeVisible(isUnlocked);
+  }, [isUnlocked]);
 
   // Le choix d’un style relance visuellement le démarrage avec le thème mémorisé.
   useEffect(() => {
@@ -543,6 +549,7 @@ export default function RootLayout() {
             <SplashScreen onComplete={() => setThemeSplashVisible(false)} />
           </View>
         )}
+        <AgeNotice visible={ageNoticeVisible} onAccept={() => setAgeNoticeVisible(false)} />
       </View>
     </SafeAreaProvider>
   );

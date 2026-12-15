@@ -59,7 +59,10 @@ type TranslationKey =
   | 'logoutSubtitle'
   | 'rechargeAccount'
   | 'enterRechargeAmount'
-  | 'recharge';
+  | 'recharge'
+  | 'ageNoticeTitle'
+  | 'ageNoticeMessage'
+  | 'ageNoticeAccept';
 
 const catalog: Record<TranslationKey, Record<AppLanguage, string>> = {
   language: { fr: 'Langue', en: 'Language' },
@@ -120,6 +123,12 @@ const catalog: Record<TranslationKey, Record<AppLanguage, string>> = {
   rechargeAccount: { fr: 'Recharger le compte', en: 'Top up account' },
   enterRechargeAmount: { fr: 'Entrez le montant à recharger (₣) :', en: 'Enter the amount to top up (₣):' },
   recharge: { fr: 'Recharger', en: 'Top up' },
+  ageNoticeTitle: { fr: 'Attention', en: 'Attention' },
+  ageNoticeMessage: {
+    fr: 'Les jeux de casino et les paris ne sont pas autorisés pour les personnes de moins de 21 ans',
+    en: 'Casino games and betting are not permitted for people under 21',
+  },
+  ageNoticeAccept: { fr: "J'accepte", en: 'I accept' },
 };
 
 export function translate(key: TranslationKey, language: AppLanguage): string {
