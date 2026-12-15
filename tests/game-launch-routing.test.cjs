@@ -154,13 +154,14 @@ test('le loader attend les ressources sélectionnées sans trembler ni recharger
   assert.match(loader, /prefetchGameLaunchRoute\(router, destination\)/);
   assert.match(loader, /isGameLaunchRoutePrefetched\(destination\)/);
   assert.match(loader, /completedRoute !== destination/);
-  assert.match(loader, /MIN_GAME_LOADING_MS = 300/);
-  assert.match(loader, /LOADING_START_FRAME/);
-  assert.match(loader, /LOADING_COMPLETE_FRAME/);
+  assert.match(loader, /MIN_GAME_LOADING_MS = 1800/);
+  assert.match(loader, /const LOADING_FRAMES = \[/);
+  assert.match(loader, /source=\{LOADING_FRAMES\[showCompleteFrame \? LOADING_FRAMES\.length - 1 : loadingFrame\]\}/);
   assert.match(loader, /preloadGameAssets\(\)/);
   assert.match(rootLayout, /Font\.loadAsync\(\{/);
   assert.match(rootLayout, /MaterialCommunityIcons\.font/);
-  assert.doesNotMatch(loader, /LOADING_FRAME_MS|setInterval\(/);
+  assert.match(loader, /LOADING_FRAME_MS = 165/);
+  assert.match(loader, /setInterval\(/);
   assert.doesNotMatch(loader, /MIN_GAME_LOADING_MS = 2000/);
   assert.match(loader, /navigationTriggered = useRef\(false\)/);
   assert.match(loader, /if \(!active \|\| navigationTriggered\.current \|\| !destination\) return/);
@@ -176,7 +177,7 @@ test('le loader attend les ressources sélectionnées sans trembler ni recharger
   assert.match(aofAssets, /useState\(areGameAssetsLoaded\)/);
   assert.match(crashScreen, /onLoad=\{handleWebLoadSuccess\}/);
   assert.match(crashScreen, /loadingOverlayVisible &&/);
-  assert.match(crashScreen, /webLoadComplete \? CRASH_LOADING_COMPLETE_FRAME : CRASH_LOADING_START_FRAME/);
+  assert.match(crashScreen, /source=\{CRASH_LOADING_FRAMES\[webLoadComplete \? CRASH_LOADING_FRAMES\.length - 1 : loadingFrame\]\}/);
   assert.match(crashScreen, /loadingOverlay:\s*\{[\s\S]*pointerEvents: 'none'/);
   assert.doesNotMatch(crashScreen, /top: insets\.top, bottom: insets\.bottom/);
   assert.match(crashScreen, /loadingHideTimer\.current = setTimeout/);
@@ -247,7 +248,7 @@ test('Apple Fortune garde le bouton de récupération des gains visible pendant 
   assert.match(game, /removeClippedSubviews=\{false\}/);
   assert.match(game, /\{showCashOutDock && !roundEnded && \([\s\S]*?<View style=\{styles\.cashOutDock\}>[\s\S]*?RÉCUPÉRER LES GAINS/);
   assert.match(game, /\{roundEnded && \([\s\S]*?<View style=\{styles\.actionArea\}>/);
-  assert.match(styles, /cashOutDock:\s*\{[\s\S]*?position: 'absolute'[\s\S]*?bottom: 28/);
+  assert.match(styles, /cashOutDock:\s*\{[\s\S]*?position: 'absolute'[\s\S]*?bottom: 14/);
   assert.doesNotMatch(game.slice(game.indexOf('<ScrollView'), game.indexOf('</ScrollView>')), /styles\.actionArea/);
   assert.match(game, /const startRound = useCallback\(async \(\) => \{\s*Keyboard\.dismiss\(\)[\s\S]{0,80}if \(busyRef\.current\) return;/);
 });
@@ -313,7 +314,7 @@ test('les deux accès du menu et le filtre Casino mènent aux sections protégé
   const layout = fs.readFileSync(path.join(projectRoot, 'src/app/_layout.tsx'), 'utf8');
   assert.equal((menu.match(/router\.push\(['"]\/casino['"]\)/g) || []).length, 2);
   assert.match(route, /return <CasinoTab \/>/);
-  assert.match(layout, /if \(!isUnlocked && !localAofPreview\)\s*\{\s*return <AuthScreen/);
+  assert.match(layout, /if \(!isUnlocked && !localAofPreview && !structurePreviewRoute\)\s*\{\s*return <AuthScreen/);
   assert.match(popular, /id: 'casino', label: 'Casino'/);
   assert.match(popular, /activeTopTab === 'casino'/);
   for (const section of ['Exclusives', '1xLive', 'Machines à sous Populaire']) {
