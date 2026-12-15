@@ -15,6 +15,10 @@ test('l’avertissement d’âge bloque l’application et ne se ferme que par J
   assert.match(component, /t\('ageNoticeMessage'\)/);
   assert.match(component, /onPress=\{onAccept\}/);
   assert.match(component, /t\('ageNoticeAccept'\)/);
+  assert.match(component, /Animated\.loop\(/);
+  assert.match(component, /backgroundColor: '#8064E8'/);
+  assert.match(component, /<Text[^>]*>!<\/Text>/);
+  assert.match(component, /maxWidth: 340/);
   assert.doesNotMatch(component, /onPress=\{.*onClose/);
 });
 

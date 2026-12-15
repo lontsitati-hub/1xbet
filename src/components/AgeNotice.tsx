@@ -1,5 +1,12 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useAppLanguage } from '@/services/appLanguage';
 
 interface AgeNoticeProps {
@@ -10,25 +17,77 @@ interface AgeNoticeProps {
 export function AgeNotice({ visible, onAccept }: AgeNoticeProps) {
   const { t } = useAppLanguage();
   const { width } = useWindowDimensions();
+  const iconMotion = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      iconMotion.stopAnimation();
+      iconMotion.setValue(0);
+      return undefined;
+    }
+
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(iconMotion, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(iconMotion, {
+          toValue: 0,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [iconMotion, visible]);
+
   if (!visible) return null;
 
   const compact = width < 420;
+  const iconAnimatedStyle = {
+    transform: [
+      {
+        rotate: iconMotion.interpolate({
+          inputRange: [0, 0.5, 1],
+          outputRange: ['-5deg', '5deg', '-5deg'],
+        }),
+      },
+      {
+        scale: iconMotion.interpolate({
+          inputRange: [0, 0.5, 1],
+          outputRange: [1, 1.07, 1],
+        }),
+      },
+    ],
+  };
+
   return (
     <View style={styles.overlay} accessibilityViewIsModal>
       <View style={[styles.card, compact && styles.cardCompact]}>
-        <View style={[styles.infoIcon, compact && styles.infoIconCompact]} accessibilityLabel="Information">
-          <View style={[styles.infoDot, compact && styles.infoDotCompact]} />
-          <View style={[styles.infoStem, compact && styles.infoStemCompact]} />
-        </View>
+        <Animated.View
+          style={[styles.infoIcon, compact && styles.infoIconCompact, iconAnimatedStyle]}
+          accessibilityLabel="Information"
+        >
+          <Text style={[styles.questionMark, compact && styles.questionMarkCompact]}>!</Text>
+        </Animated.View>
         <Text style={[styles.title, compact && styles.titleCompact]}>{t('ageNoticeTitle')}</Text>
         <Text style={[styles.message, compact && styles.messageCompact]}>{t('ageNoticeMessage')}</Text>
         <Pressable
           onPress={onAccept}
           accessibilityRole="button"
           accessibilityLabel={t('ageNoticeAccept')}
-          style={({ pressed }) => [styles.acceptButton, compact && styles.acceptButtonCompact, pressed && styles.acceptPressed]}
+          style={({ pressed }) => [
+            styles.acceptButton,
+            compact && styles.acceptButtonCompact,
+            pressed && styles.acceptPressed,
+          ]}
         >
-          <Text style={[styles.acceptText, compact && styles.acceptTextCompact]}>{t('ageNoticeAccept')}</Text>
+          <Text style={[styles.acceptText, compact && styles.acceptTextCompact]}>
+            {t('ageNoticeAccept')}
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -47,102 +106,95 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '86%',
-    maxWidth: 560,
-    borderRadius: 30,
+    maxWidth: 340,
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    paddingHorizontal: 34,
-    paddingTop: 34,
-    paddingBottom: 28,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 22,
     shadowColor: '#18253D',
     shadowOpacity: 0.24,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
   cardCompact: {
-    width: '92%',
-    borderRadius: 28,
-    paddingHorizontal: 22,
-    paddingTop: 30,
-    paddingBottom: 24,
+    width: '90%',
+    maxWidth: 320,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 18,
   },
   infoIcon: {
-    width: 148,
-    height: 148,
-    borderRadius: 42,
-    backgroundColor: '#90A8EF',
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#8064E8',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: 18,
+    shadowColor: '#8064E8',
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   infoIconCompact: {
-    width: 116,
-    height: 116,
-    borderRadius: 34,
-    marginBottom: 26,
-  },
-  infoDot: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#FFFFFF',
-    marginBottom: 10,
-  },
-  infoDotCompact: {
-    width: 27,
-    height: 27,
-    borderRadius: 14,
-    marginBottom: 8,
-  },
-  infoStem: {
-    width: 34,
+    width: 68,
     height: 68,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 34,
+    marginBottom: 15,
   },
-  infoStemCompact: {
-    width: 27,
-    height: 54,
-    borderRadius: 14,
+  questionMark: {
+    color: '#FFFFFF',
+    fontSize: 48,
+    lineHeight: 56,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  questionMarkCompact: {
+    fontSize: 42,
+    lineHeight: 49,
   },
   title: {
     color: '#06386D',
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 22,
+    lineHeight: 27,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 12,
   },
   titleCompact: {
-    fontSize: 25,
-    lineHeight: 31,
-    marginBottom: 16,
+    fontSize: 20,
+    lineHeight: 24,
+    marginBottom: 10,
   },
   message: {
     color: '#6D879D',
-    fontSize: 23,
-    lineHeight: 31,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '500',
     textAlign: 'center',
-    marginBottom: 38,
+    marginBottom: 22,
   },
   messageCompact: {
-    fontSize: 18,
-    lineHeight: 25,
-    marginBottom: 28,
+    fontSize: 15,
+    lineHeight: 20,
+    marginBottom: 18,
   },
   acceptButton: {
     width: '100%',
-    minHeight: 58,
-    borderRadius: 17,
+    minHeight: 48,
+    borderRadius: 13,
     backgroundColor: '#CFE3FA',
     alignItems: 'center',
     justifyContent: 'center',
   },
   acceptButtonCompact: {
-    minHeight: 52,
-    borderRadius: 15,
+    minHeight: 44,
+    borderRadius: 12,
   },
   acceptPressed: {
     opacity: 0.78,
@@ -150,12 +202,12 @@ const styles = StyleSheet.create({
   },
   acceptText: {
     color: '#6C96C0',
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 17,
+    lineHeight: 22,
     fontWeight: '700',
   },
   acceptTextCompact: {
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 20,
   },
 });
