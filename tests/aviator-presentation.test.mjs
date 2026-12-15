@@ -145,17 +145,20 @@ test('Cash Out en vol cible le bon pari sur chacun des deux panneaux', () => {
   assert.match(panel, /phase === "flying" && bet && bet\.cashedOutAt === null[\s\S]*?label: "CASH OUT"/);
   assert.match(panel, /phase === "flying" && !bet[\s\S]*?label: "Bet"/);
   assert.match(screen, /bet=\{bets\[0\]\}[\s\S]*?onCashOut=\{\(\) => handleAviatorCashOut\(0\)\}[\s\S]*?bet=\{bets\[1\]\}[\s\S]*?onCashOut=\{\(\) => handleAviatorCashOut\(1\)\}/);
-  assert.match(hook, /if \(isBettingClosed\(p\.kind\)\) return 'Les mises sont fermées pendant le vol';/);
+  assert.doesNotMatch(panel, /Mises fermées/);
+  assert.match(panel, /prochaine manche/);
+  assert.match(hook, /pendingBetsRef\.current\[index\] = amount/);
   assert.doesNotMatch(hook, /isFlying && crashNotYet/);
 });
 
-test('une nouvelle mise Aviator est refusée dès que la manche est en vol', () => {
+test('une mise Aviator pendant le vol est placée pour la prochaine manche', () => {
   const logic = require('../src/components/aviator/gameLogic.ts');
   assert.equal(logic.isBettingClosed('waiting'), false);
-  assert.equal(logic.isBettingClosed('flying'), true);
+  assert.equal(logic.isBettingClosed('flying'), false);
   assert.equal(logic.isBettingClosed('crashed'), false);
   const hook = fs.readFileSync(path.join(root, 'src/components/aviator/useAviatorGame.ts'), 'utf8');
-  assert.match(hook, /if \(isBettingClosed\(p\.kind\)\) return 'Les mises sont fermées pendant le vol';/);
+  assert.doesNotMatch(hook, /isBettingClosed\(p\.kind\)/);
+  assert.match(hook, /pendingBetsRef\.current\[index\] = amount/);
 });
 
 test('la disposition compacte préserve les panneaux et leurs actions, avec un message d’erreur accessible', () => {

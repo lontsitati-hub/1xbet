@@ -71,8 +71,8 @@ export function BetPanel({
   };
 
   // Comportement du bouton principal, fidèle au vrai Aviator :
-  // - flying sans mise en cours : aucune nouvelle mise n’est acceptée ;
-  //   une mise déjà en attente reste annulable.
+  // - flying sans mise en cours : le clic place une mise anticipée pour le
+  //   prochain tour ; une mise déjà en attente reste annulable.
   // - flying avec mise active : CASH OUT orange ; cashed out : GAIN vert ;
   //   crashée : BET vert (solde).
   // - waiting avec mise active : CANCEL rouge (rembourse).
@@ -102,18 +102,16 @@ export function BetPanel({
       if (!err) haptic();
       return;
     }
-    // Après Cash Out, le pari précédent reste dans l’historique ; une nouvelle
-    // mise n’est pas acceptée tant que l’avion est en vol.
+    // Après Cash Out, le pari précédent reste dans l’historique ; le clic
+    // place une mise anticipée pour le prochain tour.
     if (phase === "flying" && bet && bet.cashedOutAt !== null && pending === null) {
-      setActionError("Les mises sont fermées pendant le vol");
+      const err = onPlacePending(amount);
+      if (err) setActionError(err);
+      if (!err) haptic();
       return;
     }
     // Vol / crash : placement anticipé pour la prochaine manche
     if ((phase === "flying" || phase === "crashed") && pending === null) {
-      if (phase === "flying") {
-        setActionError("Les mises sont fermées pendant le vol");
-        return;
-      }
       const err = onPlacePending(amount);
       if (err) setActionError(err);
       if (!err) haptic();
@@ -162,13 +160,13 @@ export function BetPanel({
       if (pending !== null) {
         return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
       }
-      return { label: "Bet", sub: "Mises fermées", bg: "#45484F", textColor: "#fff" };
+      return { label: "Bet", sub: `${amount.toFixed(2)} XAF — prochaine manche`, bg: "#1F9C09", textColor: "#fff" };
     }
     if (phase === "flying" && !bet) {
       if (pending !== null) {
         return { label: "Cancel", sub: "En attente du prochain tour", bg: "#E0001B", textColor: "#fff" };
       }
-      return { label: "Bet", sub: "Mises fermées", bg: "#45484F", textColor: "#fff" };
+      return { label: "Bet", sub: `${amount.toFixed(2)} XAF — prochaine manche`, bg: "#1F9C09", textColor: "#fff" };
     }
     if (phase === "crashed" && bet && bet.cashedOutAt !== null) {
       if (pending !== null) {
@@ -188,7 +186,9 @@ export function BetPanel({
       return { label: "Bet", sub: `${amount.toFixed(2)} XAF`, bg: "#1F9C09", textColor: "#fff" };
   })();
 
-  const isDisabled = phase === "flying" && !pending && (!bet || bet.cashedOutAt !== null);
+  // Une mise anticipée est possible pendant le vol ; le bouton ne doit donc
+  // jamais devenir gris ou désactivé dans cet état.
+  const isDisabled = false;
   void crashMultiplier;
 
   return (

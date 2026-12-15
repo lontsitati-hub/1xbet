@@ -23,9 +23,13 @@ export interface CrashRange {
 
 export type RoundState = "waiting" | "flying" | "crashed";
 
-/** Une nouvelle mise ne peut plus être engagée une fois l’avion en vol. */
+/**
+ * Les mises anticipées restent autorisées pendant le vol : elles sont
+ * débitées immédiatement puis activées au prochain tour.
+ */
 export function isBettingClosed(phase: RoundState): boolean {
-  return phase === "flying";
+  void phase;
+  return false;
 }
 
 export interface Bet {
