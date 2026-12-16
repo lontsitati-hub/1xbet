@@ -24,6 +24,7 @@ const GAME_ICONS: Record<GameId, string> = {
   'apple-of-fortune': 'apple',
   'crash-point': 'chart-line',
   'wild-west-gold': 'trophy-award',
+  'street-penalty': 'soccer-field',
 };
 
 const GAME_DESCRIPTIONS: Record<GameId, string> = {
@@ -31,6 +32,7 @@ const GAME_DESCRIPTIONS: Record<GameId, string> = {
   'apple-of-fortune': 'Montez les 10 rangées : pomme rouge ou trognon pourri.',
   'crash-point': 'Retirez votre mise avant que la courbe ne crashe.',
   'wild-west-gold': 'Grille 2x/3x : trouvez l’or du bas vers le haut et évitez la dynamite.',
+  'street-penalty': 'Choisissez une cible, marquez et récupérez vos gains avec le solde OneXBet.',
 };
 
 type Props = {

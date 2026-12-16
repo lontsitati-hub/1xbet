@@ -27,6 +27,7 @@
     "build:crash-game": "node scripts/build-crash-webview.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@expo-google-fonts/roboto": "^0.4.3",
     "@expo/metro-runtime": "~57.0.18",
     "@expo/ui": "~57.0.26",
@@ -89,6 +90,7 @@
     "react-native-worklets": "0.10.1",
     "superjson": "^1.13.3",
     "tailwind-merge": "^2.6.0",
+    "three": "^0.187.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },
@@ -99,6 +101,7 @@
     "@types/node": "^22.19.3",
     "@types/qrcode": "^1.5.6",
     "@types/react": "~19.2.2",
+    "@types/three": "^0.187.0",
     "concurrently": "^9.2.1",
     "cross-env": "^7.0.3",
     "drizzle-kit": "^0.31.8",

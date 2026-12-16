@@ -6,6 +6,8 @@ export const GAME_LAUNCH_ROUTES = {
   'apple-of-fortune': '/apple-of-fortune',
   'wild-west-gold': '/wild-west-gold',
   'crash-point': '/crash-point',
+  'street-penalty': '/street-penalty',
+  'spin-and-win': '/street-penalty',
 } as const;
 
 /** Précharge uniquement l'écran de transition vers un jeu, après authentification. */

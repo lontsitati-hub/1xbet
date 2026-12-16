@@ -17,15 +17,16 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type GameId = 'aviator' | 'apple-of-fortune' | 'crash-point' | 'wild-west-gold';
+export type GameId = 'aviator' | 'apple-of-fortune' | 'crash-point' | 'wild-west-gold' | 'street-penalty';
 
-export const GAME_IDS: GameId[] = ['aviator', 'apple-of-fortune', 'crash-point', 'wild-west-gold'];
+export const GAME_IDS: GameId[] = ['aviator', 'apple-of-fortune', 'crash-point', 'wild-west-gold', 'street-penalty'];
 
 export const GAME_LABELS: Record<GameId, string> = {
   aviator: 'Aviator',
   'apple-of-fortune': 'Apple of Fortune',
   'crash-point': 'Crash Point',
   'wild-west-gold': 'Wild West Gold',
+  'street-penalty': 'Street Penalty',
 };
 
 const STORAGE_KEY = 'onexbet:game-toggles:v1';
