@@ -380,7 +380,9 @@ export class Game {
     this.selectedHome = home
     this.selectedAway = away
     this.run = { balance: 100000, bet: 100, streak: 0, target: -1, lastSuccess: false }
-        this.mode = 'playing'
+    this.mode = 'playing'
+    this.goalkeeper.visible = true
+    this.goalkeeperShadow.visible = true
     this.ball.position.copy(this.ballStart)
     this.ball.scale.setScalar(1)
     this.ball.visible = false
@@ -395,6 +397,8 @@ export class Game {
 
   toTitle(): void {
     this.mode = 'attract'
+    this.goalkeeper.visible = false
+    this.goalkeeperShadow.visible = false
     this.setTargetInteractivity(false)
     this.ball.visible = true
     this.aimGuide.visible = true
@@ -647,6 +651,11 @@ export class Game {
       return
     }
     if (this.mode === 'attract' || this.mode === 'playing') {
+      // The title screen stays clean: the goalkeeper is reserved for the
+      // actual match and must not overlap the Street Penalty headline.
+      const showGoalkeeper = this.mode !== 'attract'
+      this.goalkeeper.visible = showGoalkeeper
+      this.goalkeeperShadow.visible = showGoalkeeper
       // Keep both feet planted while waiting; only the shot animation may
       // change the goalkeeper's vertical position.
       this.goalkeeper.position.y = this.goalkeeperHome.y
