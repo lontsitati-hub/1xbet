@@ -351,17 +351,13 @@ function updateFlight(t) {
     .48,
   )));
   const lowCurveCorrection = Math.min(1, position / 0.3);
-  let x, y, trailX, trailY, c1x, c1y, c2x, c2y;
+  let x, y, trailX, trailY;
   // Géométrie unique de la trajectoire, partagée par tous les tours.
   // Le nouvel avion haute résolution a sa queue à environ 27 px à gauche
   // de l’origine SVG. On démarre à 45 px pour que cette queue et la courbe
   // restent visibles dès le premier frame, sans rupture au bord gauche.
   x = 45 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
   y = 126 - position * 145 + position * position * 28 + 15.5 * Math.pow(1 - position, 2) * lowCurveCorrection;
-  c1x = 18 + position * 75;
-  c1y = 126 - position * 12;
-  c2x = 18 + position * 218;
-  c2y = 126 - position * 102;
   if (videoFlightProfile) {
     flareNode.setAttribute('x', '294');
     flareNode.setAttribute('y', '2');
@@ -382,7 +378,21 @@ function updateFlight(t) {
   const planeY = y + 5 * (1 - position);
   trailX = Math.max(18, x - 27);
   trailY = planeY + 9;
-  trailNode.setAttribute('d', `M18 126 C${c1x} ${c1y} ${c2x} ${c2y} ${trailX} ${trailY}`);
+  // Comme Aviator, Crash utilise une géométrie normalisée : la forme de la
+  // trajectoire reste identique pour tous les tours et seule sa portion
+  // parcourue s’allonge. Les points sont échantillonnés jusqu’à la queue de
+  // l’avion afin d’éviter les cassures ou un décalage au dernier frame.
+  const trailPoints = [];
+  const trailHeight = 126 - trailY;
+  for (let i = 0; i <= 40; i += 1) {
+    const u = i / 40;
+    trailPoints.push([
+      18 + (trailX - 18) * u,
+      126 - trailHeight * Math.pow(u, 2.2),
+    ]);
+  }
+  trailPoints[trailPoints.length - 1] = [trailX, trailY];
+  trailNode.setAttribute('d', trailPoints.map(([pointX, pointY], index) => `${index === 0 ? 'M' : 'L'}${pointX} ${pointY}`).join(' '));
   planeNode.setAttribute('transform', `translate(${x} ${planeY})`);
 }
 
