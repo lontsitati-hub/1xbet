@@ -312,7 +312,8 @@ html,body{background:#050505}
   .shot-ball{bottom:17.4%;}
   .hud-footer{bottom:6%;}
   .hud-gains{bottom:6%;}
-  .screen-hud{background:linear-gradient(180deg,transparent 0 48%,rgba(34,7,5,.12) 58%,rgba(7,3,4,.58) 76%,rgba(4,2,3,.9) 89%,#050505 95%);}
+  /* Keep the stadium visible behind the ball and controls on the play screen. */
+  .screen-hud{background:linear-gradient(180deg,transparent 0 48%,rgba(34,7,5,.04) 58%,rgba(7,3,4,.10) 76%,rgba(4,2,3,.16) 89%,rgba(5,5,5,.24) 100%);}
 }
 
 .goal-targets{opacity:1;visibility:visible;pointer-events:none;}

@@ -1,0 +1,125 @@
+{
+  "version": 2,
+  "groups": {
+    "audio": {
+      "name": "Audio",
+      "order": 10
+    },
+    "images": {
+      "name": "Images",
+      "order": 30
+    },
+    "models": {
+      "name": "Models",
+      "order": 20
+    }
+  },
+  "bundles": {},
+  "assets": {
+    "assets/audio/ball_kick.mp3": {
+      "path": "/manus-storage/public/game/sha256/dbda6a919993b385fd93ee9798e9b7273b345e8abf0a825e00bb7de6f5f7bb5a.mp3",
+      "sha256": "sha256:dbda6a919993b385fd93ee9798e9b7273b345e8abf0a825e00bb7de6f5f7bb5a",
+      "size": 13835,
+      "assetType": "audio",
+      "groupId": "audio"
+    },
+    "assets/audio/goal_net.mp3": {
+      "path": "/manus-storage/public/game/sha256/97c62857ab2cbba3a182d06f91a539ccf9aee18653189d5e1d7c5ad7738b7e72.mp3",
+      "sha256": "sha256:97c62857ab2cbba3a182d06f91a539ccf9aee18653189d5e1d7c5ad7738b7e72",
+      "size": 20105,
+      "assetType": "audio",
+      "groupId": "audio"
+    },
+    "assets/audio/streetpenalty_loop.mp3": {
+      "path": "/manus-storage/public/game/sha256/575e2e87dc72c05e1fbad78ae1d2e0d3ba575f5f0ca188c4d8656321c9104c00.mp3",
+      "sha256": "sha256:575e2e87dc72c05e1fbad78ae1d2e0d3ba575f5f0ca188c4d8656321c9104c00",
+      "size": 2201427,
+      "assetType": "audio",
+      "groupId": "audio"
+    },
+    "assets/audio/ui_select.mp3": {
+      "path": "/manus-storage/public/game/sha256/91009dc30830af56e98c1ae0d87a4a13a8c21fdb322b5a46b20ccc5cbca9f69b.mp3",
+      "sha256": "sha256:91009dc30830af56e98c1ae0d87a4a13a8c21fdb322b5a46b20ccc5cbca9f69b",
+      "size": 10492,
+      "assetType": "audio",
+      "groupId": "audio"
+    },
+    "assets/images/ball_real.png": {
+      "path": "/manus-storage/public/game/sha256/85095f4657bc766ddd3fcd780ab3d0554f8f1f93124934767cfa8975f199edb1.png",
+      "sha256": "sha256:85095f4657bc766ddd3fcd780ab3d0554f8f1f93124934767cfa8975f199edb1",
+      "size": 627770,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/images/goal-scene-edited.png": {
+      "path": "/manus-storage/public/game/sha256/3fd439cb663a387f0fbd98b7f0e269b82cd241781b401c7519a0a49727dadffa.png",
+      "sha256": "sha256:3fd439cb663a387f0fbd98b7f0e269b82cd241781b401c7519a0a49727dadffa",
+      "size": 5323140,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/images/goal-scene-photorealistic.png": {
+      "path": "/manus-storage/public/game/sha256/aae8196f5270d2228350cfdcd532efa869c30a65169394bf087fc73008683b09.png",
+      "sha256": "sha256:aae8196f5270d2228350cfdcd532efa869c30a65169394bf087fc73008683b09",
+      "size": 6418185,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/images/goal-scene-real-elements.png": {
+      "path": "/manus-storage/public/game/sha256/83172347a39fb1d3af796938c2ea64f05785180fe0a76c2ba327d994fee23f9d.png",
+      "sha256": "sha256:83172347a39fb1d3af796938c2ea64f05785180fe0a76c2ba327d994fee23f9d",
+      "size": 5736932,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/images/goalkeeper_reference.png": {
+      "path": "/manus-storage/public/game/sha256/7b0a8da1674bcb51cb7b193215e6c31b3b9fe80484d1180798cd87593d0db97c.png",
+      "sha256": "sha256:7b0a8da1674bcb51cb7b193215e6c31b3b9fe80484d1180798cd87593d0db97c",
+      "size": 184377,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/images/street-flags-garland.jpg": {
+      "path": "/manus-storage/public/game/sha256/8d9420c31de4601fa41dd5b06340cbe33b614c5f11896b74715443b2c5025901.jpg",
+      "sha256": "sha256:8d9420c31de4601fa41dd5b06340cbe33b614c5f11896b74715443b2c5025901",
+      "size": 8051,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/images/street-skyline.jpg": {
+      "path": "/manus-storage/public/game/sha256/086f1424c74fc76d374a033ee1c9251af3da8814a0e34b070c78d6402fd5a60f.jpg",
+      "sha256": "sha256:086f1424c74fc76d374a033ee1c9251af3da8814a0e34b070c78d6402fd5a60f",
+      "size": 9218,
+      "assetType": "image",
+      "groupId": "images"
+    },
+    "assets/models/goalkeeper_high.glb": {
+      "path": "/manus-storage/public/game/sha256/a775bfacfa71db56334b6cc0349f697f607c3378d2ccc12b5651ebe7636ba3e0.glb",
+      "sha256": "sha256:a775bfacfa71db56334b6cc0349f697f607c3378d2ccc12b5651ebe7636ba3e0",
+      "size": 14576064,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/models/goalkeeper_young_animated.glb": {
+      "path": "/manus-storage/public/game/sha256/37917fe72331519f7391aa218d8f509861976a6149e3836718d4f6ef14f4a45a.glb",
+      "sha256": "sha256:37917fe72331519f7391aa218d8f509861976a6149e3836718d4f6ef14f4a45a",
+      "size": 2927296,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/models/goalkeeper_young_real.glb": {
+      "path": "/manus-storage/public/game/sha256/f2477a728a9f49d9415c07ff5f545f9260dc4272447bb51c2f57f5ddd91f7e53.glb",
+      "sha256": "sha256:f2477a728a9f49d9415c07ff5f545f9260dc4272447bb51c2f57f5ddd91f7e53",
+      "size": 2674260,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/models/goalkeeper_young_rigged.glb": {
+      "path": "/manus-storage/public/game/sha256/9901caffec31d946fc50f7c80ed1f97fae6660257c42eeb4e433220e13260c8f.glb",
+      "sha256": "sha256:9901caffec31d946fc50f7c80ed1f97fae6660257c42eeb4e433220e13260c8f",
+      "size": 2728216,
+      "assetType": "model",
+      "groupId": "models"
+    }
+  }
+}
