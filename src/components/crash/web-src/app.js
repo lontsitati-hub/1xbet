@@ -343,42 +343,32 @@ function updateFlight(t) {
   } else {
     currentMultiplier = 1 + (displayedCrash - 1) * Math.pow(progress, 1.66);
   }
-  const position = videoFlightProfile
-    ? Math.max(0, Math.min(1, Math.log(Math.max(1, currentMultiplier)) / Math.log(21.47)))
-    : Math.max(0, Math.min(1, Math.pow(Math.max(0, (currentMultiplier - 1) / (3.42 - 1)), .48)));
+  // Tous les tours utilisent la même géométrie. La progression est normalisée
+  // sur la cote réelle du tour afin qu’un crash à 1.04x ne dessine pas une
+  // courbe différente d’un crash à 21.47x : seule la portion parcourue change.
+  const position = Math.max(0, Math.min(1, Math.pow(
+    Math.max(0, (currentMultiplier - 1) / Math.max(0.01, displayedCrash - 1)),
+    .48,
+  )));
   const lowCurveCorrection = Math.min(1, position / 0.3);
   let x, y, trailX, trailY, c1x, c1y, c2x, c2y;
+  // Géométrie unique de la trajectoire, partagée par tous les tours.
+  // Le nouvel avion haute résolution a sa queue à environ 27 px à gauche
+  // de l’origine SVG. On démarre à 45 px pour que cette queue et la courbe
+  // restent visibles dès le premier frame, sans rupture au bord gauche.
+  x = 45 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
+  y = 126 - position * 145 + position * position * 28 + 15.5 * Math.pow(1 - position, 2) * lowCurveCorrection;
+  c1x = 18 + position * 75;
+  c1y = 126 - position * 12;
+  c2x = 18 + position * 218;
+  c2y = 126 - position * 102;
   if (videoFlightProfile) {
-    displayedCrash = 21.47;
-    const flightPoints = [[1,45,126],[1.02,62,121],[1.26,120,102],[1.74,190,77],[2.47,260,45],[4.03,330,34],[6.14,334,33],[8.82,336,34],[12.04,336,35],[15.83,337,36],[18.66,337,37],[21.47,337,40]];
-    const right = flightPoints.findIndex(point => point[0] >= currentMultiplier);
-    const hi = right < 0 ? flightPoints.length - 1 : right;
-    const lo = Math.max(0, hi - 1);
-    const mix = hi === lo ? 0 : (currentMultiplier - flightPoints[lo][0]) / (flightPoints[hi][0] - flightPoints[lo][0]);
-    x = flightPoints[lo][1] + (flightPoints[hi][1] - flightPoints[lo][1]) * mix;
-    y = flightPoints[lo][2] + (flightPoints[hi][2] - flightPoints[lo][2]) * mix;
-    trailX = Math.max(18, x - 25);
-    trailY = y + 11;
-    const curveStretch = Math.max(0, Math.min(1, (trailX - 95) / 210));
-    c1x = 18 + (trailX - 18) * (.32 + .13 * curveStretch);
-    c1y = 142;
-    c2x = 18 + (trailX - 18) * .76;
-    c2y = trailY + 14 + 35 * curveStretch;
     flareNode.setAttribute('x', '294');
     flareNode.setAttribute('y', '2');
     flareNode.setAttribute('width', '87');
     flareNode.setAttribute('height', '82');
     flareNode.setAttribute('transform', 'translate(0 0)');
   } else {
-    // Le nouvel avion haute résolution a sa queue à environ 27 px à gauche
-    // de l’origine SVG. On démarre à 45 px pour que cette queue et la courbe
-    // restent visibles dès le premier frame, sans rupture au bord gauche.
-    x = 45 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
-    y = 126 - position * 145 + position * position * 28 + 15.5 * Math.pow(1 - position, 2) * lowCurveCorrection;
-    c1x = 18 + position * 75;
-    c1y = 126 - position * 12;
-    c2x = 18 + position * 218;
-    c2y = 126 - position * 102;
     flareNode.setAttribute('href', window.__CRASH_GAME_ASSETS__.crashSprite);
     flareNode.setAttribute('x', '-18');
     flareNode.setAttribute('y', '-28');
@@ -389,11 +379,11 @@ function updateFlight(t) {
   // L’extrémité du tracé doit toucher la queue, jamais le centre de l’image.
   // Le sprite haute résolution est affiché en 64×43 : sa queue est environ
   // 27 px à gauche et 9–11 px sous l’origine selon l’inclinaison du vol.
-  const planeY = y + (videoFlightProfile ? 0 : 5 * (1 - position));
+  const planeY = y + 5 * (1 - position);
   trailX = Math.max(18, x - 27);
-  trailY = planeY + (videoFlightProfile ? 11 : 9);
-  trailNode.setAttribute('d', `M18 ${videoFlightProfile ? 142 : 126} C${c1x} ${c1y} ${c2x} ${c2y} ${trailX} ${trailY}`);
-  planeNode.setAttribute('transform', `translate(${x} ${planeY}) rotate(${videoFlightProfile ? -18 : 0})`);
+  trailY = planeY + 9;
+  trailNode.setAttribute('d', `M18 126 C${c1x} ${c1y} ${c2x} ${c2y} ${trailX} ${trailY}`);
+  planeNode.setAttribute('transform', `translate(${x} ${planeY})`);
 }
 
 function applyBotCrashTarget(command) {
