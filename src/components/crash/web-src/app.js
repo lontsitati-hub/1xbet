@@ -37,7 +37,7 @@ let crashCursor = 0;
 let pendingBotCrashTarget = null;
 const appliedBotCrashCommandIds = new Set();
 const roundLength = 6800;
-const COUNTDOWN_SECONDS = 4;
+const COUNTDOWN_SECONDS = 6;
 const COUNTDOWN_DISPLAY_LENGTH = COUNTDOWN_SECONDS * 1000;
 const countdownLength = COUNTDOWN_DISPLAY_LENGTH;
 const crashPause = 1900;
@@ -62,9 +62,10 @@ const countdownSegmentNodes = [
   { node: document.getElementById('countdown-segment-4'), stage: 0 },
   { node: document.getElementById('countdown-segment-3'), stage: 1 },
   { node: document.getElementById('countdown-segment-2'), stage: 2 },
-  { node: document.getElementById('countdown-segment-1'), stage: 4 }
+  { node: document.getElementById('countdown-segment-1'), stage: 3 }
 ];
 const trailNode = document.getElementById('flight-trail');
+const fillNode = document.getElementById('flight-fill');
 const planeNode = document.getElementById('plane');
 const flareNode = document.getElementById('crash-flare');
 const noticeNode = document.getElementById('game-notice');
@@ -140,7 +141,10 @@ function renderCards() {
     action.className = 'action-button';
     action.disabled = !walletReady || Boolean(bet.processing);
     action.addEventListener('click', () => handleBetAction(bet));
-    if (bet.state === 'live') {
+    if (bet.processing) {
+      action.classList.add('processing');
+      action.innerHTML = '<span class="loading-dots" aria-label="Traitement"><i></i><i></i><i></i></span>';
+    } else if (bet.state === 'live') {
       action.classList.add('cashout');
       action.innerHTML = 'OBTENIR';
     } else if (bet.state === 'cashed') {
@@ -289,9 +293,10 @@ function flightDuration() {
 }
 
 function updateCountdownIndicator(elapsed) {
-  const progress = Math.max(0, Math.min(4, elapsed / 1000));
-  const index = Math.min(3, Math.floor(progress));
-  const fraction = progress - index;
+  const progress = Math.max(0, Math.min(COUNTDOWN_SECONDS, elapsed / 1000));
+  const markerProgress = progress * (countdownMarkerPositions.length - 1) / COUNTDOWN_SECONDS;
+  const index = Math.min(countdownMarkerPositions.length - 2, Math.floor(markerProgress));
+  const fraction = index === countdownMarkerPositions.length - 1 ? 0 : markerProgress - index;
   const from = countdownMarkerPositions[index];
   const to = countdownMarkerPositions[index + 1];
   const x = from[0] + (to[0] - from[0]) * fraction;
@@ -301,8 +306,8 @@ function updateCountdownIndicator(elapsed) {
   const angle = angleFrom + (angleTo - angleFrom) * fraction;
   countdownIndicatorNode.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(1)})`);
   countdownSegmentNodes.forEach(({ node, stage }) => {
-    const distanceAhead = stage - progress;
-    const opacity = stage === 4 ? 0.24 : distanceAhead <= 0.12 ? 0 : Math.min(0.84, 0.46 + distanceAhead * 0.18);
+    const distanceAhead = stage - markerProgress;
+    const opacity = distanceAhead <= 0.12 ? 0 : Math.min(0.84, 0.46 + distanceAhead * 0.18);
     node.style.opacity = opacity.toFixed(2);
   });
 }
@@ -393,6 +398,13 @@ function updateFlight(t) {
   }
   trailPoints[trailPoints.length - 1] = [trailX, trailY];
   trailNode.setAttribute('d', trailPoints.map(([pointX, pointY], index) => `${index === 0 ? 'M' : 'L'}${pointX} ${pointY}`).join(' '));
+  const fillBaseY = 151;
+  fillNode.setAttribute('d', [
+    `M18 ${fillBaseY}`,
+    ...trailPoints.map(([pointX, pointY]) => `L${pointX} ${pointY}`),
+    `L${trailX} ${fillBaseY} Z`,
+  ].join(' '));
+  fillNode.setAttribute('opacity', position > 0.005 ? '1' : '0');
   planeNode.setAttribute('transform', `translate(${x} ${planeY})`);
 }
 
@@ -551,11 +563,12 @@ function updateChartDots(elapsed = 0, scrolling = phase === 'flight') {
   }
   horizontalDots.forEach((dot, index) => {
     dot.setAttribute('cx', String(horizontalDotBase + index * horizontalDotSpacing - chartDotOffsetX));
-    dot.setAttribute('cy', '130');
+    dot.setAttribute('cy', String(130 + chartDotOffsetY * 0.35));
   });
   verticalDots.forEach((dot, index) => {
     const cycle = verticalDotSpacing * verticalDotCount;
     const y = verticalDotBase + ((index * verticalDotSpacing + chartDotOffsetY) % cycle);
+    dot.setAttribute('cx', String(10 - chartDotOffsetX * 0.18));
     dot.setAttribute('cy', String(y));
   });
 }
@@ -752,8 +765,8 @@ function setReferenceCountdown(number, states, stats, rowSet, dimmed = false) {
   setReferenceStats(...stats);
   renderRows(rowSet || startingRows);
   countdownNode.textContent = number || '';
-  const referenceRemaining = Math.max(1, Math.min(5, Number(number) || 5));
-  updateCountdownIndicator((5 - referenceRemaining) * 1000);
+  const referenceRemaining = Math.max(1, Math.min(COUNTDOWN_SECONDS, Number(number) || COUNTDOWN_SECONDS));
+  updateCountdownIndicator((COUNTDOWN_SECONDS - referenceRemaining) * 1000);
   updateChartDots(0, false);
   if (!number) countdownNode.style.display = 'none';
   setScene();
@@ -809,7 +822,7 @@ if (visualPreset === 'play') {
   updateChartDots(initialProgress * flightDuration(), true);
   setScene();
 } else if (visualPreset === 'countdown') {
-  setReferenceCountdown('7', ['queued','queued'], [39,36004.62,0,5427511.69], referenceRows.countdown, true);
+  setReferenceCountdown('6', ['queued','queued'], [39,36004.62,0,5427511.69], referenceRows.countdown, true);
   setReferenceNotice('Votre pari est accepté !','success');
 } else if (visualPreset === 'accepted') {
   setReferenceCountdown('', ['queued','queued','ready'], [2760,2283804.6,0,5427511.69], referenceRows.accepted, true);
@@ -869,7 +882,7 @@ if (visualPreset === 'play') {
   setScene();
   setReferenceNotice('Vous aurez plus de chance la prochaine fois !','danger');
 } else if (visualPreset === 'final-countdown' || visualPreset === 'countdown-final') {
-  setReferenceCountdown('7',['queued','queued','ready'],[4572,4463392.68,0,5426451.69],referenceRows.crash104,true);
+  setReferenceCountdown('6',['queued','queued','ready'],[4572,4463392.68,0,5426451.69],referenceRows.crash104,true);
   setReferenceNotice('Votre pari est accepté !','success');
 } else if (visualPreset === 'auto' || visualPreset === 'auto-final') {
   setReferenceCountdown('1', ['queued','queued','ready'], [2736,2130017.76,0,5426511.69]);

@@ -96,11 +96,11 @@ test('Crash ouvre l’interface du dernier ZIP et partage le portefeuille global
   assert.match(crashHtml, /Statistiques et joueurs de démonstration — ne reflètent pas les mises du compte/);
 });
 
-test('le compte à rebours Crash suit la vidéo 4→1 et n’annonce que les mises réellement en file', () => {
+test('le compte à rebours Crash suit la vidéo 6→1 et n’annonce que les mises réellement en file', () => {
   const game = fs.readFileSync(path.join(projectRoot, 'src/components/crash/web-src/app.js'), 'utf8');
   const html = fs.readFileSync(path.join(projectRoot, 'src/components/crash/web-src/index.html'), 'utf8');
   const styles = fs.readFileSync(path.join(projectRoot, 'src/components/crash/web-src/styles.css'), 'utf8');
-  assert.match(game, /const COUNTDOWN_SECONDS = 4;/);
+  assert.match(game, /const COUNTDOWN_SECONDS = 6;/);
   assert.match(game, /acceptedBetNoticeNode\.hidden = phase !== 'countdown' \|\| !bets\.some\(bet => bet\.state === 'queued'\)/);
   assert.match(game, /bet\.state = phase === 'flight' && roundNumber >= targetRound \? 'live' : 'queued'/);
   assert.match(html, /id="countdown-accepted" class="countdown-accepted" hidden aria-live="polite">Votre pari est accepté !/);
@@ -111,6 +111,10 @@ test('le compte à rebours Crash suit la vidéo 4→1 et n’annonce que les mis
   assert.match(html, /class="wallet-plus" aria-hidden="true"/);
   assert.match(html, /M-6 0L6 0/);
   assert.match(html, /id="countdown-indicator-overlay" class="countdown-indicator-overlay"/);
+  assert.match(html, /id="flight-fill"/);
+  assert.match(html, /stop-color="#fdb701"/);
+  assert.match(game, /loading-dots/);
+  assert.match(styles, /@keyframes loading-dot/);
   assert.match(game, /countdown-indicator-overlay'\)\.style\.display = showCountdownIndicator \? 'block' : 'none'/);
   assert.doesNotMatch(html, /<button[^>]*class="wallet-plus"/);
   assert.match(styles, /\.wallet-plus\{[^}]*background:#b4d9b6/);

@@ -121,7 +121,7 @@ button{color:inherit;cursor:pointer}
 .chart-grid path{stroke:rgba(169,178,208,.28);stroke-width:1;stroke-dasharray:2 5}
 .chart-grid path:last-child{stroke:rgba(194,200,218,.22);stroke-dasharray:none}
 .game-scene.is-countdown #multiplier{display:none}
-.game-scene.is-countdown #flight-trail{opacity:0}
+.game-scene.is-countdown #flight-trail,.game-scene.is-countdown #flight-fill{opacity:0}
 .game-notice{left:5%;right:5%;top:62px;min-height:30px;line-height:30px;font-size:13px;text-shadow:none}
 .game-notice.success{left:25%;right:25%;color:#9bf15f;background:rgba(8,12,28,.94);border:1px solid rgba(57,65,95,.55);border-radius:5px;padding:0 5px;white-space:nowrap}
 .game-notice.success-early{left:5%;right:5%;top:16px;min-height:21px;line-height:21px;color:#80ef74;background:transparent;border:0;border-radius:0;padding:0;text-shadow:0 1px 3px #071018}
@@ -133,6 +133,11 @@ button{color:inherit;cursor:pointer}
 .remove-bet[hidden]{display:none}
 .action-button.queued{background:#78651f;color:#d7c996}
 .action-button.cashout{background:#ff9700;color:#fff}
+.action-button.processing{background:#78651f;color:#fff;display:flex;align-items:center;justify-content:center}
+.loading-dots{display:inline-flex;align-items:center;gap:5px;height:18px}
+.loading-dots i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor;animation:loading-dot 1s ease-in-out infinite}
+.loading-dots i:nth-child(2){animation-delay:.16s}.loading-dots i:nth-child(3){animation-delay:.32s}
+@keyframes loading-dot{0%,80%,100%{opacity:.28;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
 .rules-modal{transform:translateY(23px)}
 .auto-modal{padding-bottom:29px;transform:translate(-16px,22px)}
 /* Le crash utilise le sprite capturé dans la vidéo, sans effet dessiné différent. */
