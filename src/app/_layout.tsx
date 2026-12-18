@@ -53,7 +53,7 @@ function PwaHead({ backgroundColor = '#EAF0F8' }: { backgroundColor?: string }) 
       <meta name="mobile-web-app-capable" content="yes" />
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <meta name="theme-color" content="#03346D" />
-      <style>{`html, body, #root { margin: 0; min-height: 100%; background: ${backgroundColor}; }`}</style>
+      <style>{`html, body, #root { width: 100%; height: 100%; min-height: 100%; margin: 0; padding: 0; background: ${backgroundColor}; } @supports (height: 100dvh) { html, body, #root { height: 100dvh; min-height: 100dvh; } }`}</style>
     </Head>
   );
 }
@@ -475,7 +475,7 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={[layoutStyles.safeArea, { backgroundColor: rootPalette.appBg }]}>
       <PwaHead backgroundColor={rootPalette.appBg} />
       <View style={[layoutStyles.root, { backgroundColor: rootPalette.appBg }]}>
         <Stack
@@ -557,7 +557,8 @@ export default function RootLayout() {
 }
 
 const layoutStyles = StyleSheet.create({
-  root: { flex: 1, minHeight: '100%' },
+  safeArea: { flex: 1, width: '100%', height: '100%', minHeight: '100%' },
+  root: { flex: 1, width: '100%', height: '100%', minHeight: '100%', alignSelf: 'stretch' },
   neutralStartupSplash: { flex: 1, backgroundColor: '#101820' },
   themeSplashOverlay: { ...StyleSheet.absoluteFill, zIndex: 2000, elevation: 2000 },
 });
