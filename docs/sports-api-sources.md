@@ -14,3 +14,7 @@ Références :
 
 
 Vérification API-Football à travers le proxy et directement depuis le serveur, le 15 novembre 2026 : HTTP 200, mais `errors.token` signale `Error/Missing application key` et aucune ligue/fixture n’est renvoyée. La valeur du secret n’a pas été affichée. L’utilisateur a demandé de la conserver telle quelle; elle n’a pas été remplacée. La livraison utilise donc uniquement les résultats réellement fournis par le repli TheSportsDB tant que le flux API-Football n’est pas corrigé.
+
+SportAPI.ai est configurée comme source supplémentaire côté serveur via `SPORTAPI_AI_API_KEY`. L’API utilise `https://sportapi.ai/api` et l’en-tête privé `X-Api-Key`; la clé n’est jamais exposée au client. Le proxy OneXBet est disponible sous `/api/sports/sportapi/*`, notamment `/fixtures/date/YYYY-MM-DD`. Les matchs SportAPI.ai sont intégrés aux listes de matchs à venir et aux matchs de football en direct, puis dédoublonnés avec Highlightly et API-Football. Test effectué après configuration : HTTP 200 et 45 matchs renvoyés pour la date testée.
+
+football-data.org est également configurée côté serveur via `FOOTBALL_DATA_API_KEY`. L’API v4 utilise `https://api.football-data.org/v4` et l’en-tête privé `X-Auth-Token`. Le proxy OneXBet est disponible sous `/api/sports/football-data/*`, notamment `/matches`, `/competitions`, `/competitions/{id}/matches` et `/competitions/{id}/standings`. Test effectué après configuration : HTTP 200 et 5 matchs retournés. Le fichier temporaire de clé est supprimé après installation.

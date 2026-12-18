@@ -118,6 +118,7 @@ button{color:inherit;cursor:pointer}
 @media(min-width:540px){.app-shell{box-shadow:0 0 30px #0008}.modal-layer{padding:18px}}
 
 /* Corrections de fidélité relevées par comparaison directe avec les frames vidéo. */
+.game-scene #flight-fill{opacity:0!important}
 .chart-grid path{stroke:rgba(169,178,208,.28);stroke-width:1;stroke-dasharray:2 5}
 .chart-grid path:last-child{stroke:rgba(194,200,218,.22);stroke-dasharray:none}
 .game-scene.is-countdown #multiplier{display:none}

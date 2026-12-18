@@ -59,6 +59,10 @@ const HIGHLIGHTLY_QUERY_KEYS = new Set([
 ]);
 const HIGHLIGHTLY_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,256}$/;
 const highlightlyCache = new Map<string, { expiresAt: number; body: string; contentType: string; rateLimit?: string; remaining?: string }>();
+const SPORTAPI_PATH = /^(?:fixtures\/(?:date\/\d{4}-\d{2}-\d{2}|live)|leagues(?:\/\d+)?|standings\/\d+|teams(?:\/\d+)?|players(?:\/\d+)?|basketball\/(?:games|leagues|standings|teams|players)(?:\/[^/]+)?|hockey\/(?:games|leagues|standings|teams|players)(?:\/[^/]+)?)$/;
+const SPORTAPI_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,256}$/;
+const FOOTBALL_DATA_PATH = /^(?:matches|matches\/\d+|competitions|competitions\/\d+(?:\/(?:matches|standings|teams|scorers))?|teams(?:\/\d+)?|areas)$/;
+const FOOTBALL_DATA_QUERY_VALUE = /^[^\u0000-\u001F\u007F]{1,256}$/;
 
 async function proxyApiFootball(req: Request, res: Response) {
   const resource = [req.params.resource, req.params.subresource].filter(Boolean).join("/");
@@ -196,6 +200,75 @@ async function proxyHighlightly(req: Request, res: Response) {
   }
 }
 
+async function proxySportApi(req: Request, res: Response) {
+  const resource = [req.params["0"], req.params.resource, req.params.subresource, req.params.id].filter(Boolean).join("/");
+  if (!SPORTAPI_PATH.test(resource)) {
+    res.status(404).json({ error: "SportAPI.ai endpoint not found" });
+    return;
+  }
+  const apiKey = process.env.SPORTAPI_AI_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(503).json({ error: "SportAPI.ai is not configured" });
+    return;
+  }
+  const upstreamUrl = new URL(`api/${resource}`, "https://sportapi.ai/");
+  for (const [key, value] of Object.entries(req.query)) {
+    if (typeof value !== "string" || !SPORTAPI_QUERY_VALUE.test(value)) {
+      res.status(400).json({ error: "Invalid SportAPI.ai query" });
+      return;
+    }
+    upstreamUrl.searchParams.set(key, value);
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const upstream = await fetch(upstreamUrl, {
+      headers: { Accept: "application/json", "X-Api-Key": apiKey },
+      signal: controller.signal,
+    });
+    const body = await upstream.text();
+    res.status(upstream.status).setHeader("Content-Type", upstream.headers.get("content-type") || "application/json");
+    res.send(body);
+  } catch {
+    res.status(502).json({ error: "SportAPI.ai unavailable" });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function proxyFootballData(req: Request, res: Response) {
+  const resource = [req.params["0"], req.params.resource, req.params.subresource, req.params.id].filter(Boolean).join("/");
+  if (!FOOTBALL_DATA_PATH.test(resource)) {
+    res.status(404).json({ error: "football-data.org endpoint not found" });
+    return;
+  }
+  const apiKey = process.env.FOOTBALL_DATA_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(503).json({ error: "football-data.org is not configured" });
+    return;
+  }
+  const upstreamUrl = new URL(`v4/${resource}`, "https://api.football-data.org/");
+  for (const [key, value] of Object.entries(req.query)) {
+    if (typeof value !== "string" || !FOOTBALL_DATA_QUERY_VALUE.test(value)) {
+      res.status(400).json({ error: "Invalid football-data.org query" });
+      return;
+    }
+    upstreamUrl.searchParams.set(key, value);
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const upstream = await fetch(upstreamUrl, { headers: { Accept: "application/json", "X-Auth-Token": apiKey }, signal: controller.signal });
+    const body = await upstream.text();
+    res.status(upstream.status).setHeader("Content-Type", upstream.headers.get("content-type") || "application/json");
+    res.send(body);
+  } catch {
+    res.status(502).json({ error: "football-data.org unavailable" });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function startServer() {
   const app = express();
   const server = createServer(app);
@@ -217,6 +290,8 @@ async function startServer() {
   app.get("/api/sports/highlightly/:resource", proxyHighlightly);
   app.get("/api/sports/highlightly/:resource/:subresource", proxyHighlightly);
   app.get("/api/sports/highlightly/:resource/:subresource/:id", proxyHighlightly);
+  app.get("/api/sports/sportapi/*", proxySportApi);
+  app.get("/api/sports/football-data/*", proxyFootballData);
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 
   const clientDirectory = path.resolve(process.cwd(), "dist/client");

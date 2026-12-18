@@ -1,0 +1,19 @@
+Voici une analyse seconde par seconde du jeu Crash visible dans la vidéo, en se concentrant sur les éléments demandés après la fin du compte à rebours :
+
+*   **00:06 :** L'avion, de couleur jaune-orange, apparaît au point d'origine en bas à gauche du graphique. Il commence à se déplacer horizontalement vers la droite. Le multiplicateur démarre à 1.00x.
+*   **00:07 :** L'avion s'élève de façon imperceptible en avançant. Une fine ligne continue, également jaune-orange, commence à se tracer derrière sa queue. La pente est presque nulle. Le rythme du multiplicateur est lent (1.05x). **Il n'y a aucun remplissage sous la courbe, ni aucun halo lumineux autour de l'avion ou de la ligne.**
+*   **00:08 :** L'avion commence à prendre un peu d'altitude. La ligne dessine une courbe très légèrement concave vers le haut. La pente reste faible, mais l'accélération de la courbe commence tout doucement. Toujours l'absence de halo et de remplissage.
+*   **00:09 :** La progression vers le haut et la droite se poursuit doucement, illustrant une pente qui s'accentue progressivement. Le rythme du multiplicateur s'accélère légèrement.
+*   **00:10 :** L'avion se trouve à environ un quart de la largeur du graphique. La pente de la ligne augmente de manière fluide, marquant une accélération claire de la trajectoire. Le multiplicateur défile un peu plus vite. Les couleurs restent un trait orange net sur le fond bleu nuit étoilé, sans aucun effet ajouté (ni halo, ni remplissage).
+*   **00:11 :** La trajectoire s'incurve de plus en plus. L'avion gagne visiblement en altitude. L'accélération de la courbe est constante.
+*   **00:12 :** La courbe devient modérément raide. Le style visuel reste strictement géométrique : une ligne simple qui suit l'avion, sans opacité ni couleur remplissant l'espace en dessous.
+*   **00:13 :** L'avion se rapproche du plan central de l'écran. L'accélération de la pente est désormais évidente et soutenue. Le multiplicateur s'emballe au même rythme.
+*   **00:14 :** La ligne est de plus en plus abrupte vers le haut et la droite. L'absence de remplissage et de halo reste une constante.
+*   **00:15 :** L'avion évolue maintenant dans la moitié droite du graphique. La courbe prend l'aspect d'une forte fonction exponentielle. Le rythme du multiplicateur est très rapide.
+*   **00:16 :** L'ascension est très prononcée, la courbe dessinant une pente forte. L'affichage des valeurs du multiplicateur s'accélère considérablement.
+*   **00:17 :** L'avion file vers le haut. Les éléments visuels se maintiennent à leur forme la plus épurée : pas de lueur diffuse (halo) autour du tracé, pas de bloc de couleur sous la pente.
+*   **00:18 :** L'avion vole très haut. La vitesse d'ascension visuelle et l'incrémentation du multiplicateur sont à un rythme très élevé.
+*   **00:19 :** L'avion atteint le quart supérieur droit du graphique. La courbe qui le suit est très raide.
+*   **00:20 - 00:21:** L'avion poursuit son escalade. La ligne orange traverse une grande partie de l'écran depuis l'origine. La pente est quasi constante et très forte. Le multiplicateur défile de manière frénétique. La présentation reste exempte de tout effet de halo ou de remplissage.
+*   **00:22 - 00:26 :** Durant ces secondes, l'avion maintient cette trajectoire extrême dans les limites hautes du graphique. La courbe est extrêmement raide, presque verticale sur sa fin. Le multiplicateur augmente à un rythme vertigineux (passant de 8x à 13x). Visuellement, la fine ligne orange reste la seule trace du parcours.
+*   **00:27 :** Le multiplicateur s'arrête instantanément à 14.08x. L'animation de progression de la courbe et de l'avion est coupée net. Jusqu'à cet instant précis, la courbe est restée une simple ligne monochrome (orange), sans aucun halo autour d'elle et sans aucun remplissage de l'aire sous-jacente.

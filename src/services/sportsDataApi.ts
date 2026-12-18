@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import type { BetProviderMarket } from '@/types/bet';
 
 export interface SportsLeague extends LegacySportsLeague {
-  provider?: 'api-football' | 'highlightly' | 'thesportsdb' | 'the-odds-api';
+  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'thesportsdb' | 'the-odds-api';
 }
 
 export interface SportsMarketLine {
@@ -29,7 +29,7 @@ export interface SportsEvent extends LegacySportsEvent {
   marketLines?: { totals?: SportsMarketLine[]; spreads?: SportsMarketLine[]; homeTeamTotals?: SportsMarketLine[]; awayTeamTotals?: SportsMarketLine[] };
   additionalOdds?: { btts?: { yes?: number; no?: number }; drawNoBet?: { home?: number; away?: number }; doubleChance?: { oneX?: number; oneTwo?: number; xTwo?: number } };
   providerMarkets?: BetProviderMarket[];
-  provider?: 'api-football' | 'highlightly' | 'thesportsdb' | 'the-odds-api';
+  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'thesportsdb' | 'the-odds-api';
   oddsProvider?: 'the-odds-api' | 'highlightly';
 }
 
@@ -136,6 +136,31 @@ interface HighlightlyOddsRow {
   odds?: HighlightlyMarket[];
 }
 
+interface SportApiMatch {
+  id?: number;
+  date?: string;
+  datetime?: string;
+  kickoff_utc?: string;
+  status?: string;
+  minute?: number | string | null;
+  home_team?: string;
+  away_team?: string;
+  home_id?: number;
+  away_id?: number;
+  home_logo?: string;
+  away_logo?: string;
+  home_score?: number | null;
+  away_score?: number | null;
+  league_id?: number;
+  league_name?: string;
+  league_zone?: string;
+}
+
+interface SportApiEnvelope<T> {
+  success?: boolean;
+  data?: T[];
+}
+
 const API_FOOTBALL_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_API_FOOTBALL_KEY?.trim() || '';
 const HAS_API_FOOTBALL_ACCESS = Platform.OS === 'web' || Boolean(API_FOOTBALL_KEY);
 const THE_ODDS_API_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_THE_ODDS_API_KEY?.trim() || '';
@@ -149,6 +174,7 @@ const highlightlyCache = new Map<string, { expiresAt: number; value: unknown }>(
 const oddsSportsCache: { expiresAt: number; value: OddsSport[] } = { expiresAt: 0, value: [] };
 const oddsEventsCache = new Map<string, { expiresAt: number; value: OddsEvent[] }>();
 const oddsEventMarketsCache = new Map<string, { expiresAt: number; value: OddsEvent | null }>();
+const sportApiCache = new Map<string, { expiresAt: number; value: SportApiMatch[] }>();
 
 async function requestJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
   const controller = new AbortController();
@@ -202,6 +228,60 @@ async function highlightlyRequest<T>(resource: string, params: Record<string, st
   const value = Array.isArray(envelope.data) ? envelope.data : [];
   highlightlyCache.set(requestUrl, { expiresAt: Date.now() + cacheMs, value });
   return value;
+}
+
+function sportApiUrl(path: string) {
+  return Platform.OS === 'web' ? `/api/sports/sportapi/${path}` : '';
+}
+
+async function sportApiRequest(path: string, cacheMs: number): Promise<SportApiMatch[]> {
+  if (Platform.OS !== 'web') return [];
+  const requestUrl = sportApiUrl(path);
+  const cached = sportApiCache.get(requestUrl);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const envelope = await requestJson<SportApiEnvelope<SportApiMatch>>(requestUrl);
+  const value = Array.isArray(envelope.data) ? envelope.data : [];
+  sportApiCache.set(requestUrl, { expiresAt: Date.now() + cacheMs, value });
+  return value;
+}
+
+function sportApiStatus(status: string | undefined) {
+  const value = String(status || '').trim().toUpperCase();
+  if (value === 'LIVE' || value === '1H' || value === '2H' || value === 'HT' || value === 'ET') return 'LIVE';
+  if (value === 'FT' || value === 'AET' || value === 'PENS') return 'FT';
+  return value || 'NS';
+}
+
+function toSportApiEvent(row: SportApiMatch): SportsEvent | null {
+  const home = row.home_team;
+  const away = row.away_team;
+  const timestamp = row.kickoff_utc || row.datetime || row.date;
+  if (!row.id || !home || !away || !timestamp) return null;
+  const status = sportApiStatus(row.status);
+  const live = status === 'LIVE';
+  return {
+    idEvent: `sapi:${row.id}`,
+    idLeague: row.league_id ? `sapi:${row.league_id}` : undefined,
+    strLeague: row.league_name || 'Football',
+    strCountry: row.league_zone,
+    strEvent: `${home} vs ${away}`,
+    strTimestamp: timestamp,
+    dateEvent: timestamp.slice(0, 10),
+    strTime: timestamp.slice(11, 16),
+    strStatus: status,
+    strProgress: live ? (row.minute === null || row.minute === undefined ? 'En direct' : `${row.minute}'`) : undefined,
+    strHomeTeam: home,
+    strAwayTeam: away,
+    idHomeTeam: row.home_id ? String(row.home_id) : undefined,
+    idAwayTeam: row.away_id ? String(row.away_id) : undefined,
+    strHomeTeamBadge: row.home_logo,
+    strAwayTeamBadge: row.away_logo,
+    strHomeTeamLogo: row.home_logo,
+    strAwayTeamLogo: row.away_logo,
+    intHomeScore: row.home_score ?? null,
+    intAwayScore: row.away_score ?? null,
+    provider: 'sportapi.ai',
+  };
 }
 
 function toHighlightlyLeague(row: HighlightlyLeague): SportsLeague | null {
@@ -482,7 +562,16 @@ export async function fetchLiveFootballEvents(): Promise<SportsEvent[]> {
   } catch (error) {
     console.warn('Highlightly live indisponible:', error);
   }
-  if (primary.length || complementary.length) return mergeEventSources(primary, complementary);
+  let sportApiLive: SportsEvent[] = [];
+  try {
+    const rows = await sportApiRequest(`fixtures/date/${apiFootballDate(0)}`, 30 * 1000);
+    sportApiLive = rows
+      .map(toSportApiEvent)
+      .filter((item): item is SportsEvent => Boolean(item && item.strStatus === 'LIVE'));
+  } catch (error) {
+    console.warn('SportAPI.ai live indisponible:', error);
+  }
+  if (primary.length || complementary.length || sportApiLive.length) return mergeEventSources([...primary, ...complementary], sportApiLive);
   return (await fetchLegacyLiveFootballEvents()).map((event) => ({ ...event, provider: 'thesportsdb' }));
 }
 
@@ -582,7 +671,18 @@ export async function fetchUpcomingFootballEvents(): Promise<SportsEvent[]> {
   } catch (error) {
     console.warn('Highlightly avant-match indisponible:', error);
   }
-  return mergeEventSources(primary, complementary);
+  let sportApiUpcoming: SportsEvent[] = [];
+  try {
+    const rows = (await Promise.all([0, 1].map((offsetDays) => sportApiRequest(`fixtures/date/${apiFootballDate(offsetDays)}`, 2 * 60 * 1000)))).flat();
+    const now = Date.now();
+    sportApiUpcoming = rows
+      .map(toSportApiEvent)
+      .filter((item): item is SportsEvent => Boolean(item))
+      .filter((event) => event.strStatus === 'NS' && Number.isFinite(Date.parse(event.strTimestamp || '')) && Date.parse(event.strTimestamp || '') > now);
+  } catch (error) {
+    console.warn('SportAPI.ai avant-match indisponible:', error);
+  }
+  return mergeEventSources([...primary, ...complementary], sportApiUpcoming);
 }
 
 export async function fetchLeagueEvents(leagueId: string): Promise<SportsEvent[]> {

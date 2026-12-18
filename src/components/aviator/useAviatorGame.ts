@@ -106,6 +106,26 @@ export function useAviatorGame({ getBalance, updateBalance }: AviatorGameOptions
 
   // --- Boucle de jeu continue (pause courte entre les manches) ---
   const startRound = useCallback(() => {
+    // Une mise placée pendant le vol ou après le crash a déjà été débitée.
+    // Elle devient automatiquement active au tout début de la manche
+    // suivante, sans demander un nouvel appui sur le bouton Bet.
+    const activatedBets = betsRef.current.map((bet, index) => {
+      if (bet !== null) return bet;
+      const pendingAmount = pendingBetsRef.current[index];
+      return pendingAmount === null
+        ? null
+        : { amount: pendingAmount, cashedOutAt: null, active: true };
+    });
+    const hasActivatedPending = activatedBets.some(
+      (bet, index) => bet !== betsRef.current[index],
+    );
+    if (hasActivatedPending) {
+      betsRef.current = activatedBets;
+      pendingBetsRef.current = [null, null];
+      setBets(activatedBets);
+      setPendingBets([null, null]);
+    }
+
     const controlledMin = controlledCrashRef.current;
     const controlledMax = controlledCrashMaxRef.current ?? controlledMin;
     if (controlledMin !== null) {

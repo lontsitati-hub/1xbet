@@ -36,7 +36,8 @@ const upcomingCrashes = [21.47, 3.18, 1.00, 5.07, 3.42, 1.04];
 let crashCursor = 0;
 let pendingBotCrashTarget = null;
 const appliedBotCrashCommandIds = new Set();
-const roundLength = 6800;
+const roundLength = 5600;
+const MULTIPLIER_GROWTH_EXPONENT = 1.35;
 const COUNTDOWN_SECONDS = 6;
 const COUNTDOWN_DISPLAY_LENGTH = COUNTDOWN_SECONDS * 1000;
 const countdownLength = COUNTDOWN_DISPLAY_LENGTH;
@@ -286,7 +287,7 @@ function showNotice(text, type, duration = 1600) {
 }
 
 function flightDuration() {
-  if (videoFlightProfile) return 26000;
+  if (videoFlightProfile) return 21000;
   if (displayedCrash <= 1.05) return 2000;
   const relativeCrash = Math.log(Math.max(1.01, displayedCrash)) / Math.log(3.18);
   return roundLength * Math.max(0.08, relativeCrash);
@@ -338,31 +339,32 @@ function setScene() {
 function updateFlight(t) {
   const progress = Math.max(0, Math.min(1, t / flightDuration()));
   if (videoFlightProfile) {
-    const anchors = [[0,1],[1,1.02],[3,1.26],[5,1.74],[7,2.47],[10,4.03],[13,6.14],[16,8.82],[19,12.04],[22,15.83],[24,18.66],[26,21.47]];
-    const seconds = progress * 26;
+    // Profil relevé uniquement sur la vidéo : départ presque horizontal,
+    // accélération progressive, puis montée très raide jusqu’à 14.08x.
+    const anchors = [[0,1.00],[1,1.05],[2,1.10],[3,1.18],[4,1.30],[5,1.50],[6,1.80],[7,2.20],[8,2.70],[9,3.30],[10,4.00],[11,4.80],[12,5.70],[13,6.70],[14,7.80],[15,8.80],[16,9.70],[17,10.60],[18,11.50],[19,12.40],[20,13.20],[21,14.08]];
+    const seconds = progress * 21;
     const right = anchors.findIndex(point => point[0] >= seconds);
     const hi = right < 0 ? anchors.length - 1 : right;
     const lo = Math.max(0, hi - 1);
     const mix = hi === lo ? 0 : (seconds - anchors[lo][0]) / (anchors[hi][0] - anchors[lo][0]);
     currentMultiplier = anchors[lo][1] + (anchors[hi][1] - anchors[lo][1]) * mix;
   } else {
-    currentMultiplier = 1 + (displayedCrash - 1) * Math.pow(progress, 1.66);
+    currentMultiplier = 1 + (displayedCrash - 1) * Math.pow(progress, MULTIPLIER_GROWTH_EXPONENT);
   }
   // Tous les tours utilisent la même géométrie. La progression est normalisée
   // sur la cote réelle du tour afin qu’un crash à 1.04x ne dessine pas une
   // courbe différente d’un crash à 21.47x : seule la portion parcourue change.
-  const position = Math.max(0, Math.min(1, Math.pow(
-    Math.max(0, (currentMultiplier - 1) / Math.max(0.01, displayedCrash - 1)),
-    .48,
-  )));
-  const lowCurveCorrection = Math.min(1, position / 0.3);
+  const position = Math.max(0, Math.min(1,
+    Math.log(Math.max(1, currentMultiplier)) /
+      Math.log(Math.max(1.01, displayedCrash)),
+  ));
   let x, y, trailX, trailY;
   // Géométrie unique de la trajectoire, partagée par tous les tours.
   // Le nouvel avion haute résolution a sa queue à environ 27 px à gauche
   // de l’origine SVG. On démarre à 45 px pour que cette queue et la courbe
   // restent visibles dès le premier frame, sans rupture au bord gauche.
-  x = 45 + 310 * Math.pow(position, 0.854) - 7 * Math.min(1, position / 0.28) - 38 * Math.pow(1 - position, 2) * lowCurveCorrection;
-  y = 126 - position * 145 + position * position * 28 + 15.5 * Math.pow(1 - position, 2) * lowCurveCorrection;
+  x = 18 + 360 * Math.pow(position, 1.35);
+  y = 126 - 92 * Math.pow(position, 1.15) + 12 * position * position;
   if (videoFlightProfile) {
     flareNode.setAttribute('x', '294');
     flareNode.setAttribute('y', '2');
@@ -388,12 +390,17 @@ function updateFlight(t) {
   // parcourue s’allonge. Les points sont échantillonnés jusqu’à la queue de
   // l’avion afin d’éviter les cassures ou un décalage au dernier frame.
   const trailPoints = [];
-  const trailHeight = 126 - trailY;
+  const curveStart = [18, 126];
+  const curveControl1 = [18 + (trailX - 18) * 0.24, 124 - (126 - trailY) * 0.08];
+  const curveControl2 = [18 + (trailX - 18) * 0.72, 126 - (126 - trailY) * 0.78];
   for (let i = 0; i <= 40; i += 1) {
     const u = i / 40;
+    const inverse = 1 - u;
     trailPoints.push([
-      18 + (trailX - 18) * u,
-      126 - trailHeight * Math.pow(u, 2.2),
+      inverse ** 3 * curveStart[0] + 3 * inverse ** 2 * u * curveControl1[0] +
+        3 * inverse * u ** 2 * curveControl2[0] + u ** 3 * trailX,
+      inverse ** 3 * curveStart[1] + 3 * inverse ** 2 * u * curveControl1[1] +
+        3 * inverse * u ** 2 * curveControl2[1] + u ** 3 * trailY,
     ]);
   }
   trailPoints[trailPoints.length - 1] = [trailX, trailY];
@@ -418,7 +425,7 @@ function applyBotCrashTarget(command) {
   const now = Date.now();
   if (phase === 'flight' && !videoFlightProfile && target !== 21.47 && currentMultiplier < target) {
     const normalizedMultiplier = Math.max(0, Math.min(1, (currentMultiplier - 1) / (target - 1)));
-    const progress = Math.pow(normalizedMultiplier, 1 / 1.66);
+    const progress = Math.pow(normalizedMultiplier, 1 / MULTIPLIER_GROWTH_EXPONENT);
     displayedCrash = target;
     const nextDuration = flightDuration();
     phaseStart = now - progress * nextDuration;
@@ -778,7 +785,7 @@ function setReferenceFlight(multiplier, crash, states, stats, rowSet) {
   phase = 'flight';
   videoFlightProfile = false;
   displayedCrash = crash;
-  const progress = crash <= 1.05 ? 0 : Math.pow((multiplier - 1) / (crash - 1), 1 / 1.66);
+  const progress = crash <= 1.05 ? 0 : Math.pow((multiplier - 1) / (crash - 1), 1 / MULTIPLIER_GROWTH_EXPONENT);
   phaseStart = Date.now() - flightDuration() * Math.max(0, Math.min(1, progress));
   setReferenceCards(states);
   setReferenceStats(...stats);
@@ -798,7 +805,7 @@ if (visualPreset === 'play') {
   phase = 'countdown';
   phaseStart = Date.now();
   currentMultiplier = 1;
-  displayedCrash = 21.47;
+  displayedCrash = 14.08;
   videoFlightProfile = true;
   countdownNode.textContent = String(COUNTDOWN_SECONDS);
   createSimulatedPlayers();
@@ -814,7 +821,7 @@ if (visualPreset === 'play') {
   if (testMode) window.setTimeout(animateGame, 0);
   else window.requestAnimationFrame(animateGame);
 } else if (visualPreset === 'initial') {
-  const initialProgress = Math.pow((1.49 - 1) / (3.18 - 1), 1 / 1.66);
+  const initialProgress = Math.pow((1.49 - 1) / (3.18 - 1), 1 / MULTIPLIER_GROWTH_EXPONENT);
   phase = 'flight';
   displayedCrash = 3.18;
   phaseStart = Date.now() - initialProgress * flightDuration();
@@ -891,8 +898,8 @@ if (visualPreset === 'play') {
 } else if (visualPreset === 'video-crash' || visualPreset === 'video-explosion') {
   phase = 'crash';
   videoFlightProfile = true;
-  displayedCrash = 21.47;
-  currentMultiplier = 21.47;
+  displayedCrash = 14.08;
+  currentMultiplier = 14.08;
   setReferenceCards(['ready','ready']);
   setReferenceStats(2760,2283804.6,0,5427511.69);
   renderRows(referenceRows.accepted);
