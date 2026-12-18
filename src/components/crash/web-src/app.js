@@ -498,15 +498,20 @@ function tick() {
     updateCountdownIndicator(elapsed);
     if (elapsed >= countdownLength) {
       phase = 'flight';
-      phaseStart = now;
+      // Commencer le vol sur un très court elapsed positif : le premier rendu
+      // après le compte à rebours doit déjà montrer l'avion en mouvement,
+      // jamais un frame bloqué sur la ligne de départ.
+      const firstFlightFrame = 16;
+      phaseStart = now - firstFlightFrame;
       roundNumber += 1;
       displayedCrash = pendingBotCrashTarget ?? upcomingCrashes[crashCursor % upcomingCrashes.length];
       pendingBotCrashTarget = null;
       videoFlightProfile = displayedCrash === 21.47;
       crashCursor += 1;
-      currentMultiplier = 1;
-      updateFlight(0);
-      updateChartDots(0, true);
+      currentMultiplier = videoFlightProfile ? 1 : 1 + (displayedCrash - 1) * Math.pow(firstFlightFrame / flightDuration(), MULTIPLIER_GROWTH_EXPONENT);
+      updateFlight(firstFlightFrame);
+      updateChartDots(firstFlightFrame, true);
+      setScene();
       bets.forEach(bet => {
         if (bet.state === 'queued' && bet.targetRound <= roundNumber) {
           bet.state = 'live';
