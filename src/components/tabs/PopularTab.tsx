@@ -24,7 +24,7 @@ import { getMortalKombatSimulationState, isMortalKombatEvent } from '@/utils/loc
 import { getPokerSimulationState, isPokerEvent, POKER_DEFAULT_DURATION_MS } from '@/utils/localPokerSimulation';
 import { MORTAL_KOMBAT_FIGHTERS } from '@/data/mortalKombatFighters';
 import { getAllMaches, MacheRow } from '@/services/db';
-import { fetchLiveFootballEvents, fetchOddsForEvents, fetchUpcomingFootballEvents, SportsEvent } from '@/services/sportsDataApi';
+import { fetchHomeMultiSportEvents, fetchLiveFootballEvents, fetchOddsForEvents, fetchUpcomingFootballEvents, SportsEvent } from '@/services/sportsDataApi';
 import QuickBetSheet from '@/components/QuickBetSheet';
 import { resolve1X2Odds } from '@/utils/oddsGenerator';
 import { isValidImageUrl } from '@/utils/logoResolver';
@@ -271,17 +271,6 @@ const esportsMatches: Match[] = [
   { id: 'cs-pre', league: 'eSport - Avant-match', team1: 'pain Gaming', team2: 'Imperial Esports', time: '27.09.2026 (18:00)', odds: ['2.409', '1.53', ''] },
 ];
 
-// Cartes de référence affichées uniquement si aucun match n’est fourni par l’API,
-// afin que l’accueil conserve la structure de la vidéo de référence.
-const popularReferenceLiveMatches: Match[] = [
-  { id: 'ref-live-super-lig', league: 'Süper Lig', team1: 'Galatasaray', team2: 'Fenerbahçe', score: '1 - 1', odds: ['2.10', '3.20', '3.05'], live: true },
-  { id: 'ref-live-epl', league: 'Premier League', team1: 'Arsenal', team2: 'Chelsea', score: '2 - 1', odds: ['1.85', '3.40', '4.10'], live: true },
-];
-
-const popularReferenceUpcomingMatches: Match[] = [
-  { id: 'ref-pre-ligue1', league: 'Ligue 1', team1: 'Paris SG', team2: 'Marseille', time: '27.09.2026 (18:00)', odds: ['1.55', '3.90', '5.20'] },
-  { id: 'ref-pre-laliga', league: 'LaLiga', team1: 'Real Madrid', team2: 'Barcelona', time: '27.09.2026 (21:00)', odds: ['2.05', '3.55', '3.30'] },
-];
 
 function formatBalance(value: number) {
   return Number(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -306,9 +295,12 @@ const getFootballTeamImage = (_team: string, explicitLogo?: string) =>
   explicitLogo && isValidImageUrl(explicitLogo) ? { uri: explicitLogo.trim() } : undefined;
 const getProviderFootballTeamImage = (explicitLogo?: string) =>
   explicitLogo && /^https:\/\//i.test(explicitLogo) ? { uri: explicitLogo } : undefined;
-const hasRealProviderLogos = (event: SportsEvent) =>
-  isValidImageUrl(event.strHomeTeamLogo || event.strHomeTeamBadge) &&
-  isValidImageUrl(event.strAwayTeamLogo || event.strAwayTeamBadge);
+const hasRealProviderLogos = (event: SportsEvent) => {
+  const sport = String(event.strSport || 'Football').toLowerCase();
+  if (sport !== 'football' && sport !== 'soccer') return true;
+  return isValidImageUrl(event.strHomeTeamLogo || event.strHomeTeamBadge) &&
+    isValidImageUrl(event.strAwayTeamLogo || event.strAwayTeamBadge);
+};
 
 function SectionHeader({ title, tag, color, onAll, allLabel = 'Tout', showFilter = false }: { title: string; tag?: string; color?: string; onAll?: () => void; allLabel?: string; showFilter?: boolean }) {
   const bg = usePopularPalette();
@@ -530,11 +522,15 @@ function toSportsApiBetEvent(event: SportsEvent): BetEvent {
     ? `${parsedDate.toLocaleDateString('fr-FR')} (${parsedDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})`
     : event.dateEvent || '';
   const id = `external-${event.provider || 'sports'}-${event.idEvent}`;
-  const hasReal1X2 = [event.oddV1, event.oddNul, event.oddV2].some((value) => Number.isFinite(Number(value)) && Number(value) > 1);
-  const marketOdds = resolve1X2Odds(id, { v1: event.oddV1, draw: event.oddNul, v2: event.oddV2 });
+  const marketOdds = {
+    ...(Number(event.oddV1) > 1 ? { v1: Number(event.oddV1) } : {}),
+    ...(Number(event.oddNul) > 1 ? { draw: Number(event.oddNul) } : {}),
+    ...(Number(event.oddV2) > 1 ? { v2: Number(event.oddV2) } : {}),
+  };
+  const hasRealOdds = Object.keys(marketOdds).length > 0;
   return {
     id,
-    sport: 'Football',
+    sport: event.strSport || 'Football',
     ...(event.provider ? { provider: event.provider } : {}),
     ...(event.idEvent ? { providerEventId: String(event.idEvent) } : {}),
     tournament: event.strLeague || 'Football',
@@ -545,13 +541,13 @@ function toSportsApiBetEvent(event: SportsEvent): BetEvent {
     team2CountryCode: 'UN',
     team1Logo: event.strHomeTeamLogo || event.strHomeTeamBadge,
     team2Logo: event.strAwayTeamLogo || event.strAwayTeamBadge,
-    marketOdds,
+    ...(Object.keys(marketOdds).length ? { marketOdds } : {}),
     ...(event.marketLines ? { marketLines: event.marketLines } : {}),
     ...(event.additionalOdds ? { additionalOdds: event.additionalOdds } : {}),
     ...(event.providerMarkets?.length ? { providerMarkets: event.providerMarkets } : {}),
-    ...(hasReal1X2 || event.marketLines || event.additionalOdds ? { oddsProvider: 'the-odds-api' as const } : {}),
+    ...(hasRealOdds || event.marketLines || event.additionalOdds ? { oddsProvider: (event.oddsProvider || 'the-odds-api') as 'the-odds-api' | 'highlightly' } : {}),
     betType: '1X2. V1',
-    odd: marketOdds.v1,
+    odd: marketOdds.v1 || 0,
     status: live ? 'En direct' : 'Accepté',
     score,
     isLive: live,
@@ -602,16 +598,13 @@ function eventToLiveMatch(event: BetEvent, nowMs: number, includeUpcoming = fals
   const storedDraw = Number(event.marketOdds?.draw);
   const storedV2 = Number(event.marketOdds?.v2);
   const storedSpecialPairIsValid = storedDraw >= 2 && storedDraw <= 7 && storedV2 >= 2 && storedV2 <= 7 && storedDraw > storedV2;
-  const generatedFootballOdds = String(event.sport || '').trim().toLowerCase() === 'football' && event.provider
-    ? resolve1X2Odds(event.id, event.marketOdds)
-    : null;
   const marketOdds = isSpecialMarket
     ? {
         v1: Number(event.marketOdds?.v1) > 0 ? Number(event.marketOdds?.v1) : Number(event.odd) || undefined,
         draw: storedSpecialPairIsValid ? storedDraw : fallbackOdds!.draw,
         v2: storedSpecialPairIsValid ? storedV2 : fallbackOdds!.v2,
       }
-      : generatedFootballOdds || event.marketOdds;
+      : event.marketOdds;
   return {
     id: `coupon-live-${event.id}`,
     sport: event.sport,
@@ -796,8 +789,20 @@ export default function PopularTab() {
         console.warn(`${label} indisponible; l’autre flux reste actif:`, error);
       }
     };
-    void loadFeed(fetchLiveFootballEvents, true, 'API-Football live');
-    void loadFeed(fetchUpcomingFootballEvents, false, 'API-Football avant-match');
+    void loadFeed(fetchLiveFootballEvents, true, 'flux football live');
+    void loadFeed(fetchUpcomingFootballEvents, false, 'flux football avant-match');
+    void fetchHomeMultiSportEvents().then((events) => {
+      if (!active) return;
+      const live = events.filter((event) => isLiveFixture(event));
+      const upcoming = events.filter((event) => !isLiveFixture(event));
+      mergeBucket(live, true);
+      mergeBucket(upcoming, false);
+      void fetchOddsForEvents(events).then((enriched) => {
+        if (!active) return;
+        mergeBucket(enriched.filter((event) => isLiveFixture(event)), true);
+        mergeBucket(enriched.filter((event) => !isLiveFixture(event)), false);
+      });
+    }).catch((error) => console.warn('The Odds API sports accueil indisponible:', error));
     return () => { active = false; };
   }, []);
 
@@ -965,7 +970,7 @@ export default function PopularTab() {
           </>}
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setActiveTopTab('sports')} />
           {visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length === 0
-            ? popularReferenceLiveMatches.map(renderMatchCard)
+            ? <Text style={{ color: bg.textSecondary, paddingHorizontal: 16, paddingVertical: 12 }}>Aucun match réel disponible pour le moment.</Text>
             : <>
                 {visibleCreatedLiveMatches.map(renderMatchCard)}
                 {externalLiveCouponMatches.map(renderMatchCard)}
@@ -973,7 +978,7 @@ export default function PopularTab() {
               </>}
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setActiveTopTab('sports')} />
           {visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length === 0
-            ? popularReferenceUpcomingMatches.map(renderMatchCard)
+            ? <Text style={{ color: bg.textSecondary, paddingHorizontal: 16, paddingVertical: 12 }}>Aucun match réel à venir disponible pour le moment.</Text>
             : <>
                 {visibleCreatedUpcomingMatches.map(renderMatchCard)}
                 {externalUpcomingMatches.slice(0, prematchVisibleLimit).map(renderMatchCard)}
@@ -1009,7 +1014,7 @@ export default function PopularTab() {
           <SportsTopEventsLayout data={sportsTopEventVisuals} onPress={onTile} />
           <SectionHeader title="Populaire EN DIRECT" tag="Sport" onAll={() => setSportFilter('all')} />
           {visibleCreatedLiveMatches.length + externalLiveCouponMatches.length + externalLiveMatches.length === 0
-            ? popularReferenceLiveMatches.map(renderMatchCard)
+            ? <Text style={{ color: bg.textSecondary, paddingHorizontal: 16, paddingVertical: 12 }}>Aucun match réel disponible pour le moment.</Text>
             : <>
                 {visibleCreatedLiveMatches.map(renderMatchCard)}
                 {externalLiveCouponMatches.map(renderMatchCard)}
@@ -1017,7 +1022,7 @@ export default function PopularTab() {
               </>}
           <SectionHeader title="Le meilleur en Avant-match" tag="Sport" onAll={() => setSportFilter('football')} />
           {visibleCreatedUpcomingMatches.length + externalUpcomingMatches.length === 0
-            ? popularReferenceUpcomingMatches.map(renderMatchCard)
+            ? <Text style={{ color: bg.textSecondary, paddingHorizontal: 16, paddingVertical: 12 }}>Aucun match réel à venir disponible pour le moment.</Text>
             : <>
                 {visibleCreatedUpcomingMatches.map(renderMatchCard)}
                 {externalUpcomingMatches.slice(0, prematchVisibleLimit).map(renderMatchCard)}

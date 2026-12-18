@@ -365,6 +365,11 @@ function updateFlight(t) {
   // restent visibles dès le premier frame, sans rupture au bord gauche.
   x = 18 + 360 * Math.pow(position, 1.35);
   y = 126 - 92 * Math.pow(position, 1.15) + 12 * position * position;
+  // Le sprite mesure 64×43 et est centré sur son origine (-32,-21).
+  // Le viewBox mesure 400×154 : on borne donc l’origine pour que toute
+  // la boîte du sprite reste dans le jeu, y compris au dernier frame.
+  const planeX = Math.max(32, Math.min(368, x));
+  const planeY = Math.max(21, Math.min(133, y + 5 * (1 - position)));
   if (videoFlightProfile) {
     flareNode.setAttribute('x', '294');
     flareNode.setAttribute('y', '2');
@@ -377,13 +382,12 @@ function updateFlight(t) {
     flareNode.setAttribute('y', '-28');
     flareNode.setAttribute('width', '65');
     flareNode.setAttribute('height', '54');
-    flareNode.setAttribute('transform', `translate(${x} ${y})`);
+    flareNode.setAttribute('transform', `translate(${planeX} ${planeY - 5 * (1 - position)})`);
   }
   // L’extrémité du tracé doit toucher la queue, jamais le centre de l’image.
   // Le sprite haute résolution est affiché en 64×43 : sa queue est environ
   // 27 px à gauche et 9–11 px sous l’origine selon l’inclinaison du vol.
-  const planeY = y + 5 * (1 - position);
-  trailX = Math.max(18, x - 27);
+  trailX = Math.max(18, planeX - 27);
   trailY = planeY + 9;
   // Comme Aviator, Crash utilise une géométrie normalisée : la forme de la
   // trajectoire reste identique pour tous les tours et seule sa portion
@@ -412,7 +416,7 @@ function updateFlight(t) {
     `L${trailX} ${fillBaseY} Z`,
   ].join(' '));
   fillNode.setAttribute('opacity', position > 0.005 ? '1' : '0');
-  planeNode.setAttribute('transform', `translate(${x} ${planeY})`);
+  planeNode.setAttribute('transform', `translate(${planeX} ${planeY})`);
 }
 
 function applyBotCrashTarget(command) {

@@ -31,7 +31,7 @@ export interface BetEvent {
   team1Logo?: string;
   team2Logo?: string;
   /** Fournisseur et identifiant d'origine du match, conservés dans les coupons. */
-  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'thesportsdb' | 'the-odds-api';
+  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'football-data' | 'thesportsdb' | 'the-odds-api';
   providerEventId?: string;
   /** Marchés bruts renvoyés par le flux live d'API-Football. */
   providerMarkets?: BetProviderMarket[];

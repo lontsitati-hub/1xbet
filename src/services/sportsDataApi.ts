@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import type { BetProviderMarket } from '@/types/bet';
 
 export interface SportsLeague extends LegacySportsLeague {
-  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'thesportsdb' | 'the-odds-api';
+  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'football-data' | 'thesportsdb' | 'the-odds-api';
 }
 
 export interface SportsMarketLine {
@@ -29,7 +29,7 @@ export interface SportsEvent extends LegacySportsEvent {
   marketLines?: { totals?: SportsMarketLine[]; spreads?: SportsMarketLine[]; homeTeamTotals?: SportsMarketLine[]; awayTeamTotals?: SportsMarketLine[] };
   additionalOdds?: { btts?: { yes?: number; no?: number }; drawNoBet?: { home?: number; away?: number }; doubleChance?: { oneX?: number; oneTwo?: number; xTwo?: number } };
   providerMarkets?: BetProviderMarket[];
-  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'thesportsdb' | 'the-odds-api';
+  provider?: 'api-football' | 'highlightly' | 'sportapi.ai' | 'football-data' | 'thesportsdb' | 'the-odds-api';
   oddsProvider?: 'the-odds-api' | 'highlightly';
 }
 
@@ -160,6 +160,14 @@ interface SportApiEnvelope<T> {
   success?: boolean;
   data?: T[];
 }
+interface FootballDataTeam { id?: number; name?: string; crest?: string; }
+interface FootballDataMatch {
+  id?: number; utcDate?: string; status?: string;
+  homeTeam?: FootballDataTeam; awayTeam?: FootballDataTeam;
+  competition?: { id?: number; name?: string; area?: { name?: string } };
+  score?: { fullTime?: { home?: number | null; away?: number | null } };
+}
+interface FootballDataEnvelope { matches?: FootballDataMatch[]; }
 
 const API_FOOTBALL_KEY = Platform.OS === 'web' ? '' : process.env.EXPO_PUBLIC_API_FOOTBALL_KEY?.trim() || '';
 const HAS_API_FOOTBALL_ACCESS = Platform.OS === 'web' || Boolean(API_FOOTBALL_KEY);
@@ -175,6 +183,7 @@ const oddsSportsCache: { expiresAt: number; value: OddsSport[] } = { expiresAt: 
 const oddsEventsCache = new Map<string, { expiresAt: number; value: OddsEvent[] }>();
 const oddsEventMarketsCache = new Map<string, { expiresAt: number; value: OddsEvent | null }>();
 const sportApiCache = new Map<string, { expiresAt: number; value: SportApiMatch[] }>();
+const footballDataCache = new Map<string, { expiresAt: number; value: FootballDataMatch[] }>();
 
 async function requestJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
   const controller = new AbortController();
@@ -243,6 +252,39 @@ async function sportApiRequest(path: string, cacheMs: number): Promise<SportApiM
   const value = Array.isArray(envelope.data) ? envelope.data : [];
   sportApiCache.set(requestUrl, { expiresAt: Date.now() + cacheMs, value });
   return value;
+}
+
+async function footballDataRequest(params: Record<string, string>, cacheMs: number): Promise<FootballDataMatch[]> {
+  if (Platform.OS !== 'web') return [];
+  const requestUrl = `/api/sports/football-data/matches?${new URLSearchParams(params).toString()}`;
+  const cached = footballDataCache.get(requestUrl);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const envelope = await requestJson<FootballDataEnvelope>(requestUrl);
+  const value = Array.isArray(envelope.matches) ? envelope.matches : [];
+  footballDataCache.set(requestUrl, { expiresAt: Date.now() + cacheMs, value });
+  return value;
+}
+
+function footballDataStatus(status: string | undefined) {
+  const value = String(status || '').toUpperCase();
+  if (value === 'IN_PLAY' || value === 'PAUSED' || value === 'LIVE') return 'LIVE';
+  if (value === 'FINISHED' || value === 'POSTPONED' || value === 'CANCELLED') return value;
+  return value || 'NS';
+}
+
+function toFootballDataEvent(row: FootballDataMatch): SportsEvent | null {
+  const home = row.homeTeam; const away = row.awayTeam; const timestamp = row.utcDate;
+  if (!row.id || !home?.name || !away?.name || !timestamp) return null;
+  const status = footballDataStatus(row.status); const score = row.score?.fullTime;
+  return {
+    idEvent: `fdata:${row.id}`, idLeague: row.competition?.id ? `fdata:${row.competition.id}` : undefined,
+    strLeague: row.competition?.name || 'Football', strCountry: row.competition?.area?.name,
+    strEvent: `${home.name} vs ${away.name}`, strTimestamp: timestamp, dateEvent: timestamp.slice(0, 10), strTime: timestamp.slice(11, 16),
+    strStatus: status, strProgress: status === 'LIVE' ? 'En direct' : row.status,
+    strHomeTeam: home.name, strAwayTeam: away.name, idHomeTeam: home.id ? String(home.id) : undefined, idAwayTeam: away.id ? String(away.id) : undefined,
+    strHomeTeamLogo: home.crest, strAwayTeamLogo: away.crest, strHomeTeamBadge: home.crest, strAwayTeamBadge: away.crest,
+    intHomeScore: score?.home ?? null, intAwayScore: score?.away ?? null, provider: 'football-data',
+  };
 }
 
 function sportApiStatus(status: string | undefined) {
@@ -546,33 +588,22 @@ function mergeEventSources(primary: SportsEvent[], complementary: SportsEvent[])
 }
 
 export async function fetchLiveFootballEvents(): Promise<SportsEvent[]> {
-  let primary: SportsEvent[] = [];
-  if (HAS_API_FOOTBALL_ACCESS) {
-    try {
-      const rows = await apiFootballRequest<ApiFootballFixtureRow>(`fixtures?live=all&timezone=${encodeURIComponent(TIMEZONE)}`, 20 * 1000);
-      primary = rows.map(toApiFootballEvent).filter((item): item is SportsEvent => Boolean(item));
-    } catch (error) {
-      console.warn('API-Football live indisponible, Highlightly sera consulté:', error);
-    }
-  }
-  let complementary: SportsEvent[] = [];
-  try {
-    const rows = await fetchHighlightlyMatchesForDate(0);
-    complementary = rows.map(toHighlightlyEvent).filter((item): item is SportsEvent => Boolean(item && item.strStatus === 'LIVE'));
-  } catch (error) {
-    console.warn('Highlightly live indisponible:', error);
-  }
-  let sportApiLive: SportsEvent[] = [];
-  try {
-    const rows = await sportApiRequest(`fixtures/date/${apiFootballDate(0)}`, 30 * 1000);
-    sportApiLive = rows
-      .map(toSportApiEvent)
-      .filter((item): item is SportsEvent => Boolean(item && item.strStatus === 'LIVE'));
-  } catch (error) {
-    console.warn('SportAPI.ai live indisponible:', error);
-  }
-  if (primary.length || complementary.length || sportApiLive.length) return mergeEventSources([...primary, ...complementary], sportApiLive);
-  return (await fetchLegacyLiveFootballEvents()).map((event) => ({ ...event, provider: 'thesportsdb' }));
+  const results = await Promise.allSettled([
+    HAS_API_FOOTBALL_ACCESS ? apiFootballRequest<ApiFootballFixtureRow>(`fixtures?live=all&timezone=${encodeURIComponent(TIMEZONE)}`, 20 * 1000) : Promise.reject(new Error('API-Football key not configured')),
+    fetchHighlightlyMatchesForDate(0),
+    sportApiRequest(`fixtures/date/${apiFootballDate(0)}`, 30 * 1000),
+    footballDataRequest({ dateFrom: apiFootballDate(0), dateTo: apiFootballDate(1) }, 30 * 1000),
+  ]);
+  const [apiFootball, highlightly, sportApi, footballData] = results;
+  if (apiFootball.status === 'rejected') console.warn('API-Football live indisponible:', apiFootball.reason);
+  if (highlightly.status === 'rejected') console.warn('Highlightly live indisponible:', highlightly.reason);
+  if (sportApi.status === 'rejected') console.warn('SportAPI.ai live indisponible:', sportApi.reason);
+  if (footballData.status === 'rejected') console.warn('football-data.org live indisponible:', footballData.reason);
+  const a = apiFootball.status === 'fulfilled' ? apiFootball.value.map(toApiFootballEvent).filter((x): x is SportsEvent => Boolean(x && x.strStatus === 'LIVE')) : [];
+  const h = highlightly.status === 'fulfilled' ? highlightly.value.map(toHighlightlyEvent).filter((x): x is SportsEvent => Boolean(x && x.strStatus === 'LIVE')) : [];
+  const sa = sportApi.status === 'fulfilled' ? sportApi.value.map(toSportApiEvent).filter((x): x is SportsEvent => Boolean(x && x.strStatus === 'LIVE')) : [];
+  const fd = footballData.status === 'fulfilled' ? footballData.value.map(toFootballDataEvent).filter((x): x is SportsEvent => Boolean(x && x.strStatus === 'LIVE')) : [];
+  return mergeEventSources([...a, ...h, ...sa], fd);
 }
 
 export interface ApiFootballLiveOddsSnapshot {
@@ -640,49 +671,23 @@ export async function fetchLiveFootballOddsForFixture(fixtureId: string): Promis
 }
 
 export async function fetchUpcomingFootballEvents(): Promise<SportsEvent[]> {
-  let primary: SportsEvent[] = [];
-  try {
-    if (HAS_API_FOOTBALL_ACCESS) {
-      const now = Date.now();
-      const rows = await fetchApiFootballRowsForNextTwoDates();
-      primary = rows
-        .filter((row) => {
-          const status = String(row.fixture?.status?.short || '').toUpperCase();
-          const kickoff = Date.parse(row.fixture?.date || '');
-          return (status === 'NS' || status === 'TBD') && Number.isFinite(kickoff) && kickoff > now;
-        })
-        .map(toApiFootballEvent)
-        .filter((item): item is SportsEvent => Boolean(item));
-    }
-  } catch (error) {
-    console.warn('API-Football avant-match indisponible, Highlightly sera consulté:', error);
-  }
-  let complementary: SportsEvent[] = [];
-  try {
-    const now = Date.now();
-    const rows = (await Promise.all([0, 1].map((offsetDays) => fetchHighlightlyMatchesForDate(offsetDays)))).flat();
-    complementary = rows
-      .map(toHighlightlyEvent)
-      .filter((item): item is SportsEvent => Boolean(item))
-      .filter((event) => {
-        const kickoff = Date.parse(event.strTimestamp || '');
-        return event.strStatus === 'NS' && Number.isFinite(kickoff) && kickoff > now;
-      });
-  } catch (error) {
-    console.warn('Highlightly avant-match indisponible:', error);
-  }
-  let sportApiUpcoming: SportsEvent[] = [];
-  try {
-    const rows = (await Promise.all([0, 1].map((offsetDays) => sportApiRequest(`fixtures/date/${apiFootballDate(offsetDays)}`, 2 * 60 * 1000)))).flat();
-    const now = Date.now();
-    sportApiUpcoming = rows
-      .map(toSportApiEvent)
-      .filter((item): item is SportsEvent => Boolean(item))
-      .filter((event) => event.strStatus === 'NS' && Number.isFinite(Date.parse(event.strTimestamp || '')) && Date.parse(event.strTimestamp || '') > now);
-  } catch (error) {
-    console.warn('SportAPI.ai avant-match indisponible:', error);
-  }
-  return mergeEventSources([...primary, ...complementary], sportApiUpcoming);
+  const now = Date.now();
+  const results = await Promise.allSettled([
+    HAS_API_FOOTBALL_ACCESS ? fetchApiFootballRowsForNextTwoDates() : Promise.reject(new Error('API-Football key not configured')),
+    Promise.all([0, 1].map((d) => fetchHighlightlyMatchesForDate(d))),
+    Promise.all([0, 1].map((d) => sportApiRequest(`fixtures/date/${apiFootballDate(d)}`, 2 * 60 * 1000))),
+    footballDataRequest({ dateFrom: apiFootballDate(0), dateTo: apiFootballDate(3) }, 2 * 60 * 1000),
+  ]);
+  const [apiFootball, highlightly, sportApi, footballData] = results;
+  if (apiFootball.status === 'rejected') console.warn('API-Football avant-match indisponible:', apiFootball.reason);
+  if (highlightly.status === 'rejected') console.warn('Highlightly avant-match indisponible:', highlightly.reason);
+  if (sportApi.status === 'rejected') console.warn('SportAPI.ai avant-match indisponible:', sportApi.reason);
+  if (footballData.status === 'rejected') console.warn('football-data.org avant-match indisponible:', footballData.reason);
+  const a = apiFootball.status === 'fulfilled' ? apiFootball.value.filter((r) => ['NS', 'TBD'].includes(String(r.fixture?.status?.short || '').toUpperCase()) && Date.parse(r.fixture?.date || '') > now).map(toApiFootballEvent).filter((x): x is SportsEvent => Boolean(x)) : [];
+  const h = highlightly.status === 'fulfilled' ? highlightly.value.flat().map(toHighlightlyEvent).filter((x): x is SportsEvent => Boolean(x)).filter((x) => x.strStatus === 'NS' && Date.parse(x.strTimestamp || '') > now) : [];
+  const sa = sportApi.status === 'fulfilled' ? sportApi.value.flat().map(toSportApiEvent).filter((x): x is SportsEvent => Boolean(x)).filter((x) => x.strStatus === 'NS' && Date.parse(x.strTimestamp || '') > now) : [];
+  const fd = footballData.status === 'fulfilled' ? footballData.value.map(toFootballDataEvent).filter((x): x is SportsEvent => Boolean(x)).filter((x) => ['NS', 'SCHEDULED', 'TIMED'].includes(String(x.strStatus)) && Date.parse(x.strTimestamp || '') > now) : [];
+  return mergeEventSources([...a, ...h, ...sa], fd);
 }
 
 export async function fetchLeagueEvents(leagueId: string): Promise<SportsEvent[]> {
