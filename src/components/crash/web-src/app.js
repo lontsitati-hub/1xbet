@@ -316,6 +316,10 @@ function updateCountdownIndicator(elapsed) {
 function setScene() {
   chart.classList.toggle('is-crashed', phase === 'crash');
   chart.classList.toggle('is-countdown', phase === 'countdown');
+  // Ne pas dépendre uniquement de la cascade CSS pour le sprite : au passage
+  // countdown → flight, le premier rendu doit toujours rendre l'avion visible.
+  planeNode.style.opacity = phase === 'flight' ? '1' : '0';
+  planeNode.style.visibility = phase === 'flight' ? 'visible' : 'hidden';
   countdownNode.style.display = phase === 'countdown' ? 'inline' : 'none';
   const showCountdownIndicator = phase === 'countdown' && Boolean(countdownNode.textContent);
   document.getElementById('countdown-spinner').style.display = showCountdownIndicator ? 'inline' : 'none';
@@ -417,6 +421,8 @@ function updateFlight(t) {
   ].join(' '));
   fillNode.setAttribute('opacity', position > 0.005 ? '1' : '0');
   planeNode.setAttribute('transform', `translate(${planeX} ${planeY})`);
+  planeNode.style.opacity = '1';
+  planeNode.style.visibility = 'visible';
 }
 
 function applyBotCrashTarget(command) {
@@ -919,5 +925,9 @@ if (visualPreset === 'play') {
   noticeNode.hidden = true;
   appShell.classList.remove('reference-dim');
 } else {
-  setInterval(tick, 160);
+  const animateGame = () => {
+    tick();
+    window.requestAnimationFrame(animateGame);
+  };
+  window.requestAnimationFrame(animateGame);
 }
