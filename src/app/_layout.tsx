@@ -42,7 +42,7 @@ interface AuthScreenProps {
 
 const RETRYABLE_AUTH_SPLASH_TIMEOUT_MS = 15_000;
 
-function PwaHead({ backgroundColor = '#EAF0F8' }: { backgroundColor?: string }) {
+function PwaHead({ backgroundColor = '#FFFFFF' }: { backgroundColor?: string }) {
   return (
     <Head>
       <link rel="manifest" href="/manifest.webmanifest" />
@@ -53,7 +53,7 @@ function PwaHead({ backgroundColor = '#EAF0F8' }: { backgroundColor?: string }) 
       <meta name="mobile-web-app-capable" content="yes" />
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <meta name="theme-color" content="#03346D" />
-      <style>{`html, body, #root { width: 100%; height: 100%; min-height: 100%; margin: 0; padding: 0; background: ${backgroundColor}; } @supports (height: 100dvh) { html, body, #root { height: 100dvh; min-height: 100dvh; } }`}</style>
+      <style>{`html, body, #root { width: 100%; height: 100%; min-height: 100%; margin: 0; padding: 0; overflow: hidden; background: ${backgroundColor}; } body > #root, #root > div { width: 100%; min-height: 100%; } @supports (height: 100dvh) { html, body, #root, body > #root, #root > div { height: 100dvh; min-height: 100dvh; } }`}</style>
     </Head>
   );
 }
