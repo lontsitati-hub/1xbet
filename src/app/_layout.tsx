@@ -42,7 +42,7 @@ interface AuthScreenProps {
 
 const RETRYABLE_AUTH_SPLASH_TIMEOUT_MS = 15_000;
 
-function PwaHead() {
+function PwaHead({ backgroundColor = '#EAF0F8' }: { backgroundColor?: string }) {
   return (
     <Head>
       <link rel="manifest" href="/manifest.webmanifest" />
@@ -53,6 +53,7 @@ function PwaHead() {
       <meta name="mobile-web-app-capable" content="yes" />
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <meta name="theme-color" content="#03346D" />
+      <style>{`html, body, #root { margin: 0; min-height: 100%; background: ${backgroundColor}; }`}</style>
     </Head>
   );
 }
@@ -475,8 +476,8 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <PwaHead />
-      <View style={layoutStyles.root}>
+      <PwaHead backgroundColor={rootPalette.appBg} />
+      <View style={[layoutStyles.root, { backgroundColor: rootPalette.appBg }]}>
         <Stack
           screenOptions={{
             headerShown: false,
@@ -556,7 +557,7 @@ export default function RootLayout() {
 }
 
 const layoutStyles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, minHeight: '100%' },
   neutralStartupSplash: { flex: 1, backgroundColor: '#101820' },
   themeSplashOverlay: { ...StyleSheet.absoluteFill, zIndex: 2000, elevation: 2000 },
 });
