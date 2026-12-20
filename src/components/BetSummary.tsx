@@ -73,7 +73,7 @@ export const BetSummary: React.FC<BetSummaryProps> = ({ betSlip }) => {
                 adjustsFontSizeToFit
                 minimumFontScale={0.78}
               >
-                Événements : {eventCount}
+                Nombre d'événements : {eventCount}
               </Text>
             </View>
             <Text

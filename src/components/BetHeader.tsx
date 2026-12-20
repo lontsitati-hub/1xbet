@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, getBackgroundPalette, getCouponTextPalette } from '../constants/theme';
 import { BetSlip } from '../types/bet';
@@ -101,12 +101,6 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
 
   const firstEvent = betSlip.events && betSlip.events[0];
   const couponEventCount = betSlip.events?.length || betSlip.eventCount || 0;
-  const competitionLabel = (() => {
-    const tournament = String(firstEvent?.tournament || '').trim();
-    if (/europa/i.test(tournament)) return 'Europa League';
-    if (/champions league|ligue des champions/i.test(tournament)) return 'Champions League';
-    return tournament.replace(/^UEFA\s+/i, '').trim();
-  })();
   const isFifa = Boolean(firstEvent?.tournament?.trim().toUpperCase().startsWith('FIFA'));
   const normalizedStatus = String(betSlip.status || '').toLowerCase();
   const isWonOrPaid = normalizedStatus === 'gagné' || normalizedStatus === 'gagne' || normalizedStatus === 'payé' || normalizedStatus === 'paye';
@@ -147,12 +141,6 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
     <View style={[styles.container, { backgroundColor: bg.cardBg }]}>
 
       <View style={styles.headerRow}>
-        <View style={styles.couponIconWrap}>
-          <Image source={require('../../assets/images/icon_combine_new.png')} style={styles.couponIcon} resizeMode="contain" accessibilityLabel="Coupon combiné" />
-          <View style={[styles.statusBadge, { backgroundColor: isLost ? COLORS.dangerRed : isWonOrPaid ? COLORS.successGreen : activeColor }]}>
-            <Ionicons name={isLost ? 'close' : 'checkmark'} size={12} color="#FFFFFF" />
-          </View>
-        </View>
         <View style={styles.headerInfo}>
         {/* Ligne 1 : date et badge de direct, exactement comme sur la maquette */}
         <View style={styles.dateRow}>
@@ -173,7 +161,6 @@ export const BetHeader: React.FC<BetHeaderProps> = ({ betSlip, hideFifaCombinedI
           <Text style={[styles.idText, { color: couponText.primary }]}>№ {formatTicketNumberForDisplay(betSlip.id)}</Text>
         </View>
         </View>
-        {competitionLabel ? <Text style={[styles.competitionBadge, { backgroundColor: activeColor }]} numberOfLines={1}>{competitionLabel}</Text> : null}
       </View>
       {/* Perforation alignée sur toute la largeur du ticket, comme entre les matchs. */}
       <View style={styles.separatorBleed}>
@@ -222,20 +209,6 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  couponIconWrap: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#F0F3F8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 13,
-    position: 'relative',
-  },
-  couponIcon: {
-    width: 34,
-    height: 34,
   },
   headerInfo: {
     flex: 1,
@@ -344,16 +317,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flexWrap: 'wrap',
-  },
-  competitionBadge: {
-    maxWidth: 132,
-    borderRadius: 5,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'center',
   },
   separatorBleed: {
     // BetHeader applique 12 px de padding horizontal ; on annule ce retrait
