@@ -179,6 +179,14 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
   const isFifaSimple = couponEventCount === 1 && fifaEvents.length > 0;
   const isMortalKombatSimple = couponEventCount === 1 && Boolean(item.events?.[0] && isMortalKombatEvent(item.events[0]));
   const isPokerSimple = couponEventCount === 1 && Boolean(item.events?.[0] && isPokerEvent(item.events[0]));
+  const competitionLabel = (() => {
+    const tournament = String(item.events?.[0]?.tournament || '').trim();
+    if (/europa/i.test(tournament)) return 'Europa League';
+    if (/champions league|ligue des champions/i.test(tournament)) return 'UCL';
+    if (/premier league/i.test(tournament)) return 'EPL';
+    if (/uecl|conference league/i.test(tournament)) return 'UECL';
+    return tournament.replace(/^UEFA\s+/i, '').trim();
+  })();
 
   const formatCurrency = (val: number) => {
     if (val % 1 !== 0) {
@@ -259,28 +267,13 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
                     <Ionicons name={isLost ? 'close' : 'checkmark'} size={10} color="#FFFFFF" />
                   </View>
                 </>
-              ) : isWonOrPaid ? (
-                <Image source={require('../../assets/images/icon_combine_won.png')} style={styles.statusImage} />
-              ) : isAccepted ? (
-                <Image source={require('../../assets/images/icon_combine_accepted.png')} style={styles.statusImage} />
               ) : (
                 <>
-                  <View style={[styles.circleBg, { backgroundColor: bg.appBg, borderColor: bg.divider }]}>
-                    <View style={styles.switchIconContainer}>
-                      <View style={styles.toggleRow}>
-                        <View style={styles.toggleTrack}>
-                          <View style={[styles.toggleThumb, { alignSelf: 'flex-end' }]} />
-                        </View>
-                      </View>
-                      <View style={[styles.toggleRow, { marginTop: 3 }]}>
-                        <View style={styles.toggleTrack}>
-                          <View style={[styles.toggleThumb, { alignSelf: 'flex-start' }]} />
-                        </View>
-                      </View>
-                    </View>
+                  <View style={[styles.circleBg, { backgroundColor: bg.appBg, borderColor: bg.divider }] }>
+                    <Image source={require('../../assets/images/icon_combine_new.png')} style={styles.historyFootballIcon} resizeMode="contain" />
                   </View>
-                  <View style={[styles.checkmarkBadge, { backgroundColor: isLost ? COLORS.dangerRed : activeColor }]}>
-                    <Ionicons name={isLost ? 'close' : 'checkmark'} size={10} color="#FFFFFF" />
+                  <View style={[styles.checkmarkBadge, { backgroundColor: isLost ? COLORS.dangerRed : isWonOrPaid ? COLORS.successGreen : activeColor }]}>
+                    <Ionicons name={isLost ? 'remove' : 'checkmark'} size={10} color="#FFFFFF" />
                   </View>
                 </>
               )}
@@ -296,6 +289,9 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
                   <Ionicons name="layers" size={13} color={bg.textSecondary} style={styles.layersIcon} />
                   <Text style={[styles.eventCountText, { color: bg.textPrimary }]}>{couponEventCount}</Text>
                 </>
+              )}
+              {competitionLabel && (
+                <Text style={[styles.competitionBadge, { backgroundColor: activeColor }]} numberOfLines={1}>{competitionLabel}</Text>
               )}
               {hasLiveEvent && (
                 <View style={[styles.liveBadge, { backgroundColor: '#FF3838' }]}>
@@ -570,6 +566,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
     fontFamily: 'System',
+  },
+  competitionBadge: {
+    marginLeft: 6,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
   },
   moreButton: {
     width: 32,
