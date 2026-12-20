@@ -80,7 +80,7 @@ export default function EditSellAmountScreen() {
             autoFocus
           />
           <Text style={[styles.description, { color: bg.textSecondary }]}>
-            Choisissez librement le montant de vente, indépendamment de la mise et de la cote.
+            Choisissez le montant de vente, de 0 ₣ jusqu’au gain maximal du coupon.
           </Text>
           {validationError ? <Text style={styles.validationError}>{validationError}</Text> : null}
 
