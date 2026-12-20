@@ -24,21 +24,24 @@ export default function MatchDetailsTab() {
     }, 1000);
   }, []);
 
-  // Grab first event or fallback to static defaults matching the user's screenshot
-  const activeEvent = (betSlip && betSlip.events && betSlip.events[0]) || {
-    sport: 'Football',
-    tournament: 'Islande. 1er Division',
-    team1: 'HK Kopavogur',
-    team2: 'Grindavik',
-    team1CountryCode: 'is', // Iceland flag
-    team2CountryCode: 'is',
-    odd: 2,
-    betType: 'Score exact',
-    score: '2 : 2',
-    scorePeriod1: '2-1',
-    scorePeriod2: '0-1',
-    date: '21 juin 2026 (20:15)',
-  };
+  const activeEvent = betSlip?.events?.[0];
+  if (!activeEvent) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" />
+        <Image source={require('../../../assets/images/stadium_new.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12, 35, 51, 0.7)' }]} />
+        <View style={styles.emptyHero}>
+          <TouchableOpacity onPress={() => setShowMatchDetails(false)} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Statistiques</Text>
+          <Text style={styles.emptyTitle}>Aucun match sélectionné</Text>
+          <Text style={styles.emptyText}>Sélectionnez un match réel pour afficher ses détails.</Text>
+        </View>
+      </View>
+    );
+  }
   const isMortalKombat = isMortalKombatEvent(activeEvent);
   const renderTeamBadge = (side: 'home' | 'away', size: number) => {
     const isFootballSport = String(activeEvent.sport || '').trim().toLowerCase() === 'football';
@@ -266,6 +269,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0C2333',
+  },
+  emptyHero: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  emptyText: {
+    color: '#C8DBE5',
+    textAlign: 'center',
+    fontSize: 14,
   },
   mortalBackground: {
     ...StyleSheet.absoluteFill,
