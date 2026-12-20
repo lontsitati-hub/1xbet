@@ -46,10 +46,10 @@ export const getCouponTextPalette = (mode: BackgroundMode, bg: BackgroundPalette
 
 export const BACKGROUND_PALETTES: Record<BackgroundMode, BackgroundPalette> = {
   light: {
-    appBg: '#FFFFFF',
+    appBg: '#EEF2F6',
     cardBg: '#FFFFFF',
     headerBg: '#FFFFFF',
-    sectionBg: '#F1F3F6',
+    sectionBg: '#EEF2F6',
     tabBarBg: '#FFFFFF',
     textPrimary: '#162B3A',
     textSecondary: '#7D8B96',

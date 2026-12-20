@@ -1027,12 +1027,12 @@ function PopularContent() {
   const liveRailMatches = useMemo(() => {
     const realMatches = [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches];
     const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
-    return uniqueMatches.length > 0 ? uniqueMatches : popularReferenceLiveMatches;
+    return uniqueMatches;
   }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, visibleCreatedLiveMatches]);
   const upcomingRailMatches = useMemo(() => {
     const realMatches = [...visibleCreatedUpcomingMatches, ...externalUpcomingMatches.slice(0, prematchVisibleLimit), ...externalMultiSportUpcomingMatches.slice(0, prematchVisibleLimit)];
     const uniqueMatches = [...new Map(realMatches.map(match => [match.sourceEvent?.id || match.id, match])).values()];
-    return uniqueMatches.length > 0 ? uniqueMatches : popularReferenceUpcomingMatches;
+    return uniqueMatches;
   }, [externalMultiSportUpcomingMatches, externalUpcomingMatches, prematchVisibleLimit, visibleCreatedUpcomingMatches]);
   const openMatch = (match: Match) => {
     const selected = match.sourceEvent || toBetEvent(match);
@@ -1109,7 +1109,7 @@ function PopularContent() {
   const liveTournamentItems = useMemo<Tournament[]>(() => {
     const groups = new Map<string, Set<string>>();
     [...visibleCreatedLiveMatches, ...externalLiveCouponMatches, ...externalLiveMatches, ...externalMultiSportLiveMatches].forEach(match => { const ids = groups.get(match.league) || new Set<string>(); ids.add(match.sourceEvent?.id || match.id); groups.set(match.league, ids); });
-    return groups.size ? [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) })) : tournaments.map(item => ({ id: item.id, title: item.title, count: '—', demo: true }));
+    return [...groups].map(([title, ids]) => ({ id: `league-${title}`, title, count: String(ids.size), countryCode: countryForLeague(title) }));
   }, [externalLiveCouponMatches, externalLiveMatches, externalMultiSportLiveMatches, visibleCreatedLiveMatches]);
 
   return (
