@@ -15,7 +15,7 @@ export interface AdminMatch {
   awayTeam: string;
   awayLogo: string;
   league: string;
-  sport?: 'football' | 'fifa' | 'mortal-kombat' | 'poker';
+  sport?: 'football' | 'nba' | 'fifa' | 'mortal-kombat' | 'poker';
   leagueLogo: string;
   date: string;             // ISO string
   status: string;           // "NS", "LIVE", "FT", etc.
@@ -74,7 +74,10 @@ export type BetOption =
   | '1X2 + Chaque équipe va marquer — V2 et Oui'
   | 'Score exact' | 'HT V1' | 'HT Nul' | 'HT V2' | 'Handicap -1.5'
   | 'Carte haute' | 'Une paire' | 'Deux paires' | 'Brelan' | 'Quinte' | 'Couleur' | 'Full House' | 'Carré' | 'Quinte flush' | 'Quinte flush royale'
-  | 'Main 1' | 'Main 2' | 'Main 3' | 'Main 4' | 'Main 5' | 'Main 6';
+  | 'Main 1' | 'Main 2' | 'Main 3' | 'Main 4' | 'Main 5' | 'Main 6'
+  | 'Vainqueur NBA — Équipe 1' | 'Vainqueur NBA — Équipe 2'
+  | 'NBA — Handicap équipe 1' | 'NBA — Handicap équipe 2'
+  | 'NBA — Plus de points' | 'NBA — Moins de points';
 
 export const MORTAL_KOMBAT_BET_OPTIONS_KEY = 'onexbet:mortal-kombat-bet-options:v1';
 

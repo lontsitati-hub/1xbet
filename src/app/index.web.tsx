@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Animated, Image, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBetStore } from '@/store/useBetStore';
@@ -96,8 +96,12 @@ function HistoryTabContent() {
             <Ionicons name="chevron-down" size={14} color={bg.textSecondary} style={styles.chevron} />
           </TouchableOpacity>
           <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.headerActionButton} accessibilityRole="button" accessibilityLabel={language === 'fr' ? 'Filtrer l’historique' : 'Filter history'}><Ionicons name="options-outline" size={21} color={activeColor} /></TouchableOpacity>
-            <TouchableOpacity style={styles.headerActionButton} accessibilityRole="button" accessibilityLabel={language === 'fr' ? 'Changer l’affichage' : 'Change view'}><Ionicons name="list-outline" size={23} color={activeColor} /></TouchableOpacity>
+            <TouchableOpacity style={styles.headerActionButton} accessibilityRole="button" accessibilityLabel={language === 'fr' ? 'Filtrer l’historique' : 'Filter history'}>
+              <Image source={require('../../assets/images/history-filter-icon.png')} style={styles.historyFilterIcon} resizeMode="contain" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.headerActionButton} accessibilityRole="button" accessibilityLabel={language === 'fr' ? 'Changer l’affichage' : 'Change view'}>
+              <Image source={require('../../assets/images/history-list-icon.png')} style={styles.historyListIcon} resizeMode="contain" />
+            </TouchableOpacity>
           </View>
         </View>
         <View style={styles.balanceSection}>
@@ -183,6 +187,8 @@ const styles = StyleSheet.create({
   chevron: { marginLeft: 4, top: 1 },
   headerActions: { position: 'absolute', right: 16, height: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerActionButton: { width: 30, height: 42, justifyContent: 'center', alignItems: 'center' },
+  historyFilterIcon: { width: 24, height: 25 },
+  historyListIcon: { width: 26, height: 25 },
   balanceSection: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 7, marginBottom: 10 },
   balanceLabel: { fontSize: 12, fontWeight: '500', marginBottom: 2 },
   balanceText: { fontSize: 23, fontWeight: '800' },

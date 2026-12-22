@@ -21,7 +21,7 @@ export interface MacheRow {
   score: string;
   odd: number;
   betOption: string;
-  sport?: 'football' | 'fifa' | 'mortal-kombat' | 'poker';
+  sport?: 'football' | 'nba' | 'fifa' | 'mortal-kombat' | 'poker';
   fifaDurationMs?: number;
   mortalKombatDurationMs?: number;
   pokerDurationMs?: number;

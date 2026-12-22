@@ -13,7 +13,7 @@ export interface MacheRow {
   oddV1?: number;
   oddNul?: number;
   oddV2?: number;
-  sport?: 'football' | 'fifa' | 'mortal-kombat' | 'poker';
+  sport?: 'football' | 'nba' | 'fifa' | 'mortal-kombat' | 'poker';
   fifaDurationMs?: number;
   mortalKombatDurationMs?: number;
   pokerDurationMs?: number;

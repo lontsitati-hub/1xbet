@@ -93,6 +93,9 @@ const BET_COLORS: Record<BetOption, string> = {
   'Carte haute': '#64748B', 'Une paire': '#2563EB', 'Deux paires': '#16A085', 'Brelan': '#15803D', 'Quinte': '#DC2626',
   'Couleur': '#0F766E', 'Full House': '#7C3AED', 'Carré': '#B45309', 'Quinte flush': '#9F1239', 'Quinte flush royale': '#7F1D1D',
   'Main 1': '#176B87', 'Main 2': '#176B87', 'Main 3': '#176B87', 'Main 4': '#176B87', 'Main 5': '#176B87', 'Main 6': '#176B87',
+  'Vainqueur NBA — Équipe 1': '#2563EB', 'Vainqueur NBA — Équipe 2': '#DC2626',
+  'NBA — Handicap équipe 1': '#0F766E', 'NBA — Handicap équipe 2': '#7C3AED',
+  'NBA — Plus de points': '#15803D', 'NBA — Moins de points': '#B45309',
 };
 
 export default function CouponBuilderTab({ onPublish }: { onPublish: () => void }) {

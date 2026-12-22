@@ -280,6 +280,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
   const isFifaEvent = event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA');
   const isMortalKombat = isMortalKombatEvent(event);
   const isPokerEvent = event.sport === 'Poker' || /^(?:LTAR|TvBet)\s+Poker$/i.test(event.tournament.trim());
+  const competitionLabel = (() => {
+    const tournament = String(event.tournament || '').trim();
+    if (/europa/i.test(tournament)) return 'Europa League';
+    if (/champions league|ligue des champions/i.test(tournament)) return 'Champions League';
+    return tournament.replace(/^UEFA\s+/i, '').trim();
+  })();
   const [clockMs, setClockMs] = useState(Date.now());
   useEffect(() => {
     if ((!isFifaEvent && !isMortalKombat && !isPokerEvent) || (!event.scheduledAt && !event.liveStartedAt && !event.isLive)) return undefined;
@@ -375,6 +381,9 @@ export const EventCard: React.FC<EventCardProps> = ({ event, couponId, couponDat
       >
         {/* En-tête du coupon : tournoi et date. Le logo FIFA est réservé à l’historique. */}
         <View style={[styles.cardHeader, isFifaEvent && { marginBottom: 2 }, isPokerEvent && styles.pokerCardHeader]}>
+          {competitionLabel && !isPokerEvent && (
+            <Text style={[styles.competitionBadge, { backgroundColor: activeColor }]} numberOfLines={1}>{competitionLabel}</Text>
+          )}
           {!isFifaEvent ? (
             <View style={[styles.classicSportIcon, isPokerEvent && styles.pokerIconBox]}>
               {isMortalKombatEvent(event) ? (
@@ -597,6 +606,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     marginBottom: 8,
+    position: 'relative',
+    paddingTop: 2,
+  },
+  competitionBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    maxWidth: 126,
+    borderRadius: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    textAlign: 'center',
+    zIndex: 2,
   },
   pokerIconBox: {
     width: 27,

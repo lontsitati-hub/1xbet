@@ -103,10 +103,10 @@ const formatCardDate = (dateStr: string): string => {
   }
   const dd = String(parsed.getDate()).padStart(2, '0');
   const mm = String(parsed.getMonth() + 1).padStart(2, '0');
-  const yy = String(parsed.getFullYear()).substring(2);
+  const yyyy = String(parsed.getFullYear());
   const hh = String(parsed.getHours()).padStart(2, '0');
   const min = String(parsed.getMinutes()).padStart(2, '0');
-  return `${dd}.${mm}.${yy} (${hh}:${min})`;
+  return `${dd}.${mm}.${yyyy} (${hh}:${min})`;
 };
 
 interface HistoryCardProps {
@@ -176,15 +176,19 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
     }))
   );
   const couponEventCount = item.events?.length || item.eventCount || 0;
+  const completedEventCount = (item.events ?? []).filter((event) => {
+    const status = String(event.status || '').toLowerCase();
+    return ['gagné', 'gagne', 'payé', 'paye', 'perdu', 'remboursé', 'rembourse'].includes(status);
+  }).length;
   const isFifaSimple = couponEventCount === 1 && fifaEvents.length > 0;
   const isMortalKombatSimple = couponEventCount === 1 && Boolean(item.events?.[0] && isMortalKombatEvent(item.events[0]));
   const isPokerSimple = couponEventCount === 1 && Boolean(item.events?.[0] && isPokerEvent(item.events[0]));
   const competitionLabel = (() => {
     const tournament = String(item.events?.[0]?.tournament || '').trim();
-    if (/europa/i.test(tournament)) return 'Europa League';
     if (/champions league|ligue des champions/i.test(tournament)) return 'UCL';
     if (/premier league/i.test(tournament)) return 'EPL';
     if (/uecl|conference league/i.test(tournament)) return 'UECL';
+    if (/europa/i.test(tournament)) return 'Europa League';
     return tournament.replace(/^UEFA\s+/i, '').trim();
   })();
 
@@ -284,29 +288,23 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
             <Text style={[styles.dateIdText, { color: bg.textSecondary }]}>{formatCardDate(item.date)}</Text>
             <View style={styles.titleRow}>
               <Text style={[styles.titleText, { color: bg.textPrimary }]}>{label(couponEventCount === 1 ? 'Simple' : 'Combiné')}</Text>
-              {couponEventCount >= 2 && (
-                <>
-                  <Ionicons name="layers" size={13} color={bg.textSecondary} style={styles.layersIcon} />
-                  <Text style={[styles.eventCountText, { color: bg.textPrimary }]}>{couponEventCount}</Text>
-                </>
-              )}
-              {competitionLabel && (
-                <Text style={[styles.competitionBadge, { backgroundColor: activeColor }]} numberOfLines={1}>{competitionLabel}</Text>
-              )}
+            </View>
+            <View style={styles.numberBadgeRow}>
+              <Text style={[styles.numberText, { color: bg.textPrimary }]}>№ {formatTicketNumberForDisplay(item.id)}</Text>
               {hasLiveEvent && (
                 <View style={[styles.liveBadge, { backgroundColor: '#FF3838' }]}>
                   <View style={styles.liveDot} />
                   <Text style={styles.liveBadgeText}>{label('EN DIRECT')}</Text>
                 </View>
               )}
+              {competitionLabel && (
+                <Text style={[styles.competitionBadge, { backgroundColor: activeColor }]} numberOfLines={1}>{competitionLabel}</Text>
+              )}
             </View>
           </View>
         </View>
 
         <View style={styles.cardActions}>
-          <TouchableOpacity style={styles.actionIconButton}>
-            <Ionicons name="notifications-outline" size={24} color={activeColor} />
-          </TouchableOpacity>
           <TouchableOpacity
             style={styles.moreButton}
             onPress={(event) => {
@@ -320,6 +318,15 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({ item }) => {
             <Ionicons name="ellipsis-horizontal" size={20} color={activeColor} />
           </TouchableOpacity>
         </View>
+      </View>
+
+      <View style={[styles.cardSeparator, { borderTopColor: bg.divider }]} />
+      <View style={styles.summaryRow}>
+        <View style={styles.summaryLabelRow}>
+          <Ionicons name="layers" size={20} color={activeColor} />
+          <Text style={[styles.summaryLabel, { color: bg.textPrimary }]}>{label('Événements')} : {couponEventCount}</Text>
+        </View>
+        <Text style={[styles.summaryCompleted, { color: bg.textPrimary }]}>{completedEventCount} sur {couponEventCount} terminés</Text>
       </View>
 
       <View style={styles.detailsList}>
@@ -529,6 +536,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  numberBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+    flexWrap: 'wrap',
+  },
+  numberText: {
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 17,
+  },
   titleText: {
     fontSize: 16,
     fontWeight: '800',
@@ -575,6 +593,35 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
+  },
+  cardSeparator: {
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    marginHorizontal: 8,
+    marginTop: 7,
+    marginBottom: 9,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    marginBottom: 8,
+  },
+  summaryLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: 0,
+  },
+  summaryLabel: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginLeft: 6,
+  },
+  summaryCompleted: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginLeft: 8,
   },
   moreButton: {
     width: 32,

@@ -33,12 +33,14 @@ import Text, { ReferenceTextProvider } from '@/components/reference/ReferenceTex
 import { useReferenceLabel } from '@/components/reference/referenceLabels';
 import { getReferenceCountdown } from '@/components/reference/referenceCountdown';
 import { getLocalCountryFlag } from '@/constants/localCountryFlags';
+import { getNbaLogo } from '@/constants/nbaLogos';
 import { useAppLanguage } from '@/services/appLanguage';
 
 const BLUE = '#2E79C9';
 const MUTED = '#70879A';
 const CARD = '#FFFFFF';
 const PAGE = '#EEF2F6';
+const NBA_ARENA_BACKGROUND = '/manus-storage/public/async-images/upjlMG0AIy5IXKnBP2iBva/image-1.webp';
 
 type ImageSource = number;
 type Tile = { id: string; title: string; subtitle?: string; image: ImageSource; showLabel?: boolean };
@@ -332,11 +334,10 @@ const getFootballTeamImage = (_team: string, explicitLogo?: string) =>
   explicitLogo && isValidImageUrl(explicitLogo) ? { uri: explicitLogo.trim() } : undefined;
 const getProviderFootballTeamImage = (explicitLogo?: string) =>
   explicitLogo && /^https:\/\//i.test(explicitLogo) ? { uri: explicitLogo } : undefined;
-const hasRealProviderLogos = (event: SportsEvent) =>
-  event.provider === 'the-odds-api' || (
-    isValidImageUrl(event.strHomeTeamLogo || event.strHomeTeamBadge) &&
-    isValidImageUrl(event.strAwayTeamLogo || event.strAwayTeamBadge)
-  );
+// Un match fourni par une API reste réel même si le fournisseur ne renvoie pas
+// les deux écussons. Dans ce cas, on affiche les équipes sans inventer d’image.
+const hasRealProviderTeams = (event: SportsEvent) =>
+  Boolean(event.provider && event.strHomeTeam?.trim() && event.strAwayTeam?.trim());
 
 function SectionHeader({ title, tag, color, onAll, allLabel = 'Tout', showFilter = false }: { title: string; tag?: string; color?: string; onAll?: () => void; allLabel?: string; showFilter?: boolean }) {
   const bg = usePopularPalette();
@@ -516,8 +517,7 @@ function OddsRow({ odds, labels = ['V1', 'X', 'V2'], bg, onSelectOdd }: { odds: 
   return <View style={styles.oddsRow}>{odds.map((odd, index) => {
     const numericOdd = Number(String(odd).replace(',', '.'));
     const enabled = Boolean(onSelectOdd && Number.isFinite(numericOdd) && numericOdd > 0 && odd !== '—');
-    const oddsBackground = index === 0 && bg.statusBarStyle === 'dark-content' ? '#E9F3FA' : bg.pillBg;
-    return <TouchableOpacity key={`${choices[index]}-${odd}`} disabled={!enabled} onPress={() => enabled && onSelectOdd?.(choices[index], numericOdd)} activeOpacity={0.75} style={[styles.odd, index === 0 && styles.oddSelected, enabled && styles.oddInteractive, !enabled && styles.oddDisabled, { backgroundColor: bg.statusBarStyle === 'dark-content' ? (index === 0 ? oddsBackground : bg.inputBg) : bg.appBg, borderColor: bg.border }]}>
+    return <TouchableOpacity key={`${choices[index]}-${odd}`} disabled={!enabled} onPress={() => enabled && onSelectOdd?.(choices[index], numericOdd)} activeOpacity={0.75} style={[styles.odd, enabled && styles.oddInteractive, !enabled && styles.oddDisabled, { backgroundColor: bg.statusBarStyle === 'dark-content' ? bg.inputBg : bg.appBg, borderColor: bg.border }]}>
       <Text style={[styles.oddLabel, { color: bg.textSecondary }]}>{labels[index]}</Text><Text style={[styles.oddValue, { color: bg.textPrimary }]}>{odd || '—'}</Text>
     </TouchableOpacity>;
   })}</View>;
@@ -549,25 +549,27 @@ function MatchCard({ match, bg, onPress, onSelectOdd }: { match: Match; bg: Popu
   const isPoker = Boolean(match.sourceEvent && isPokerEvent(match.sourceEvent));
   const isMortal = Boolean(match.sourceEvent && isMortalKombatEvent(match.sourceEvent));
   const isDrawlessSport = ['Basketball', 'Ice Hockey', 'American Football'].includes(String(match.sport || ''));
-  const headerIcon = isPoker ? null : isMortal ? require('@/assets/images/mortal-kombat/mortal-kombat-sport-icon.png') : match.sport === 'E-sport' ? require('@/assets/images/video-reference-icons/top-esport-transparent-4x.png') : require('@/assets/images/icon_sport_football-dark-transparent.png');
-  const logo = (image: any) => <MatchTeamLogo source={image} bg={bg} />;
-  return <View style={[styles.matchCard, { width: Math.min(width * .88, 540), backgroundColor: bg.cardBg }]}>
+  const isBasketball = /basket|nba/i.test(`${match.sport || ''} ${match.league || ''}`);
+  const headerIcon = isPoker ? null : isMortal ? require('@/assets/images/mortal-kombat/mortal-kombat-sport-icon.png') : isBasketball ? require('@/assets/images/popular-video-crops/sports-first-video/basketball-transparent-4x.png') : match.sport === 'E-sport' ? require('@/assets/images/video-reference-icons/top-esport-transparent-4x.png') : require('@/assets/images/icon_sport_football-dark-transparent.png');
+  const logo = (image: any, teamName: string) => <MatchTeamLogo source={image || (isBasketball ? getNbaLogo(teamName) : undefined)} bg={bg} />;
+  return <View style={[styles.matchCard, isBasketball && styles.nbaMatchCard, { width: Math.min(width * .88, 540), backgroundColor: bg.cardBg }]}>
+    {isBasketball && <Image source={{ uri: NBA_ARENA_BACKGROUND }} style={styles.nbaArenaBackground} resizeMode="cover" />}
     <View style={styles.matchHeader}>
       <TouchableOpacity onPress={onPress} style={styles.leagueWithIcon} activeOpacity={.85}>
         {headerIcon && <Image source={headerIcon} style={styles.matchSportIcon} resizeMode="contain" />}
         <Text style={[styles.leagueText, { color: bg.textSecondary }]} numberOfLines={1}>{match.league}</Text>
       </TouchableOpacity>
       <View style={styles.matchActions}>
-        <TouchableOpacity accessibilityLabel={label('Information')} onPress={onPress} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Ionicons name="tv-outline" size={18} color={accent} />{isSoon && <Text style={styles.soonBadge}>Soon</Text>}</TouchableOpacity>
-        <TouchableOpacity accessibilityLabel={label('Rappel local')} accessibilityState={{ selected: reminder }} onPress={() => setReminder(value => !value)} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Ionicons name={reminder ? 'notifications' : 'notifications-outline'} size={19} color={accent} /></TouchableOpacity>
-        <TouchableOpacity accessibilityLabel={label('Favoris')} accessibilityState={{ selected: favorite }} onPress={() => setFavorite(value => !value)} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Ionicons name={favorite ? 'star' : 'star-outline'} size={21} color={accent} /></TouchableOpacity>
+        <TouchableOpacity accessibilityLabel={label('Information')} onPress={onPress} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Image source={require('../../../assets/images/match-tv-icon.png')} style={styles.matchActionIcon} resizeMode="contain" />{isSoon && <Text style={styles.soonBadge}>Soon</Text>}</TouchableOpacity>
+        <TouchableOpacity accessibilityLabel={label('Rappel local')} accessibilityState={{ selected: reminder }} onPress={() => setReminder(value => !value)} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Image source={require('../../../assets/images/match-bell-icon.png')} style={styles.matchActionIcon} resizeMode="contain" /></TouchableOpacity>
+        <TouchableOpacity accessibilityLabel={label('Favoris')} accessibilityState={{ selected: favorite }} onPress={() => setFavorite(value => !value)} style={[styles.roundMatchAction, { backgroundColor: bg.appBg }]}><Image source={require('../../../assets/images/match-star-icon.png')} style={styles.matchActionIcon} resizeMode="contain" /></TouchableOpacity>
       </View>
     </View>
     <TouchableOpacity onPress={onPress} activeOpacity={.88}>
       <View style={styles.teamsRow}>
-        <View style={[styles.teamBlock, styles.teamBlockInline]}><Text style={[styles.team, { color: bg.textPrimary }]} numberOfLines={2}>{match.team1}</Text>{logo(match.team1Image)}</View>
+        <View style={[styles.teamBlock, styles.teamBlockInline]}><Text style={[styles.team, { color: bg.textPrimary }]} numberOfLines={2}>{match.team1}</Text>{logo(match.team1Image, match.team1)}</View>
         <Text style={[styles.score, { color: bg.textPrimary }]}>{match.score && match.score !== 'VS' ? match.score.replace(' - ', ' : ') : 'VS'}</Text>
-        <View style={[styles.teamBlock, styles.teamBlockInline]}>{logo(match.team2Image)}<Text style={[styles.team, { color: bg.textPrimary }]} numberOfLines={2}>{match.team2}</Text></View>
+        <View style={[styles.teamBlock, styles.teamBlockInline]}>{logo(match.team2Image, match.team2)}<Text style={[styles.team, { color: bg.textPrimary }]} numberOfLines={2}>{match.team2}</Text></View>
       </View>
       <View style={styles.matchStatus}>
         {isSoon ? <><View style={styles.countdownRow}>{parts.map((part, index) => <React.Fragment key={index}>{index > 0 && <Text style={{ color: bg.textSecondary }}>:</Text>}<Text style={[styles.countdownPart, { color: bg.textSecondary, backgroundColor: bg.inputBg }]}>{String(part).padStart(2, '0')}</Text></React.Fragment>)}</View><Text style={[styles.matchTime, { color: bg.textSecondary }]}>{label('Paris d’avant-match')}</Text></> : <Text style={[styles.matchTime, { color: bg.textSecondary }]}>{match.time || (match.live ? label('EN DIRECT') : '')}</Text>}
@@ -729,12 +731,14 @@ function stableDrawAndAwayOdds(eventId: string): { draw: number; v2: number } {
   return { draw: drawCents / 100, v2: v2Cents / 100 };
 }
 
-function hasRealFootballLogos(event: Pick<BetEvent, 'sport' | 'team1Logo' | 'team2Logo'>) {
-  return String(event.sport || '').trim().toLowerCase() !== 'football' || (isValidImageUrl(event.team1Logo) && isValidImageUrl(event.team2Logo));
+function hasRealFootballData(event: Pick<BetEvent, 'sport' | 'team1' | 'team2' | 'team1Logo' | 'team2Logo' | 'provider'>) {
+  if (String(event.sport || '').trim().toLowerCase() !== 'football') return true;
+  if (event.provider && event.team1?.trim() && event.team2?.trim()) return true;
+  return isValidImageUrl(event.team1Logo) && isValidImageUrl(event.team2Logo);
 }
 
 function eventToLiveMatch(event: BetEvent, nowMs: number, includeUpcoming = false): Match | null {
-  if (!hasRealFootballLogos(event)) return null;
+  if (!hasRealFootballData(event)) return null;
   const isFifaEvent = event.sport === 'FIFA' || event.tournament.trim().toUpperCase().startsWith('FIFA');
   const fifa = isFifaEvent ? getFifaSimulationState(event, nowMs) : null;
   const mortal = isMortalKombatEvent(event) ? getMortalKombatSimulationState(event, nowMs) : null;
@@ -788,6 +792,7 @@ function eventToLiveMatch(event: BetEvent, nowMs: number, includeUpcoming = fals
 }
 
 const sportForStoredMatch = (match: MacheRow): BetEvent['sport'] => {
+  if (match.sport === 'nba' || /\bNBA\b|basket/i.test(String(match.league || ''))) return 'Basketball';
   if (match.sport === 'fifa' || String(match.league || '').trim().toUpperCase().startsWith('FIFA')) return 'FIFA';
   if (match.sport === 'mortal-kombat' || /mortal\s+(kombat|combat)/i.test(String(match.league || ''))) return 'Mortal Kombat';
   if (match.sport === 'poker' || /^(?:LTAR|TvBet)\s+Poker$/i.test(String(match.league || '').trim())) return 'Poker';
@@ -822,7 +827,7 @@ function eventFromStoredMatch(match: MacheRow): BetEvent {
     team2Logo: match.awayLogo || undefined,
     betType: sport === 'Poker' ? 'Combinaison gagnante. Carte haute' : `1X2. ${betLabel}`,
     odd: Number(match.oddV1 || match.odd) || 1,
-    ...((sport === 'Football' || sport === 'FIFA' || isSpecialMarket) ? { marketOdds: {
+    ...((sport === 'Football' || sport === 'Basketball' || sport === 'FIFA' || isSpecialMarket) ? { marketOdds: {
       v1: Number(match.oddV1 || match.odd) || undefined,
       draw: isSpecialMarket ? (storedSpecialPairIsValid ? storedDraw : fallbackOdds!.draw) : Number(match.oddNul) || undefined,
       v2: isSpecialMarket ? (storedSpecialPairIsValid ? storedV2 : fallbackOdds!.v2) : Number(match.oddV2) || undefined,
@@ -904,7 +909,7 @@ function PopularContent() {
   const [createdMatchRows, setCreatedMatchRows] = useState<MacheRow[]>([]);
   const [externalFootballEvents, setExternalFootballEvents] = useState<SportsEvent[]>([]);
   const [externalMultiSportEvents, setExternalMultiSportEvents] = useState<SportsEvent[]>([]);
-  const [prematchVisibleLimit, setPrematchVisibleLimit] = useState(30);
+  const [prematchVisibleLimit, setPrematchVisibleLimit] = useState(60);
   const [quickBetSelection, setQuickBetSelection] = useState<{ event: BetEvent; label: string; odd: number } | null>(null);
   const gameLaunchInProgress = useRef(false);
 
@@ -929,7 +934,7 @@ function PopularContent() {
     let active = true;
     const isLiveFixture = (event: SportsEvent) => /live|in_play|first half|second half|halftime|extra_time|penalty/i.test(event.strStatus || '') || /^(?:1h|ht|2h|et|bt|p|int)$/i.test(String(event.strStatus || '').trim());
     const mergeBucket = (incoming: SportsEvent[], liveBucket: boolean) => {
-      const relevant = incoming.filter((event) => hasRealProviderLogos(event) && isLiveFixture(event) === liveBucket);
+      const relevant = incoming.filter((event) => hasRealProviderTeams(event) && isLiveFixture(event) === liveBucket);
       setExternalFootballEvents((current) => {
         const kept = current.filter((event) => isLiveFixture(event) !== liveBucket);
         const byId = new Map<string, SportsEvent>();
@@ -942,8 +947,8 @@ function PopularContent() {
         const events = await loader();
         if (!active) return;
         mergeBucket(events, liveBucket);
-        const eventsWithLogos = events.filter(hasRealProviderLogos);
-        void fetchOddsForEvents(eventsWithLogos).then((enriched) => {
+        const eventsWithTeams = events.filter(hasRealProviderTeams);
+        void fetchOddsForEvents(eventsWithTeams).then((enriched) => {
           if (active) mergeBucket(enriched, liveBucket);
         });
       } catch (error) {
@@ -1282,7 +1287,8 @@ export default function PopularTab() {
 const styles = StyleSheet.create({
   matchRail: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8, gap: 8, alignItems: 'stretch' },
   tournamentRail: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8, gap: 8 },
-  roundMatchAction: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  roundMatchAction: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  matchActionIcon: { width: 31, height: 31 },
   soonBadge: { position: 'absolute', top: -3, left: -7, fontSize: 8, lineHeight: 12, color: '#FFF', backgroundColor: '#FF4943', paddingHorizontal: 3, borderRadius: 3 },
   matchStatus: { minHeight: 38, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
   countdownRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
@@ -1317,6 +1323,6 @@ const styles = StyleSheet.create({
   teamLogoInline: { width: 28, height: 31, flexShrink: 0 },
   teamLogoBadge: { width: 26, height: 26, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   marketLabel: { fontSize: 12, fontWeight: '700', marginTop: 8, marginBottom: 4 },
-  matchCard: { marginTop: 0, padding: 8, backgroundColor: CARD, borderRadius: 14, shadowColor: '#385263', shadowOpacity: 0.08, shadowRadius: 4, elevation: 2 }, matchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, leagueWithIcon: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }, matchSportIcon: { width: 22, height: 22 }, leagueText: { color: MUTED, fontSize: 11, flex: 1 }, matchActions: { flexDirection: 'row', gap: 6 }, teamsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 12, minHeight: 42 }, teamBlock: { flex: 1, alignItems: 'center', justifyContent: 'center' }, team: { flexShrink: 1, color: '#1B3449', fontSize: 13, lineHeight: 17, fontWeight: '400', textAlign: 'center' }, teamLogo: { width: 36, height: 36, borderRadius: 18, marginTop: 5 }, score: { color: '#1B3449', fontSize: 18, fontWeight: '700', flexShrink: 0 }, matchTime: { color: MUTED, fontSize: 10, textAlign: 'center', marginTop: 8 }, livePill: { alignSelf: 'center', backgroundColor: '#E85E67', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, marginTop: 5 }, liveText: { color: '#FFF', fontSize: 9, fontWeight: '800' }, oddsRow: { flexDirection: 'row', gap: 7, marginTop: 4 }, odd: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F0F3F7', borderRadius: 11, paddingHorizontal: 8, paddingVertical: 9 }, oddSelected: { backgroundColor: '#E9F3FA' }, oddInteractive: { borderWidth: 1, borderColor: '#D6E5F2' }, oddDisabled: { opacity: 1 }, oddLabel: { color: MUTED, fontSize: 10 }, oddValue: { color: '#1A364A', fontSize: 13, fontWeight: '800' },
+  matchCard: { marginTop: 0, padding: 8, backgroundColor: CARD, borderRadius: 14, shadowColor: '#385263', shadowOpacity: 0.08, shadowRadius: 4, elevation: 2, overflow: 'hidden' }, nbaMatchCard: { position: 'relative' }, nbaArenaBackground: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.16 }, matchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, leagueWithIcon: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }, matchSportIcon: { width: 22, height: 22 }, leagueText: { color: MUTED, fontSize: 11, flex: 1 }, matchActions: { flexDirection: 'row', gap: 6 }, teamsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 12, minHeight: 42 }, teamBlock: { flex: 1, alignItems: 'center', justifyContent: 'center' }, team: { flexShrink: 1, color: '#1B3449', fontSize: 13, lineHeight: 17, fontWeight: '400', textAlign: 'center' }, teamLogo: { width: 36, height: 36, borderRadius: 18, marginTop: 5 }, score: { color: '#1B3449', fontSize: 18, fontWeight: '700', flexShrink: 0 }, matchTime: { color: MUTED, fontSize: 10, textAlign: 'center', marginTop: 8 }, livePill: { alignSelf: 'center', backgroundColor: '#E85E67', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, marginTop: 5 }, liveText: { color: '#FFF', fontSize: 9, fontWeight: '800' }, oddsRow: { flexDirection: 'row', gap: 7, marginTop: 4 }, odd: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F0F3F7', borderRadius: 11, paddingHorizontal: 8, paddingVertical: 9 }, oddSelected: { backgroundColor: '#E9F3FA' }, oddInteractive: { borderWidth: 1, borderColor: '#D6E5F2' }, oddDisabled: { opacity: 1 }, oddLabel: { color: MUTED, fontSize: 10 }, oddValue: { color: '#1A364A', fontSize: 13, fontWeight: '800' },
   topEventsStack: { width: '100%', alignItems: 'center', paddingHorizontal: 10, paddingTop: 2, paddingBottom: 6 }, topEventsCard: { width: '100%', maxWidth: 560, height: 82, borderRadius: 13, overflow: 'hidden', backgroundColor: 'transparent', zIndex: 3 }, topEventsCardOverlap: { marginTop: -10, zIndex: 2 }, topEventsCardImage: { width: '100%', height: '100%' }, topEventsDarkOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(36, 48, 62, 0.28)', zIndex: 5 }, tournamentRow: { backgroundColor: CARD, borderRadius: 14, minHeight: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, gap: 8 }, tournamentIcon: { width: 32, height: 32, borderRadius: 8 }, tournamentTitle: { flex: 1, color: '#334E60', fontSize: 12 }, count: { color: MUTED, backgroundColor: '#EEF2F6', borderRadius: 13, width: 24, height: 24, textAlign: 'center', lineHeight: 24, fontSize: 12 }, bannerScroll: { padding: 10, gap: 8 }, trendBanner: { width: 247, height: 170, borderRadius: 14 }, casinoCampaignBanner: { width: '94%', alignSelf: 'center', aspectRatio: 1200 / 525, marginTop: 6, borderRadius: 14 }, casinoPromoBanner: { width: '94%', alignSelf: 'center', aspectRatio: 914 / 202, marginTop: 6, borderRadius: 14 }, oneXGameLuckyBanner: { width: '100%', aspectRatio: 1002 / 235, marginTop: 6, borderRadius: 14 }, oneXGameJackpotBanner: { width: '100%', aspectRatio: 953 / 258, marginTop: 6, borderRadius: 14 }, featureRow: { flexDirection: 'row', gap: 8, padding: 10 }, featureCard: { flex: 1, backgroundColor: CARD, borderRadius: 12, overflow: 'hidden', paddingBottom: 8 }, featureImage: { width: '100%', height: 112 }, featureTitle: { color: '#223C50', fontWeight: '800', fontSize: 12, paddingHorizontal: 8, paddingTop: 6 }, featureSubtitle: { color: MUTED, fontSize: 10, paddingHorizontal: 8, paddingTop: 2 }, playButton: { backgroundColor: '#8D542B', marginHorizontal: 8, marginTop: 7, borderRadius: 7, alignItems: 'center', paddingVertical: 6 }, playText: { color: '#FFF', fontWeight: '800', fontSize: 11 }, bottomSpace: { height: 12 },
 });

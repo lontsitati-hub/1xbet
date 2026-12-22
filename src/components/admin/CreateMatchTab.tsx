@@ -5,6 +5,7 @@ import { InternalFixturePair } from '@/constants/internalFixtureCatalog';
 import { MortalKombatFighter, MortalKombatPickerModal } from '@/components/admin/MortalKombatPickerModal';
 import { AT } from '@/constants/adminTheme';
 import { FIFA_CATALOG_CATEGORIES, RECOGNIZED_CHAMPIONSHIPS } from '@/constants/teamLogos';
+import { getNbaLogo, NBA_LOGOS } from '@/constants/nbaLogos';
 import DateTimePickerModal from '@/components/DateTimePickerModal';
 import { useAdminStore, AdminMatch } from '@/store/useAdminStore';
 import { normalizeScorePeriods } from '@/utils/scorePeriods';
@@ -80,6 +81,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
   // La valeur interne catalog est conservée pour préserver les flux existants.
   const [creationMode, setCreationMode] = useState<'catalog' | 'auto'>('catalog');
   const [fifaMode, setFifaMode] = useState(false);
+  const [nbaMode, setNbaMode] = useState(false);
   const [mortalKombatMode, setMortalKombatMode] = useState(false);
   const [pokerMode, setPokerMode] = useState(false);
 
@@ -113,6 +115,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
   const [oddHtNul, setOddHtNul] = useState('');
   const [oddHtV2, setOddHtV2] = useState('');
   const [oddHandicap, setOddHandicap] = useState('');
+  const [nbaBetOption, setNbaBetOption] = useState<'Vainqueur NBA — Équipe 1' | 'Vainqueur NBA — Équipe 2' | 'NBA — Handicap équipe 1' | 'NBA — Handicap équipe 2' | 'NBA — Plus de points' | 'NBA — Moins de points'>('Vainqueur NBA — Équipe 1');
   const [scorePeriod2, setScorePeriod2] = useState('0 - 0');
   const [dateTimePickerVisible, setDateTimePickerVisible] = useState(false);
   const [championshipPickerVisible, setChampionshipPickerVisible] = useState(false);
@@ -149,6 +152,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
     await AsyncStorage.setItem('onexbet:custom-championships:v1', JSON.stringify(next));
     setTournament(storedName);
     setFifaMode(customChampionshipType === 'fifa');
+    setNbaMode(false);
     setMortalKombatMode(customChampionshipType === 'mortal-kombat');
     setPokerMode(false);
     setCustomChampionshipName('');
@@ -239,6 +243,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
     setAwayLogo(fixture.awayTeam.logoUrl);
     setFifaMode(false);
     setMortalKombatMode(false);
+    setNbaMode(false);
     setPokerMode(false);
   };
 
@@ -277,6 +282,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
     const parsedOdd = parseFloat(odd.replace(',', '.'));
     if (isNaN(parsedOdd) || parsedOdd <= 0) { onError('Cote invalide.'); return; }
     const isFifaMatch = fifaMode || tournament.trim().toUpperCase().startsWith('FIFA');
+    const isNbaMatch = nbaMode || /^NBA\b/i.test(tournament.trim());
     const isMortalKombatMatch = mortalKombatMode || /mortal\s+(kombat|combat)/i.test(tournament);
     const isPokerMatch = pokerMode || /^(?:LTAR|TvBet)\s+Poker$/i.test(tournament.trim());
     const parsedFifaDuration = parseFloat(fifaDurationMinutes.replace(',', '.'));
@@ -289,7 +295,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
       onError('La durée Mortal Kombat doit être supérieure à 0 minute.');
       return;
     }
-    if (!isFifaMatch && !isMortalKombatMatch && !isPokerMatch && (!isValidImageUrl(homeLogo) || !isValidImageUrl(awayLogo))) {
+    if (!isNbaMatch && !isFifaMatch && !isMortalKombatMatch && !isPokerMatch && (!isValidImageUrl(homeLogo) || !isValidImageUrl(awayLogo))) {
       onError('Sélectionnez un écusson officiel valide pour chacune des deux équipes avant de créer le match.');
       return;
     }
@@ -306,7 +312,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
       const n = parseFloat(v.replace(',', '.'));
       return isNaN(n) || n <= 0 ? undefined : n;
     };
-    const generated1X2Odds = !isMortalKombatMatch && !isPokerMatch ? generateDrawAndAwayOdds() : null;
+    const generated1X2Odds = !isNbaMatch && !isMortalKombatMatch && !isPokerMatch ? generateDrawAndAwayOdds() : null;
     const normalizedPeriods = normalizeScorePeriods(exactScore, scorePeriod1, scorePeriod2);
 
     const match: AdminMatch = {
@@ -314,13 +320,13 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
       homeTeam: homeTeam.trim(), homeLogo: homeLogo.trim() || 'us',
       awayTeam: awayTeam.trim(), awayLogo: awayLogo.trim() || 'au',
       league: tournament.trim(),
-      sport: isFifaMatch ? 'fifa' : isMortalKombatMatch ? 'mortal-kombat' : isPokerMatch ? 'poker' : 'football',
+      sport: isNbaMatch ? 'nba' : isFifaMatch ? 'fifa' : isMortalKombatMatch ? 'mortal-kombat' : isPokerMatch ? 'poker' : 'football',
       leagueLogo: 'https://media.api-sports.io/football/leagues/1.png',
       date: finalDateIso, status: 'NS', score: exactScore.trim(),
-      betOption: 'V1', odd: parsedOdd,
+      betOption: isNbaMatch ? nbaBetOption : 'V1', odd: parsedOdd,
       scorePeriod1: normalizedPeriods.period1, scorePeriod2: normalizedPeriods.period2,
       oddV1: !isMortalKombatMatch && !isPokerMatch ? (parseO(oddV1) ?? parsedOdd) : parseO(oddV1),
-      oddNul: generated1X2Odds?.oddNul ?? parseO(oddNul),
+      oddNul: isNbaMatch ? undefined : (generated1X2Odds?.oddNul ?? parseO(oddNul)),
       oddV2: generated1X2Odds?.oddV2 ?? parseO(oddV2),
       oddDc1x: parseO(oddDc1x), oddDc12: parseO(oddDc12), oddDcX2: parseO(oddDcX2),
       oddOver15: parseO(oddOver15), oddOver25: parseO(oddOver25), oddOver35: parseO(oddOver35),
@@ -375,6 +381,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
     setFifaDurationMinutes('10');
     setMortalKombatDurationMinutes('3');
     setMortalKombatMode(false);
+    setNbaMode(false);
   };
 
   const renderTeamSection = (
@@ -396,7 +403,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
 
         {logo ? (
           <TouchableOpacity onPress={() => mortalKombatMode ? openMortalPicker(isHome ? 'home' : 'away') : openLogoPicker(isHome ? 'home' : 'away')} activeOpacity={0.8}>
-            <CircularFlag countryCode={logo} size={32} teamName={team} />
+            {nbaMode && getNbaLogo(team) ? <Image source={getNbaLogo(team)} style={s.dropdownLogo} resizeMode="contain" /> : <CircularFlag countryCode={logo} size={32} teamName={team} />}
           </TouchableOpacity>
         ) : (
           <TouchableOpacity style={s.teamPlaceholder} onPress={() => openLogoPicker(isHome ? 'home' : 'away')}>
@@ -414,7 +421,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
             style={s.searchInput}
             value={team}
             onChangeText={onSearch}
-            placeholder={mortalKombatMode ? 'Choisir dans le catalogue Mortal Kombat' : (isHome ? "Ex: Real Madrid, France..." : "Ex: FC Barcelone, Brésil...")}
+            placeholder={mortalKombatMode ? 'Choisir dans le catalogue Mortal Kombat' : nbaMode ? 'Choisir une équipe NBA' : (isHome ? "Ex: Real Madrid, France..." : "Ex: FC Barcelone, Brésil...")}
             placeholderTextColor={AT.textMuted}
           />
           {searching && <ActivityIndicator size="small" color={AT.accent} />}
@@ -429,7 +436,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
       >
         <Ionicons name={mortalKombatMode ? 'person-circle-outline' : 'images-outline'} size={16} color={AT.accent} style={{ marginRight: 8 }} />
         <Text style={s.pickLogoBtnText}>
-          {mortalKombatMode ? (logo ? 'Changer le combattant' : 'Sélectionner un combattant') : (logo ? 'Changer le logo dans le catalogue' : 'Sélectionner le logo de l\'équipe')}
+          {mortalKombatMode ? (logo ? 'Changer le combattant' : 'Sélectionner un combattant') : nbaMode ? (logo ? 'Changer l’équipe NBA' : 'Sélectionner une équipe NBA') : (logo ? 'Changer le logo dans le catalogue' : 'Sélectionner le logo de l\'équipe')}
         </Text>
         <Ionicons name="chevron-forward" size={14} color={AT.accent} style={{ marginLeft: 'auto' }} />
       </TouchableOpacity>
@@ -441,6 +448,17 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
             <TouchableOpacity key={idx} style={s.dropdownItem} onPress={() => onSelectAuto(t)} activeOpacity={0.7}>
               <Image source={{ uri: t.logo }} style={s.dropdownLogo} />
               <Text style={s.dropdownText} numberOfLines={1}>{t.name}</Text>
+              <Ionicons name="chevron-forward" size={14} color={AT.textMuted} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+      {nbaMode && (
+        <View style={s.dropdown}>
+          {Object.keys(NBA_LOGOS).filter((name) => name.toLowerCase().includes(team.toLowerCase().trim())).slice(0, 6).map((name) => (
+            <TouchableOpacity key={name} style={s.dropdownItem} onPress={() => { onSearch(name); if (isHome) setHomeLogo(`nba:${name}`); else setAwayLogo(`nba:${name}`); }} activeOpacity={0.7}>
+              <Image source={getNbaLogo(name)} style={s.dropdownLogo} resizeMode="contain" />
+              <Text style={s.dropdownText} numberOfLines={1}>{name}</Text>
               <Ionicons name="chevron-forward" size={14} color={AT.textMuted} />
             </TouchableOpacity>
           ))}
@@ -470,14 +488,23 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
         {/* Mode Switcher */}
         <View style={s.modeSelector}>
           <TouchableOpacity
-            style={[s.modeBtn, !fifaMode && !mortalKombatMode && s.modeBtnActive]}
-            onPress={() => { setFifaMode(false); setMortalKombatMode(false); setPokerMode(false); setCreationMode('catalog'); }}
+            style={[s.modeBtn, !fifaMode && !mortalKombatMode && !nbaMode && s.modeBtnActive]}
+            onPress={() => { setFifaMode(false); setMortalKombatMode(false); setNbaMode(false); setPokerMode(false); setCreationMode('catalog'); }}
             activeOpacity={0.8}
           >
-            <FontAwesome5 name="images" size={13} color={!fifaMode ? '#FFF' : AT.textSecondary} style={{ marginRight: 6 }} />
-            <Text style={[s.modeBtnText, !fifaMode && s.modeBtnTextActive]}>
+            <FontAwesome5 name="images" size={13} color={!fifaMode && !nbaMode ? '#FFF' : AT.textSecondary} style={{ marginRight: 6 }} />
+            <Text style={[s.modeBtnText, !fifaMode && !nbaMode && s.modeBtnTextActive]}>
               Catalogue de Logos
             </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[s.modeBtn, nbaMode && s.modeBtnActive]}
+            onPress={() => { setFifaMode(false); setMortalKombatMode(false); setNbaMode(true); setPokerMode(false); setCreationMode('catalog'); setTournament('NBA'); }}
+            activeOpacity={0.8}
+          >
+            <FontAwesome5 name="basketball-ball" size={13} color={nbaMode ? '#FFF' : AT.textSecondary} style={{ marginRight: 6 }} />
+            <Text style={[s.modeBtnText, nbaMode && s.modeBtnTextActive]}>NBA</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -485,6 +512,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
             onPress={() => {
               setFifaMode(true);
               setMortalKombatMode(false);
+              setNbaMode(false);
               setPokerMode(false);
               setCreationMode('catalog');
               if (!tournament.startsWith('FIFA')) setTournament(FIFA_CATALOG_CATEGORIES[0].title);
@@ -501,6 +529,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
             onPress={() => {
               setFifaMode(false);
               setMortalKombatMode(true);
+              setNbaMode(false);
               setPokerMode(false);
               setCreationMode('catalog');
               if (!/mortal\s+(kombat|combat)/i.test(tournament)) setTournament('Mortal Kombat 11 (BO3)');
@@ -515,6 +544,7 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
             onPress={() => {
               setFifaMode(false);
               setMortalKombatMode(false);
+              setNbaMode(false);
               setPokerMode(true);
               setTournament('TvBet Poker');
               setHomeTeam('Combinaison gagnante');
@@ -566,10 +596,24 @@ export default function CreateMatchTab({ onSuccess, onError }: Props) {
               <TextInput style={s.compactInput} value={exactScore} onChangeText={setExactScore} placeholder="2 - 1" placeholderTextColor={AT.textMuted} />
             </View>
             <View style={s.col}>
-              <Text style={s.fieldLabel}>{mortalKombatMode || pokerMode ? 'COTE' : 'COTE V1'}</Text>
+              <Text style={s.fieldLabel}>{mortalKombatMode || pokerMode ? 'COTE' : nbaMode ? 'COTE DU MARCHÉ NBA' : 'COTE V1'}</Text>
               <TextInput style={s.compactInput} value={odd} onChangeText={(value) => { setOdd(value); setOddV1(value); }} placeholder="Saisir la cote V1" keyboardType="decimal-pad" placeholderTextColor={AT.textMuted} />
             </View>
           </View>
+
+          {nbaMode && (
+            <View style={{ marginTop: 10 }}>
+              <Text style={s.fieldLabel}>OPTIONS DE PARI NBA</Text>
+              <View style={s.nbaMarketGrid}>
+                {(['Vainqueur NBA — Équipe 1', 'Vainqueur NBA — Équipe 2', 'NBA — Handicap équipe 1', 'NBA — Handicap équipe 2', 'NBA — Plus de points', 'NBA — Moins de points'] as const).map((option) => (
+                  <TouchableOpacity key={option} style={[s.nbaMarketButton, nbaBetOption === option && s.nbaMarketButtonActive]} onPress={() => { setNbaBetOption(option); setOdd(''); }} activeOpacity={0.8}>
+                    <Text style={[s.nbaMarketButtonText, nbaBetOption === option && s.nbaMarketButtonTextActive]}>{option.replace('Vainqueur NBA — ', '').replace('NBA — ', '')}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={s.durationHint}>Le coupon NBA utilise les marchés vainqueur, handicap et total de points ; il n’utilise pas de résultat nul.</Text>
+            </View>
+          )}
 
           {!mortalKombatMode && !pokerMode && (
             <Text style={[s.durationHint, { marginTop: 7 }]}>Les cotes X et V2 seront générées à la création entre 2,00 et 7,00; X sera toujours supérieure à V2.</Text>
@@ -821,6 +865,11 @@ const s = StyleSheet.create({
   oddsLabel: { fontSize: 10, fontWeight: '800', color: AT.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
   analystOddsNotice: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 9, marginTop: 12 },
   analystOddsNoticeText: { flex: 1, color: AT.textPrimary, fontSize: 11.5, lineHeight: 16, fontWeight: '600' },
+  nbaMarketGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  nbaMarketButton: { width: '31.5%', minHeight: 42, borderRadius: 9, borderWidth: 1, borderColor: AT.border, backgroundColor: AT.cardBg2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  nbaMarketButtonActive: { backgroundColor: AT.accent, borderColor: AT.accent },
+  nbaMarketButtonText: { color: AT.textSecondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  nbaMarketButtonTextActive: { color: '#FFF' },
   durationHint: { marginTop: 5, color: AT.textMuted, fontSize: 10.5, lineHeight: 15 },
 
   pickerBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', padding: 18 },
